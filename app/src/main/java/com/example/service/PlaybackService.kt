@@ -1,5 +1,7 @@
 package com.example.service
 
+import com.example.R
+
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
@@ -72,7 +74,7 @@ class PlaybackService : MediaLibraryService() {
     private var stationArtworkJob: Job? = null
 
     private var currentStationName: String = "OpenRadio"
-    private var currentStationGenre: String = "Radio en Vivo"
+    private var currentStationGenre: String = ""
     private var currentStationCountry: String = ""
     private var currentStationFavicon: String = ""
     private var currentStationUrl: String = ""
@@ -246,7 +248,7 @@ class PlaybackService : MediaLibraryService() {
                     ?: "OpenRadio"
                 currentStationGenre = extras?.getString("station_genre")
                     ?: mediaItem.mediaMetadata.subtitle?.toString()
-                    ?: "Radio en Vivo"
+                    ?: getString(R.string.ui_radio_en_vivo)
                 currentStationCountry = extras?.getString("station_country").orEmpty()
                 currentStationFavicon = extras?.getString("station_favicon")
                     ?: mediaItem.mediaMetadata.artworkUri?.toString().orEmpty()
@@ -298,21 +300,21 @@ class PlaybackService : MediaLibraryService() {
         val favoriteCommand = SessionCommand(CUSTOM_COMMAND_FAVORITE, Bundle.EMPTY)
         val favoriteButton = CommandButton.Builder()
             .setSessionCommand(favoriteCommand)
-            .setDisplayName("Favorito")
+            .setDisplayName(getString(R.string.ui_favorito))
             .setIconResId(android.R.drawable.btn_star_big_on)
             .build()
 
         val randomCommand = SessionCommand(CUSTOM_COMMAND_RANDOM, Bundle.EMPTY)
         val randomButton = CommandButton.Builder()
             .setSessionCommand(randomCommand)
-            .setDisplayName("Aleatorio")
+            .setDisplayName(getString(R.string.ui_aleatorio))
             .setIconResId(android.R.drawable.ic_menu_rotate)
             .build()
 
         val stopCommand = SessionCommand(CUSTOM_COMMAND_STOP, Bundle.EMPTY)
         val stopButton = CommandButton.Builder()
             .setSessionCommand(stopCommand)
-            .setDisplayName("Detener")
+            .setDisplayName(getString(R.string.ui_detener))
             .setIconResId(android.R.drawable.ic_menu_close_clear_cancel)
             .build()
 
@@ -395,9 +397,9 @@ class PlaybackService : MediaLibraryService() {
                     when (parentId) {
                         ROOT_ID -> {
                             val folders = listOf(
-                                buildFolderItem(FOLDER_FAVORITES, "Favoritas", "Tus emisoras guardadas"),
-                                buildFolderItem(FOLDER_RECENT, "Recientes", "Últimas emisoras escuchadas"),
-                                buildFolderItem(FOLDER_ALL, "Todas las Emisoras", "Catálogo completo")
+                                buildFolderItem(FOLDER_FAVORITES, getString(R.string.ui_favoritas), getString(R.string.ui_tus_emisoras_guardadas)),
+                                buildFolderItem(FOLDER_RECENT, getString(R.string.ui_recientes), getString(R.string.ui_ultimas_emisoras_escuchadas)),
+                                buildFolderItem(FOLDER_ALL, getString(R.string.ui_todas_las_emisoras), getString(R.string.ui_catalogo_completo))
                             )
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(folders), params))
                         }
@@ -825,7 +827,7 @@ class PlaybackService : MediaLibraryService() {
             val currentMediaId = exoPlayer?.currentMediaItem?.mediaId?.toLongOrNull() ?: return@launch
             withContext(Dispatchers.IO) {
                 val station = repository.getStationById(currentMediaId) ?: return@withContext
-                repository.update(station.copy(isFavorite = !station.isFavorite))
+                repository.toggleFavorite(station.id)
             }
         }
     }

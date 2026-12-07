@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.R
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -118,7 +122,7 @@ fun FullPlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = "Cerrar",
+                        contentDescription = stringResource(R.string.ui_cerrar),
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(26.dp)
                     )
@@ -126,7 +130,7 @@ fun FullPlayerScreen(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "REPRODUCIENDO EN 3D",
+                        text = stringResource(R.string.ui_reproduciendo_en_3d),
                         style = MaterialTheme.typography.labelSmall,
                         letterSpacing = 2.sp,
                         color = MaterialTheme.colorScheme.primary,
@@ -151,7 +155,7 @@ fun FullPlayerScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.GraphicEq,
-                            contentDescription = "Ecualizador",
+                            contentDescription = stringResource(R.string.ui_ecualizador),
                             tint = if (equalizerEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp)
                         )
@@ -164,7 +168,7 @@ fun FullPlayerScreen(
                     ) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = "Favorito",
+                            contentDescription = stringResource(R.string.ui_favorito),
                             tint = if (isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp)
                         )
@@ -177,7 +181,7 @@ fun FullPlayerScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
-                            contentDescription = "Compartir",
+                            contentDescription = stringResource(R.string.ui_compartir),
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp)
                         )
@@ -243,13 +247,13 @@ fun FullPlayerScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.MusicNote,
-                                contentDescription = "Canción",
+                                contentDescription = stringResource(R.string.ui_cancion),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = currentTrackTitle?.takeIf { it.isNotBlank() } ?: "Transmisión en directo",
+                                text = currentTrackTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_transmision_en_directo),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
@@ -268,15 +272,15 @@ fun FullPlayerScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Person,
-                                contentDescription = "Artista",
+                                contentDescription = stringResource(R.string.ui_artista),
                                 tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             val artistLabel = currentTrackArtist?.takeIf { it.isNotBlank() }
-                                ?: currentStation.genre.ifBlank { "Emisora en vivo" }
+                                ?: currentStation.genre.ifBlank { stringResource(R.string.ui_emisora_en_vivo) }
                             Text(
-                                text = "Artista: $artistLabel",
+                                text = stringResource(R.string.artist_label, artistLabel),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 fontWeight = FontWeight.Medium,
@@ -294,15 +298,15 @@ fun FullPlayerScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Album,
-                                contentDescription = "Álbum",
+                                contentDescription = stringResource(R.string.ui_album),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             val albumLabel = currentTrackAlbum?.takeIf { it.isNotBlank() }
-                                ?: currentStation.country.ifBlank { "Radio Online" }
+                                ?: currentStation.country.ifBlank { stringResource(R.string.ui_radio_online) }
                             Text(
-                                text = "Álbum: $albumLabel",
+                                text = stringResource(R.string.album_label, albumLabel),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
@@ -331,7 +335,7 @@ fun FullPlayerScreen(
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "Se apagará en: ${formatTimeLeft(sleepSecondsLeft)}",
+                                text = stringResource(R.string.stops_in, formatTimeLeft(sleepSecondsLeft)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
@@ -359,7 +363,7 @@ fun FullPlayerScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shuffle,
-                            contentDescription = "Aleatorio",
+                            contentDescription = stringResource(R.string.ui_aleatorio),
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(22.dp)
                         )
@@ -373,7 +377,7 @@ fun FullPlayerScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = "Anterior",
+                            contentDescription = stringResource(R.string.ui_anterior),
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(30.dp)
                         )
@@ -395,7 +399,7 @@ fun FullPlayerScreen(
                         } else {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                                contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(38.dp)
                             )
@@ -410,7 +414,7 @@ fun FullPlayerScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipNext,
-                            contentDescription = "Siguiente",
+                            contentDescription = stringResource(R.string.ui_siguiente),
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(30.dp)
                         )
@@ -424,7 +428,7 @@ fun FullPlayerScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Timer,
-                            contentDescription = "Temporizador de apagado",
+                            contentDescription = stringResource(R.string.sleep_timer),
                             tint = if (sleepSecondsLeft != null && sleepSecondsLeft > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(22.dp)
                         )
@@ -462,9 +466,9 @@ fun EqualizerDialog(
                     Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
                     Column {
-                        Text("Ecualizador y Audio DSP", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.ui_ecualizador_y_audio_dsp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = if (enabled) "Activo • Perfil: $selectedPreset" else "Desactivado (Audio plano)",
+                            text = if (enabled) stringResource(R.string.active_profile, localizedPresetName(selectedPreset)) else stringResource(R.string.ui_desactivado_audio_plano),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -484,7 +488,7 @@ fun EqualizerDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Perfil Acústico",
+                    text = stringResource(R.string.ui_perfil_acustico),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -502,7 +506,7 @@ fun EqualizerDialog(
                                 onClick = { onSelectPreset(preset) },
                                 label = {
                                     Text(
-                                        text = preset,
+                                        text = localizedPresetName(preset),
                                         modifier = Modifier.fillMaxWidth(),
                                         textAlign = TextAlign.Center,
                                         maxLines = 1
@@ -524,14 +528,14 @@ fun EqualizerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Bandas de Frecuencia (5 Bandas DSP)",
+                        text = stringResource(R.string.ui_bandas_de_frecuencia_5_bandas_dsp),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     if (selectedPreset == "Personalizado") {
                         Text(
-                            text = "Personalizado",
+                            text = localizedPresetName("Personalizado"),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.tertiary,
                             fontWeight = FontWeight.Bold
@@ -586,7 +590,7 @@ fun EqualizerDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Refuerzo de Graves (Sub-Bass)",
+                            text = stringResource(R.string.ui_refuerzo_de_graves_sub_bass),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -613,7 +617,7 @@ fun EqualizerDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Claridad y Potencia HD (Preamp)",
+                            text = stringResource(R.string.ui_claridad_y_potencia_hd_preamp),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -635,7 +639,7 @@ fun EqualizerDialog(
         },
         confirmButton = {
             Button(onClick = onDismiss) {
-                Text("Listo")
+                Text(stringResource(R.string.done))
             }
         }
     )
@@ -649,11 +653,11 @@ fun AddStationOptionsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Añadir Nueva Emisora", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.ui_anadir_nueva_emisora), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Elige cómo deseas añadir la emisora de radio:",
+                    stringResource(R.string.ui_elige_como_deseas_anadir_la_emisora_de_radio),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Button(
@@ -665,7 +669,7 @@ fun AddStationOptionsDialog(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Añadir Emisora Personalizada")
+                    Text(stringResource(R.string.ui_anadir_emisora_personalizada))
                 }
                 OutlinedButton(
                     onClick = {
@@ -676,14 +680,14 @@ fun AddStationOptionsDialog(
                 ) {
                     Icon(Icons.Default.Public, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Registrar en Radio Browser")
+                    Text(stringResource(R.string.ui_registrar_en_radio_browser))
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.ui_cancelar))
             }
         }
     )
@@ -714,7 +718,7 @@ fun AddStationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Añadir Emisora Personalizada", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.ui_anadir_emisora_personalizada), fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
@@ -725,18 +729,18 @@ fun AddStationDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Nombre de la emisora *") },
+                    label = { Text(stringResource(R.string.ui_nombre_de_la_emisora)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("URL del stream (Radio o TV en Modo Radio) *") },
+                    label = { Text(stringResource(R.string.ui_url_del_stream_radio_o_tv_en_modo_radio)) },
                     placeholder = { Text("https://... (.m3u8, .mp3, .aac, .pls, .m3u, .mpd)") },
                     supportingText = {
                         Text(
-                            "Soporta Icecast/Shoutcast (.mp3/.aac/.ogg), HLS (.m3u8), DASH (.mpd), listas (.pls/.m3u) y canales de TV en modo solo audio.",
+                            stringResource(R.string.ui_soporta_icecast_shoutcast_mp3_aac_ogg_hls_m3u8_dash_mpd_listas_pls_m3u_y_canales_de_tv_en_modo_solo_audio),
                             style = MaterialTheme.typography.labelSmall
                         )
                     },
@@ -759,11 +763,11 @@ fun AddStationDialog(
                     OutlinedTextField(
                         value = faviconUrl,
                         onValueChange = { faviconUrl = it },
-                        label = { Text("URL del logotipo o web (.png, .webp, .svg, .jpg, .gif, .ico)") },
-                        placeholder = { Text("https://... o www.miradio.com") },
+                        label = { Text(stringResource(R.string.ui_url_del_logotipo_o_web_png_webp_svg_jpg_gif_ico)) },
+                        placeholder = { Text(stringResource(R.string.logo_url_example)) },
                         supportingText = {
                             Text(
-                                "Acepta PNG, JPG, WebP, SVG, GIF, ICO, Base64 o el dominio web de la emisora.",
+                                stringResource(R.string.ui_acepta_png_jpg_webp_svg_gif_ico_base64_o_el_dominio_web_de_la_emisora),
                                 style = MaterialTheme.typography.labelSmall
                             )
                         },
@@ -774,36 +778,36 @@ fun AddStationDialog(
                 OutlinedTextField(
                     value = genre,
                     onValueChange = { genre = it },
-                    label = { Text("Género / Categoría") },
-                    placeholder = { Text("Pop, Noticias, Rock, Salsa...") },
+                    label = { Text(stringResource(R.string.ui_genero_categoria)) },
+                    placeholder = { Text(stringResource(R.string.ui_pop_noticias_rock_salsa)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = country,
                     onValueChange = { country = it },
-                    label = { Text("País") },
+                    label = { Text(stringResource(R.string.ui_pais)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = region,
                     onValueChange = { region = it },
-                    label = { Text("Región / Estado") },
+                    label = { Text(stringResource(R.string.ui_region_estado)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = province,
                     onValueChange = { province = it },
-                    label = { Text("Provincia / Ciudad") },
+                    label = { Text(stringResource(R.string.ui_provincia_ciudad)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = district,
                     onValueChange = { district = it },
-                    label = { Text("Distrito") },
+                    label = { Text(stringResource(R.string.ui_distrito)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -819,12 +823,12 @@ fun AddStationDialog(
                 },
                 enabled = name.isNotBlank() && url.isNotBlank()
             ) {
-                Text("Guardar")
+                Text(stringResource(R.string.ui_guardar))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.ui_cancelar))
             }
         }
     )
@@ -844,14 +848,14 @@ fun SleepTimerDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text("Temporizador de Apagado", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.sleep_timer_title), fontWeight = FontWeight.Bold)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (currentSecondsLeft != null && currentSecondsLeft > 0) {
                     Text(
-                        text = "Tiempo restante: ${formatTimeLeft(currentSecondsLeft)}",
+                        text = stringResource(R.string.time_remaining, formatTimeLeft(currentSecondsLeft)),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -861,12 +865,12 @@ fun SleepTimerDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Cancelar Temporizador")
+                        Text(stringResource(R.string.ui_cancelar_temporizador))
                     }
                     Spacer(Modifier.height(8.dp))
                 }
 
-                Text("Selecciona cuándo detener la reproducción:", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.ui_selecciona_cuando_detener_la_reproduccion), style = MaterialTheme.typography.bodySmall)
 
                 presets.chunked(4).forEach { row ->
                     Row(
@@ -889,8 +893,20 @@ fun SleepTimerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cerrar")
+                Text(stringResource(R.string.ui_cerrar))
             }
         }
     )
+}
+
+@Composable
+private fun localizedPresetName(preset: String): String = when (preset) {
+    "Normal" -> stringResource(R.string.preset_normal)
+    "Cumbia / Tropical" -> stringResource(R.string.preset_cumbia)
+    "Voz / Noticias" -> stringResource(R.string.preset_voice)
+    "Clásica" -> stringResource(R.string.preset_classical)
+    "Jazz / Acústico" -> stringResource(R.string.preset_jazz)
+    "Extra Graves" -> stringResource(R.string.preset_bass)
+    "Personalizado" -> stringResource(R.string.preset_custom)
+    else -> preset
 }

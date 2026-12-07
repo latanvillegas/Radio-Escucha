@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,7 +53,7 @@ fun SearchSuggestionsDropdown(
     ) {
         Column(modifier = Modifier.padding(vertical = 6.dp)) {
             Text(
-                text = "SUGERENCIAS DE BÚSQUEDA AVANZADA",
+                text = stringResource(R.string.ui_sugerencias_de_busqueda_avanzada),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
@@ -121,7 +125,7 @@ fun SearchSuggestionsDropdown(
 
                     Icon(
                         Icons.Default.NorthWest,
-                        contentDescription = "Seleccionar",
+                        contentDescription = stringResource(R.string.ui_seleccionar),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.size(14.dp)
                     )
@@ -156,7 +160,7 @@ fun SearchAndFilterSection(
                 .fillMaxWidth()
                 .onFocusChanged { focusState -> isFocused = focusState.isFocused }
                 .testTag("search_stations_input"),
-            placeholder = { Text("Buscar radios, países, regiones, géneros...", fontSize = 14.sp) },
+            placeholder = { Text(stringResource(R.string.ui_buscar_radios_paises_regiones_generos), fontSize = 14.sp) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
@@ -165,7 +169,7 @@ fun SearchAndFilterSection(
                         onSearchQueryChange("")
                         focusManager.clearFocus()
                     }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Limpiar consulta", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.ui_limpiar_consulta), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             },
@@ -216,7 +220,7 @@ fun SearchAndFilterSection(
                         onGenreSelect(genre)
                         focusManager.clearFocus()
                     },
-                    label = { Text(genre, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                    label = { Text(if (genre == "Todas") stringResource(R.string.all_genres) else genre, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
                     modifier = Modifier.testTag("genre_chip_$genre"),
                     shape = RoundedCornerShape(12.dp),
                     colors = FilterChipDefaults.filterChipColors(

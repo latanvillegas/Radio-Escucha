@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +83,7 @@ fun TabletSidePanel(
                         modifier = Modifier.size(24.dp)
                     )
                     Text(
-                        text = "Biblioteca",
+                        text = stringResource(R.string.ui_biblioteca),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -91,7 +95,7 @@ fun TabletSidePanel(
                 ) {
                     Column {
                         Text(
-                            text = "Emisoras",
+                            text = stringResource(R.string.ui_emisoras),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -104,7 +108,7 @@ fun TabletSidePanel(
                     }
                     Column {
                         Text(
-                            text = "Favoritas",
+                            text = stringResource(R.string.ui_favoritas),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -131,7 +135,7 @@ fun TabletSidePanel(
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                text = "Historial Reciente",
+                text = stringResource(R.string.ui_historial_reciente),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -145,7 +149,7 @@ fun TabletSidePanel(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Sin reproducciones recientes",
+                    text = stringResource(R.string.ui_sin_reproducciones_recientes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

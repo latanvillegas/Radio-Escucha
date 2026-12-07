@@ -194,7 +194,7 @@ fun StationItem(
             ) {
                 Icon(
                     Icons.Default.Share,
-                    contentDescription = "Compartir radio",
+                    contentDescription = stringResource(R.string.share_station),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     modifier = Modifier.size(20.dp * iconScale)
                 )
@@ -208,7 +208,7 @@ fun StationItem(
             ) {
                 Icon(
                     if (station.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = if (station.isFavorite) "Quitar de favoritos" else "Agregar a favoritos",
+                    contentDescription = if (station.isFavorite) stringResource(R.string.ui_quitar_de_favoritos) else stringResource(R.string.ui_agregar_a_favoritos),
                     tint = if (station.isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     modifier = Modifier.size(22.dp * iconScale)
                 )
@@ -223,7 +223,7 @@ fun StationItem(
                 ) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = "Eliminar radio",
+                        contentDescription = stringResource(R.string.ui_eliminar_radio),
                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
                     )
                 }
@@ -261,14 +261,14 @@ fun StationsList(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "No se encontraron radios",
+                    stringResource(R.string.ui_no_se_encontraron_radios),
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                     )
                 )
                 Text(
-                    "Agrega una radio nueva o limpia los filtros",
+                    stringResource(R.string.ui_agrega_una_radio_nueva_o_limpia_los_filtros),
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
@@ -428,7 +428,7 @@ fun RadioBrowserStationItem(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = if (station.genre.isNotBlank()) station.genre else "Global Radio",
+                        text = if (station.genre.isNotBlank()) station.genre else stringResource(R.string.ui_global_radio),
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
@@ -462,7 +462,7 @@ fun RadioBrowserStationItem(
             ) {
                 Icon(
                     Icons.Default.Share,
-                    contentDescription = "Compartir radio",
+                    contentDescription = stringResource(R.string.share_station),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     modifier = Modifier.size(20.dp * iconScale)
                 )
@@ -476,7 +476,7 @@ fun RadioBrowserStationItem(
             ) {
                 Icon(
                     if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                    contentDescription = if (isSaved) "Guardada" else "Guardar radio",
+                    contentDescription = if (isSaved) stringResource(R.string.ui_guardada) else stringResource(R.string.ui_guardar_radio),
                     tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     modifier = Modifier.size(22.dp * iconScale)
                 )

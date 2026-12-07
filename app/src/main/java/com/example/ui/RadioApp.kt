@@ -1,5 +1,7 @@
 package com.example.ui
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -84,10 +86,10 @@ fun RadioApp(
     val shareStation: (RadioStation) -> Unit = { station ->
         val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(android.content.Intent.EXTRA_SUBJECT, "Escuchando ${station.name}")
-            putExtra(android.content.Intent.EXTRA_TEXT, "¡Hola! Estoy escuchando ${station.name} (${station.genre}) en la app Radio App. Sintonízala aquí: ${station.url}")
+            putExtra(android.content.Intent.EXTRA_SUBJECT, context.getString(R.string.share_subject, station.name))
+            putExtra(android.content.Intent.EXTRA_TEXT, context.getString(R.string.share_message, station.name, station.genre, station.url))
         }
-        context.startActivity(android.content.Intent.createChooser(intent, "Compartir Radio"))
+        context.startActivity(android.content.Intent.createChooser(intent, context.getString(R.string.share_chooser)))
     }
 
     val uriHandler = LocalUriHandler.current
@@ -194,7 +196,7 @@ fun RadioApp(
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_openradio_logo),
-                                    contentDescription = "OpenRadio Logo",
+                                    contentDescription = stringResource(R.string.ui_openradio_logo),
                                     tint = Color.Unspecified,
                                     modifier = Modifier.size(24.dp * iconScale)
                                 )
@@ -220,7 +222,7 @@ fun RadioApp(
                         ) {
                             Icon(
                                 Icons.Default.GraphicEq,
-                                contentDescription = "Ecualizador",
+                                contentDescription = stringResource(R.string.ui_ecualizador),
                                 tint = if (equalizerEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(19.dp * iconScale)
                             )
@@ -248,7 +250,7 @@ fun RadioApp(
                             ) {
                                 Icon(
                                     if (sleepSecondsLeft != null) Icons.Filled.Timer else Icons.Outlined.Timer,
-                                    contentDescription = "Temporizador de apagado",
+                                    contentDescription = stringResource(R.string.sleep_timer),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(19.dp * iconScale)
                                 )
@@ -265,7 +267,7 @@ fun RadioApp(
                         ) {
                             Icon(
                                 Icons.Default.Person,
-                                contentDescription = "Ajustes",
+                                contentDescription = stringResource(R.string.ui_ajustes),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
                                 modifier = Modifier.size(18.dp * iconScale)
                             )
@@ -289,7 +291,7 @@ fun RadioApp(
                     ) {
                         Icon(
                             Icons.Default.Add,
-                            contentDescription = "Agregar radio",
+                            contentDescription = stringResource(R.string.ui_agregar_radio),
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(26.dp * iconScale)
                         )
@@ -303,10 +305,10 @@ fun RadioApp(
                         tonalElevation = 8.dp
                     ) {
                         val navItems = listOf(
-                            Triple(Icons.Filled.Home, Icons.Outlined.Home, "Inicio"),
-                            Triple(Icons.Filled.Explore, Icons.Outlined.Explore, "Descubrir"),
-                            Triple(Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic, "Biblioteca"),
-                            Triple(Icons.Filled.Sync, Icons.Outlined.Sync, "Sincronizar")
+                            Triple(Icons.Filled.Home, Icons.Outlined.Home, stringResource(R.string.ui_inicio)),
+                            Triple(Icons.Filled.Explore, Icons.Outlined.Explore, stringResource(R.string.ui_descubrir)),
+                            Triple(Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic, stringResource(R.string.ui_biblioteca)),
+                            Triple(Icons.Filled.Sync, Icons.Outlined.Sync, stringResource(R.string.ui_sincronizar))
                         )
                         navItems.forEachIndexed { index, item ->
                             val isSelected = activeTab == index
@@ -369,7 +371,7 @@ fun RadioApp(
                                 ) {
                                     Icon(
                                         Icons.Default.Add,
-                                        contentDescription = "Agregar radio",
+                                        contentDescription = stringResource(R.string.ui_agregar_radio),
                                         tint = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -377,10 +379,10 @@ fun RadioApp(
                             }
                         ) {
                             val navItems = listOf(
-                                Triple(Icons.Filled.Home, Icons.Outlined.Home, "Inicio"),
-                                Triple(Icons.Filled.Explore, Icons.Outlined.Explore, "Descubrir"),
-                                Triple(Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic, "Biblioteca"),
-                                Triple(Icons.Filled.Sync, Icons.Outlined.Sync, "Sincronizar")
+                                Triple(Icons.Filled.Home, Icons.Outlined.Home, stringResource(R.string.ui_inicio)),
+                                Triple(Icons.Filled.Explore, Icons.Outlined.Explore, stringResource(R.string.ui_descubrir)),
+                                Triple(Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic, stringResource(R.string.ui_biblioteca)),
+                                Triple(Icons.Filled.Sync, Icons.Outlined.Sync, stringResource(R.string.ui_sincronizar))
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             navItems.forEachIndexed { index, item ->

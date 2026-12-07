@@ -30,21 +30,21 @@ fun MiniVisualizer(
 ) {
     val heights = if (LocalStationAnimationsEnabled.current) {
         val infiniteTransition = rememberInfiniteTransition(label = "mini_vis")
-    val h1 by infiniteTransition.animateFloat(
-        initialValue = 0.2f, targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "h1"
-    )
-    val h2 by infiniteTransition.animateFloat(
-        initialValue = 0.1f, targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "h2"
-    )
-    val h3 by infiniteTransition.animateFloat(
-        initialValue = 0.3f, targetValue = 0.8f,
-        animationSpec = infiniteRepeatable(tween(400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "h3"
-    )
+        val h1 by infiniteTransition.animateFloat(
+            initialValue = 0.2f, targetValue = 0.9f,
+            animationSpec = infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "h1"
+        )
+        val h2 by infiniteTransition.animateFloat(
+            initialValue = 0.1f, targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(tween(300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "h2"
+        )
+        val h3 by infiniteTransition.animateFloat(
+            initialValue = 0.3f, targetValue = 0.8f,
+            animationSpec = infiniteRepeatable(tween(400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "h3"
+        )
 
         floatArrayOf(h1, h2, h3)
     } else {

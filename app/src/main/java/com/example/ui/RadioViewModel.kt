@@ -1,5 +1,7 @@
 package com.example.ui
 
+import com.example.R
+
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
@@ -333,7 +335,7 @@ class RadioViewModel(
                     val name = extras?.getString("station_name")
                         ?: mediaItem.mediaMetadata.station?.toString()
                         ?: mediaItem.mediaMetadata.title?.toString()
-                        ?: "Radio en Vivo"
+                        ?: getApplication<android.app.Application>().getString(R.string.ui_radio_en_vivo)
                     val genre = extras?.getString("station_genre")
                         ?: mediaItem.mediaMetadata.subtitle?.toString()
                         ?: mediaItem.mediaMetadata.artist?.toString()
@@ -397,7 +399,7 @@ class RadioViewModel(
                     retryAttempt++
                     val delayMs = retryAttempt * 2500L
                     _playbackStatus.value = PlaybackStatus.BUFFERING
-                    _errorMessage.value = "Microcorte detectado. Reconectando ($retryAttempt/3)..."
+                    _errorMessage.value = getApplication<android.app.Application>().getString(R.string.reconnect, retryAttempt)
                     reconnectJob?.cancel()
                     reconnectJob = viewModelScope.launch {
                         delay(delayMs)
@@ -407,7 +409,7 @@ class RadioViewModel(
                     }
                 } else {
                     _playbackStatus.value = PlaybackStatus.ERROR
-                    _errorMessage.value = "Error al reproducir emisora: ${error.message ?: "Stream no disponible"}"
+                    _errorMessage.value = getApplication<android.app.Application>().getString(R.string.play_error, error.message ?: getApplication<android.app.Application>().getString(R.string.stream_unavailable))
                 }
             }
         })
@@ -844,7 +846,7 @@ class RadioViewModel(
                 }
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = "No se pudieron cargar emisoras online (${e.localizedMessage ?: "Error de red"})"
+                    _radioBrowserError.value = getApplication<android.app.Application>().getString(R.string.online_error, e.localizedMessage ?: getApplication<android.app.Application>().getString(R.string.network_error))
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -890,7 +892,7 @@ class RadioViewModel(
                 DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", "top_voted", results)
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = "Error al cargar estaciones populares"
+                    _radioBrowserError.value = getApplication<android.app.Application>().getString(R.string.popular_error)
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -921,7 +923,7 @@ class RadioViewModel(
                 DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", "top_clicked", results)
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = "Error al cargar estaciones en tendencia"
+                    _radioBrowserError.value = getApplication<android.app.Application>().getString(R.string.trending_error)
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -953,7 +955,7 @@ class RadioViewModel(
                 DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", cacheKey, results)
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = "Error al cargar emisoras por género"
+                    _radioBrowserError.value = getApplication<android.app.Application>().getString(R.string.genre_error)
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -985,7 +987,7 @@ class RadioViewModel(
                 DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", cacheKey, results)
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = "Error al cargar emisoras por país"
+                    _radioBrowserError.value = getApplication<android.app.Application>().getString(R.string.country_error)
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -1001,7 +1003,7 @@ class RadioViewModel(
                 val results = RadioBrowserApiClient.service.searchStations(state = state.trim(), limit = 60)
                 _radioBrowserStations.value = results.map { it.toRadioStation() }
             } catch (e: Exception) {
-                _radioBrowserError.value = "Error al cargar emisoras por región"
+                _radioBrowserError.value = getApplication<android.app.Application>().getString(R.string.region_error)
             } finally {
                 _radioBrowserLoading.value = false
             }
@@ -1016,7 +1018,7 @@ class RadioViewModel(
                 val results = RadioBrowserApiClient.service.searchStations(language = language.trim(), limit = 60)
                 _radioBrowserStations.value = results.map { it.toRadioStation() }
             } catch (e: Exception) {
-                _radioBrowserError.value = "Error al cargar emisoras por idioma"
+                _radioBrowserError.value = getApplication<android.app.Application>().getString(R.string.language_error)
             } finally {
                 _radioBrowserLoading.value = false
             }
@@ -1122,9 +1124,9 @@ class RadioViewModel(
                 context.contentResolver.openOutputStream(uri)?.use {
                     it.write(json.toByteArray(Charsets.UTF_8))
                 }
-                _syncStatusMessage.value = "Se exportaron ${favs.size} emisoras favoritas en JSON correctamente."
+                _syncStatusMessage.value = getApplication<android.app.Application>().getString(R.string.export_success, favs.size)
             } catch (e: Exception) {
-                _syncStatusMessage.value = "Error al exportar JSON: ${e.localizedMessage}"
+                _syncStatusMessage.value = getApplication<android.app.Application>().getString(R.string.export_error, e.localizedMessage.orEmpty())
             }
         }
     }
@@ -1143,12 +1145,12 @@ class RadioViewModel(
                             addedCount++
                         }
                     }
-                    _syncStatusMessage.value = "Se importaron $addedCount nuevas emisoras a tu biblioteca."
+                    _syncStatusMessage.value = getApplication<android.app.Application>().getString(R.string.import_success, addedCount)
                 } else {
-                    _syncStatusMessage.value = "El archivo seleccionado está vacío."
+                    _syncStatusMessage.value = getApplication<android.app.Application>().getString(R.string.empty_file)
                 }
             } catch (e: Exception) {
-                _syncStatusMessage.value = "Error al importar archivo: formato no válido."
+                _syncStatusMessage.value = getApplication<android.app.Application>().getString(R.string.invalid_file)
             }
         }
     }
@@ -1165,9 +1167,9 @@ class RadioViewModel(
                 context.contentResolver.openOutputStream(uri)?.use {
                     it.write(sb.toString().toByteArray(Charsets.UTF_8))
                 }
-                _syncStatusMessage.value = "Lista M3U exportada (${favs.size} emisoras) compatible con VLC y reproductores externos."
+                _syncStatusMessage.value = getApplication<android.app.Application>().getString(R.string.m3u_success, favs.size)
             } catch (e: Exception) {
-                _syncStatusMessage.value = "Error al exportar lista M3U: ${e.localizedMessage}"
+                _syncStatusMessage.value = getApplication<android.app.Application>().getString(R.string.m3u_error, e.localizedMessage.orEmpty())
             }
         }
     }
@@ -1200,7 +1202,7 @@ class RadioViewModel(
                 .filter { normalize(it).contains(q, ignoreCase = true) }
                 .take(2)
                 .forEach {
-                    suggestions.add(SearchSuggestion(it, "Provincia / Localidad", it, SuggestionType.LOCATION))
+                    suggestions.add(SearchSuggestion(it, getApplication<android.app.Application>().getString(R.string.province_locality), it, SuggestionType.LOCATION))
                 }
 
             list.map { it.genre }
@@ -1208,7 +1210,7 @@ class RadioViewModel(
                 .filter { normalize(it).contains(q, ignoreCase = true) }
                 .take(2)
                 .forEach {
-                    suggestions.add(SearchSuggestion(it, "Género musical", it, SuggestionType.GENRE))
+                    suggestions.add(SearchSuggestion(it, getApplication<android.app.Application>().getString(R.string.music_genre), it, SuggestionType.GENRE))
                 }
 
             _homeSuggestions.value = suggestions

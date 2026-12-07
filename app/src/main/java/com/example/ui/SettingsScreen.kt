@@ -48,7 +48,7 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ajustes 3D", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.ui_ajustes_3d), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
@@ -59,7 +59,7 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Atrás"
+                            contentDescription = stringResource(R.string.ui_atras)
                         )
                     }
                 },
@@ -81,11 +81,18 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // Theme section
-            SettingsSection(title = "Tema Visual y Colores 3D") {
+            SettingsSection(title = stringResource(R.string.ui_tema_visual_y_colores_3d)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     AppTheme.entries.forEach { theme ->
                         SelectionOption(
-                            title = theme.displayName,
+                            title = stringResource(when (theme) {
+                                AppTheme.COSMICO -> R.string.theme_cosmico
+                                AppTheme.AMOLED -> R.string.theme_amoled
+                                AppTheme.MEDIANOCHE_AZUL -> R.string.theme_medianoche_azul
+                                AppTheme.AMBAR_CALIDO -> R.string.theme_ambar_calido
+                                AppTheme.ESMERALDA_3D -> R.string.theme_esmeralda_3d
+                                AppTheme.CYBER_NEON_3D -> R.string.theme_cyber_neon_3d
+                            }),
                             isSelected = theme == currentTheme,
                             onClick = { viewModel.setTheme(theme) }
                         )
@@ -94,14 +101,19 @@ fun SettingsScreen(
             }
 
             // Font Size section
-            SettingsSection(title = "Tamaño de Fuente") {
+            SettingsSection(title = stringResource(R.string.ui_tamano_de_fuente)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppFontSize.entries.forEach { size ->
                         CompactSelectionOption(
-                            title = size.displayName,
+                            title = stringResource(when (size) {
+                                AppFontSize.PEQUENO -> R.string.size_small
+                                AppFontSize.NORMAL -> R.string.size_normal
+                                AppFontSize.GRANDE -> R.string.size_large
+                                AppFontSize.MUY_GRANDE -> R.string.size_extra_large
+                            }),
                             isSelected = size == currentFontSize,
                             onClick = { viewModel.setFontSize(size) },
                             modifier = Modifier.weight(1f)
@@ -111,14 +123,18 @@ fun SettingsScreen(
             }
 
             // Icon Size section
-            SettingsSection(title = "Tamaño de Iconos") {
+            SettingsSection(title = stringResource(R.string.ui_tamano_de_iconos)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppIconSize.entries.forEach { size ->
                         CompactSelectionOption(
-                            title = size.displayName,
+                            title = stringResource(when (size) {
+                                AppIconSize.PEQUENO -> R.string.size_small
+                                AppIconSize.NORMAL -> R.string.size_normal
+                                AppIconSize.GRANDE -> R.string.size_large_icon
+                            }),
                             isSelected = size == currentIconSize,
                             onClick = { viewModel.setIconSize(size) },
                             modifier = Modifier.weight(1f)
@@ -143,11 +159,11 @@ fun SettingsScreen(
             }
 
             // About section
-            SettingsSection(title = "Acerca de") {
+            SettingsSection(title = stringResource(R.string.ui_acerca_de)) {
                 SettingsInfoItem(
                     icon = Icons.Default.Info,
                     title = "OpenRadio 3D",
-                    value = "Versión 1.3.0"
+                    value = stringResource(R.string.ui_version_1_3_0)
                 )
             }
         }

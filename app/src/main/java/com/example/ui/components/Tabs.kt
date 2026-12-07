@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.R
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -125,7 +129,7 @@ fun HomeTab(
             onValueChange = onSearchQueryChange,
             placeholder = {
                 Text(
-                    text = "Buscar por nombre, país o género...",
+                    text = stringResource(R.string.ui_buscar_por_nombre_pais_o_genero),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium
@@ -138,7 +142,7 @@ fun HomeTab(
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { onSearchQueryChange("") }) {
-                        Icon(Icons.Default.Close, contentDescription = "Borrar búsqueda")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.ui_borrar_busqueda))
                     }
                 }
             },
@@ -241,7 +245,7 @@ fun DiscoverTab(
             onValueChange = { viewModel.searchRadioBrowser(it) },
             placeholder = {
                 Text(
-                    text = "Buscar en ${selectedProvider}...",
+                    text = stringResource(R.string.search_provider, localizedProviderName(selectedProvider)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium
@@ -254,7 +258,7 @@ fun DiscoverTab(
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { viewModel.searchRadioBrowser("") }) {
-                        Icon(Icons.Default.Close, contentDescription = "Limpiar búsqueda")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_discover_search))
                     }
                 }
             },
@@ -279,7 +283,7 @@ fun DiscoverTab(
                 FilterChip(
                     selected = isSelected,
                     onClick = { viewModel.setRadioProvider(provider) },
-                    label = { Text(provider, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                    label = { Text(localizedProviderName(provider), fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
                     leadingIcon = if (isSelected) {
                         { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                     } else null,
@@ -300,14 +304,14 @@ fun DiscoverTab(
             item {
                 AssistChip(
                     onClick = { viewModel.loadRadioBrowserTopVoted() },
-                    label = { Text("Más Votadas") },
+                    label = { Text(stringResource(R.string.ui_mas_votadas)) },
                     leadingIcon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp)) }
                 )
             }
             item {
                 AssistChip(
                     onClick = { viewModel.loadRadioBrowserTopClicked() },
-                    label = { Text("Tendencias") },
+                    label = { Text(stringResource(R.string.ui_tendencias)) },
                     leadingIcon = { Icon(Icons.Default.TrendingUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
                 )
             }
@@ -316,7 +320,7 @@ fun DiscoverTab(
                     onClick = { showLocationDialog = true },
                     label = {
                         val locLabel = if (userCity.isNotBlank()) "$userCountry ($userCity)" else userCountry
-                        Text("País: $locLabel")
+                        Text(stringResource(R.string.country_label, locLabel))
                     },
                     leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp)) }
                 )
@@ -330,7 +334,7 @@ fun DiscoverTab(
             item {
                 AssistChip(
                     onClick = { viewModel.fetchRadioBrowserByTag("news") },
-                    label = { Text("Noticias") }
+                    label = { Text(stringResource(R.string.ui_noticias)) }
                 )
             }
             item {
@@ -348,7 +352,7 @@ fun DiscoverTab(
             item {
                 AssistChip(
                     onClick = { viewModel.fetchRadioBrowserByTag("latin") },
-                    label = { Text("Latina") }
+                    label = { Text(stringResource(R.string.ui_latina)) }
                 )
             }
         }
@@ -371,10 +375,10 @@ fun DiscoverTab(
                     modifier = Modifier.padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(text = errorMsg ?: "Error de conexión", color = MaterialTheme.colorScheme.onErrorContainer)
+                    Text(text = errorMsg ?: stringResource(R.string.ui_error_de_conexion), color = MaterialTheme.colorScheme.onErrorContainer)
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { viewModel.loadOnlineStationsForCurrentProvider() }) {
-                        Text("Reintentar")
+                        Text(stringResource(R.string.ui_reintentar))
                     }
                 }
             }
@@ -418,7 +422,7 @@ fun DiscoverTab(
                         ) {
                             Icon(Icons.Default.ExpandMore, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Mostrar más emisoras (${onlineStations.size - visibleCount} restantes)")
+                            Text(stringResource(R.string.more_stations, onlineStations.size - visibleCount))
                         }
                     }
                 }
@@ -471,13 +475,13 @@ fun LibraryTab(
             Tab(
                 selected = selectedSection == 0,
                 onClick = { selectedSection = 0 },
-                text = { Text("Favoritos (${favorites.size})") },
+                text = { Text(stringResource(R.string.favorites_count, favorites.size)) },
                 icon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(18.dp)) }
             )
             Tab(
                 selected = selectedSection == 1,
                 onClick = { selectedSection = 1 },
-                text = { Text("Historial (${recentHistory.size})") },
+                text = { Text(stringResource(R.string.history_count, recentHistory.size)) },
                 icon = { Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp)) }
             )
         }
@@ -501,12 +505,12 @@ fun LibraryTab(
                             modifier = Modifier.size(48.dp)
                         )
                         Text(
-                            text = "No tienes emisoras favoritas",
+                            text = stringResource(R.string.ui_no_tienes_emisoras_favoritas),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Toca el corazón en cualquier emisora para guardarla aquí.",
+                            text = stringResource(R.string.ui_toca_el_corazon_en_cualquier_emisora_para_guardarla_aqui),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -550,7 +554,7 @@ fun LibraryTab(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "El historial de reproducción está vacío.",
+                        text = stringResource(R.string.ui_el_historial_de_reproduccion_esta_vacio),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -566,7 +570,7 @@ fun LibraryTab(
                         TextButton(onClick = { viewModel.clearHistory() }) {
                             Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Borrar Historial")
+                            Text(stringResource(R.string.ui_borrar_historial))
                         }
                     }
 
@@ -657,12 +661,12 @@ fun SyncTab(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Centro de Respaldo y Sincronización",
+                            text = stringResource(R.string.ui_centro_de_respaldo_y_sincronizacion),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Base de datos SQLite Room + Caché de Descubrimiento",
+                            text = stringResource(R.string.ui_base_de_datos_sqlite_room_cache_de_descubrimiento),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -674,22 +678,22 @@ fun SyncTab(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     StatBadgeCard(
-                        label = "Emisoras",
+                        label = stringResource(R.string.ui_emisoras),
                         value = allStations.size.toString(),
                         modifier = Modifier.weight(1f)
                     )
                     StatBadgeCard(
-                        label = "Favoritas",
+                        label = stringResource(R.string.ui_favoritas),
                         value = favoritesCount.toString(),
                         modifier = Modifier.weight(1f)
                     )
                     StatBadgeCard(
-                        label = "Propias",
+                        label = stringResource(R.string.ui_propias),
                         value = customCount.toString(),
                         modifier = Modifier.weight(1f)
                     )
                     StatBadgeCard(
-                        label = "Historial",
+                        label = stringResource(R.string.ui_historial),
                         value = recentHistory.size.toString(),
                         modifier = Modifier.weight(1f)
                     )
@@ -720,7 +724,7 @@ fun SyncTab(
                     IconButton(onClick = { viewModel.clearSyncStatusMessage() }) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar aviso",
+                            contentDescription = stringResource(R.string.ui_cerrar_aviso),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -739,7 +743,7 @@ fun SyncTab(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Portabilidad de Biblioteca",
+                    text = stringResource(R.string.ui_portabilidad_de_biblioteca),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -754,7 +758,7 @@ fun SyncTab(
                 ) {
                     Icon(Icons.Default.FileDownload, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Exportar Favoritos a JSON ($favoritesCount)")
+                    Text(stringResource(R.string.export_favorites, favoritesCount))
                 }
 
                 OutlinedButton(
@@ -766,7 +770,7 @@ fun SyncTab(
                 ) {
                     Icon(Icons.Default.FileUpload, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Importar y Fusionar desde JSON")
+                    Text(stringResource(R.string.ui_importar_y_fusionar_desde_json))
                 }
 
                 FilledTonalButton(
@@ -778,7 +782,7 @@ fun SyncTab(
                 ) {
                     Icon(Icons.Default.QueueMusic, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Exportar Lista Universal .M3U (VLC / Auto)")
+                    Text(stringResource(R.string.ui_exportar_lista_universal_m3u_vlc_auto))
                 }
             }
         }
@@ -842,7 +846,7 @@ fun LocationSelectorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Seleccionar Ubicación", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.ui_seleccionar_ubicacion), fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
@@ -860,7 +864,7 @@ fun LocationSelectorDialog(
                     ) {
                         Icon(Icons.Default.MyLocation, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Detectar automáticamente por IP")
+                        Text(stringResource(R.string.ui_detectar_automaticamente_por_ip))
                     }
                 }
 
@@ -881,7 +885,7 @@ fun LocationSelectorDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(country, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
+                            Text(java.util.Locale("", code).getDisplayCountry(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
                             if (isSelected) {
                                 Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             }
@@ -893,8 +897,12 @@ fun LocationSelectorDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.ui_cancelar))
             }
         }
     )
 }
+
+@Composable
+private fun localizedProviderName(provider: String): String =
+    if (provider == "Curadas") stringResource(R.string.curated_provider) else provider

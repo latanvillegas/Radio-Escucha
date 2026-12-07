@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+
+import com.example.R
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -151,7 +155,7 @@ fun PlaybackDashboard(
                                 )
                         )
                         Text(
-                            text = currentStation?.name ?: "Selecciona una emisora",
+                            text = currentStation?.name ?: stringResource(R.string.ui_selecciona_una_emisora),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -161,7 +165,7 @@ fun PlaybackDashboard(
                         )
                     }
 
-                    val songText = currentTrackTitle?.takeIf { it.isNotBlank() } ?: "Transmisión en directo"
+                    val songText = currentTrackTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_transmision_en_directo)
                     val artistText = currentTrackArtist?.takeIf { it.isNotBlank() }
                         ?: currentStation?.genre?.ifBlank { currentStation.country }.orEmpty()
                     val albumText = currentTrackAlbum?.takeIf { it.isNotBlank() }
@@ -175,7 +179,7 @@ fun PlaybackDashboard(
                     }
 
                     Text(
-                        text = if (currentStation != null) subtitleLine else "Toca una emisora de la lista",
+                        text = if (currentStation != null) subtitleLine else stringResource(R.string.ui_toca_una_emisora_de_la_lista),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
@@ -195,7 +199,7 @@ fun PlaybackDashboard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = "Anterior",
+                            contentDescription = stringResource(R.string.ui_anterior),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
@@ -219,7 +223,7 @@ fun PlaybackDashboard(
                         } else {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                                contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -231,7 +235,7 @@ fun PlaybackDashboard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipNext,
-                            contentDescription = "Siguiente",
+                            contentDescription = stringResource(R.string.ui_siguiente),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
@@ -243,7 +247,7 @@ fun PlaybackDashboard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ExpandMore,
-                            contentDescription = "Expandir reproductor",
+                            contentDescription = stringResource(R.string.ui_expandir_reproductor),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -293,10 +297,10 @@ fun PlaybackDashboard(
                             )
                             Text(
                                 text = when (playbackStatus) {
-                                    PlaybackStatus.PLAYING -> "EN VIVO"
-                                    PlaybackStatus.BUFFERING -> "CONECTANDO..."
-                                    PlaybackStatus.ERROR -> "ERROR"
-                                    else -> "LISTO"
+                                    PlaybackStatus.PLAYING -> stringResource(R.string.ui_en_vivo)
+                                    PlaybackStatus.BUFFERING -> stringResource(R.string.ui_conectando)
+                                    PlaybackStatus.ERROR -> stringResource(R.string.ui_error)
+                                    else -> stringResource(R.string.ready)
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
@@ -327,7 +331,7 @@ fun PlaybackDashboard(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Timer,
-                                        contentDescription = "Temporizador",
+                                        contentDescription = stringResource(R.string.ui_temporizador),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(13.dp)
                                     )
@@ -348,7 +352,7 @@ fun PlaybackDashboard(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Share,
-                                    contentDescription = "Compartir",
+                                    contentDescription = stringResource(R.string.ui_compartir),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -359,7 +363,7 @@ fun PlaybackDashboard(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.OpenInFull,
-                                    contentDescription = "Pantalla completa",
+                                    contentDescription = stringResource(R.string.ui_pantalla_completa),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -372,7 +376,7 @@ fun PlaybackDashboard(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ExpandLess,
-                                contentDescription = "Compactar reproductor",
+                                contentDescription = stringResource(R.string.ui_compactar_reproductor),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -422,7 +426,7 @@ fun PlaybackDashboard(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = currentStation?.name ?: "Selecciona una emisora",
+                            text = currentStation?.name ?: stringResource(R.string.ui_selecciona_una_emisora),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -438,12 +442,12 @@ fun PlaybackDashboard(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.MusicNote,
-                                    contentDescription = "Canción",
+                                    contentDescription = stringResource(R.string.ui_cancion),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
-                                    text = currentTrackTitle?.takeIf { it.isNotBlank() } ?: "Transmisión en directo",
+                                    text = currentTrackTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_transmision_en_directo),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary,
@@ -459,16 +463,16 @@ fun PlaybackDashboard(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Person,
-                                    contentDescription = "Artista y Álbum",
+                                    contentDescription = stringResource(R.string.ui_artista_y_album),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 val artistLabel = currentTrackArtist?.takeIf { it.isNotBlank() }
                                     ?: currentStation.genre.ifBlank { currentStation.country }
                                 val albumLabel = currentTrackAlbum?.takeIf { it.isNotBlank() }
-                                    ?: currentStation.country.ifBlank { "Radio en Vivo" }
+                                    ?: currentStation.country.ifBlank { stringResource(R.string.ui_radio_en_vivo) }
                                 Text(
-                                    text = "Artista: $artistLabel • Álbum: $albumLabel",
+                                    text = stringResource(R.string.artist_album_label, artistLabel, albumLabel),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -477,7 +481,7 @@ fun PlaybackDashboard(
                             }
                         } else {
                             Text(
-                                text = "Toca cualquier estación para sintonizar",
+                                text = stringResource(R.string.ui_toca_cualquier_estacion_para_sintonizar),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -529,7 +533,7 @@ fun PlaybackDashboard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shuffle,
-                            contentDescription = "Aleatoria",
+                            contentDescription = stringResource(R.string.shuffle_station),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
@@ -543,7 +547,7 @@ fun PlaybackDashboard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = "Anterior",
+                            contentDescription = stringResource(R.string.ui_anterior),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(22.dp)
                         )
@@ -566,7 +570,7 @@ fun PlaybackDashboard(
                         } else {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                                contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(26.dp)
                             )
@@ -581,7 +585,7 @@ fun PlaybackDashboard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipNext,
-                            contentDescription = "Siguiente",
+                            contentDescription = stringResource(R.string.ui_siguiente),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(22.dp)
                         )
@@ -595,7 +599,7 @@ fun PlaybackDashboard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Stop,
-                            contentDescription = "Detener",
+                            contentDescription = stringResource(R.string.ui_detener),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
