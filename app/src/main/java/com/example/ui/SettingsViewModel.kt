@@ -28,6 +28,13 @@ class SettingsViewModel(
 ) : AndroidViewModel(application) {
 
     private val themePreferences = ThemePreferences(application)
+    val stationAnimationsEnabled: StateFlow<Boolean> = themePreferences.stationAnimationsEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    fun setStationAnimationsEnabled(enabled: Boolean) {
+        viewModelScope.launch { themePreferences.setStationAnimationsEnabled(enabled) }
+    }
+
     val appTheme: StateFlow<AppTheme> = themePreferences.themeFlow
         .stateIn(
             scope = viewModelScope,

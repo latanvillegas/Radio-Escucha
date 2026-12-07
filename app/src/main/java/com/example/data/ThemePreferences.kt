@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -35,9 +36,18 @@ enum class AppIconSize(val displayName: String, val scale: Float) {
 
 class ThemePreferences(private val context: Context) {
     companion object {
+        private val STATION_ANIMATIONS_KEY = booleanPreferencesKey("station_animations_enabled")
         private val THEME_KEY = stringPreferencesKey("app_theme")
         private val FONT_SIZE_KEY = stringPreferencesKey("font_size")
         private val ICON_SIZE_KEY = stringPreferencesKey("icon_size")
+    }
+
+    val stationAnimationsEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[STATION_ANIMATIONS_KEY] ?: true
+    }
+
+    suspend fun setStationAnimationsEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[STATION_ANIMATIONS_KEY] = enabled }
     }
 
     val themeFlow: Flow<AppTheme> = context.dataStore.data.map { preferences ->

@@ -716,9 +716,19 @@ class RadioViewModel(
 
     fun toggleFavorite(station: RadioStation) {
         viewModelScope.launch {
-            val updated = station.copy(isFavorite = !station.isFavorite)
-            repository.update(updated)
-            if (_currentStation.value?.id == station.id) {
+            repository.toggleFavorite(station.id)
+            val updated = repository.getStationById(station.id.toLong())
+            if (updated != null && _currentStation.value?.id == station.id) {
+                _currentStation.value = updated
+            }
+        }
+    }
+
+    fun togglePinned(station: RadioStation) {
+        viewModelScope.launch {
+            repository.togglePinned(station.id)
+            val updated = repository.getStationById(station.id.toLong())
+            if (updated != null && _currentStation.value?.id == station.id) {
                 _currentStation.value = updated
             }
         }
@@ -1091,7 +1101,7 @@ class RadioViewModel(
                 if (existing.isCustom) {
                     repository.delete(existing)
                 } else {
-                    repository.update(existing.copy(isFavorite = !existing.isFavorite))
+                    repository.toggleFavorite(existing.id)
                 }
             } else {
                 repository.insert(station.copy(id = 0, isCustom = true, isFavorite = true))

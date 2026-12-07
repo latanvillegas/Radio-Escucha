@@ -67,7 +67,8 @@ fun PlaybackDashboard(
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     val isBuffering = playbackStatus == PlaybackStatus.BUFFERING
 
-    val rotationAngle = if (isPlaying) {
+    val animationsEnabled = LocalStationAnimationsEnabled.current
+    val rotationAngle = if (isPlaying && animationsEnabled) {
         val infiniteTransition = rememberInfiniteTransition(label = "rotation")
         val angle by infiniteTransition.animateFloat(
             initialValue = 0f,
@@ -178,9 +179,11 @@ fun PlaybackDashboard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
-                        modifier = Modifier.basicMarquee()
+                        modifier = Modifier.stationMarquee()
                     )
                 }
+
+                CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -424,7 +427,7 @@ fun PlaybackDashboard(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
-                            modifier = Modifier.basicMarquee()
+                            modifier = Modifier.stationMarquee()
                         )
 
                         if (currentStation != null) {
@@ -445,7 +448,7 @@ fun PlaybackDashboard(
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1,
-                                    modifier = Modifier.basicMarquee()
+                                    modifier = Modifier.stationMarquee()
                                 )
                             }
 
@@ -469,7 +472,7 @@ fun PlaybackDashboard(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    modifier = Modifier.basicMarquee()
+                                    modifier = Modifier.stationMarquee()
                                 )
                             }
                         } else {
@@ -483,6 +486,7 @@ fun PlaybackDashboard(
                         }
                     }
 
+                    CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
                     if (isPlaying) {
                         AudioVisualizer(
                             isPlaying = true,

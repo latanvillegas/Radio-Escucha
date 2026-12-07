@@ -1,5 +1,11 @@
 package com.example.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+
+import androidx.compose.ui.res.stringResource
+import com.example.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,7 +42,9 @@ fun SettingsScreen(
     val currentTheme by viewModel.appTheme.collectAsStateWithLifecycle()
     val currentFontSize by viewModel.appFontSize.collectAsStateWithLifecycle()
     val currentIconSize by viewModel.appIconSize.collectAsStateWithLifecycle()
+    val stationAnimationsEnabled by viewModel.stationAnimationsEnabled.collectAsStateWithLifecycle()
 
+    val animationsLabel = stringResource(R.string.station_animations)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -116,6 +124,21 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
+            }
+
+            SettingsSection(title = stringResource(R.string.station_animations)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(stringResource(R.string.station_animations_description), modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = stationAnimationsEnabled,
+                        onCheckedChange = viewModel::setStationAnimationsEnabled,
+                        modifier = Modifier.semantics { contentDescription = animationsLabel }
+                    )
                 }
             }
 

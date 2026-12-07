@@ -1,5 +1,7 @@
 package com.example.data
 
+import androidx.room.ColumnInfo
+
 import androidx.compose.runtime.Immutable
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -17,5 +19,6 @@ data class RadioStation(
     val region: String = "",
     val province: String = "",
     val district: String = "",
-    val faviconUrl: String = ""
+    val faviconUrl: String = "",
+    @ColumnInfo(defaultValue = "0") val isPinned: Boolean = false
 )

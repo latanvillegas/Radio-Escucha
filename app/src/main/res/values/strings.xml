@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">OpenRadio</string>
+    <string name="station_animations">Animaciones de emisora</string>
+    <string name="station_animations_description">Animar la portada, los indicadores de audio y los textos del reproductor</string>
+    <string name="pin_station">Fijar emisora</string>
+    <string name="unpin_station">Desfijar emisora</string>
+    <string name="copy_track">Copiar información de la canción</string>
 </resources>

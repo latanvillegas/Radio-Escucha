@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.runtime.staticCompositionLocalOf
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -19,12 +21,15 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
+val LocalStationAnimationsEnabled = staticCompositionLocalOf { true }
+
 @Composable
 fun MiniVisualizer(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "mini_vis")
+    val heights = if (LocalStationAnimationsEnabled.current) {
+        val infiniteTransition = rememberInfiniteTransition(label = "mini_vis")
     val h1 by infiniteTransition.animateFloat(
         initialValue = 0.2f, targetValue = 0.9f,
         animationSpec = infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
@@ -41,11 +46,15 @@ fun MiniVisualizer(
         label = "h3"
     )
 
+        floatArrayOf(h1, h2, h3)
+    } else {
+        floatArrayOf(0.5f, 0.8f, 0.5f)
+    }
+
     Canvas(modifier = modifier.size(20.dp)) {
         val spacing = 2.dp.toPx()
         val barWidth = (size.width - spacing * 2f) / 3f
         val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
-        val heights = floatArrayOf(h1, h2, h3)
 
         for (i in 0..2) {
             val barHeight = (size.height * heights[i]).coerceAtLeast(2f)
@@ -68,7 +77,7 @@ fun AudioVisualizer(
     barCount: Int = 18,
     color: Color = MaterialTheme.colorScheme.primary
 ) {
-    val animationProgress = if (isPlaying) {
+    val animationProgress = if (isPlaying && LocalStationAnimationsEnabled.current) {
         val transition = rememberInfiniteTransition(label = "visualizer")
         val progress by transition.animateFloat(
             initialValue = 0f,

@@ -35,6 +35,17 @@ class DatabaseTest {
     }
 
     @Test
+    fun pinOnlyFavoritesAndClearOnRemoval() = runBlocking {
+        val id = repo.insert(com.example.data.RadioStation(name = "Test", url = "https://example.org/stream", isFavorite = true)).toInt()
+        repo.togglePinned(id)
+        assertTrue(repo.getStationById(id.toLong())!!.isPinned)
+        repo.toggleFavorite(id)
+        assertTrue(!repo.getStationById(id.toLong())!!.isPinned)
+        repo.togglePinned(id)
+        assertTrue(!repo.getStationById(id.toLong())!!.isPinned)
+    }
+
+    @Test
     fun testPrepopulate() = runBlocking {
         repo.checkAndPrepopulate()
         val stations = db.radioDao().getAllStations().first()

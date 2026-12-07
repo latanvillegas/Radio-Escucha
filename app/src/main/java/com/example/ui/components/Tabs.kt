@@ -453,7 +453,7 @@ fun LibraryTab(
     nestedScrollConnection: NestedScrollConnection? = null
 ) {
     var selectedSection by remember { mutableStateOf(0) }
-    val favorites = remember(allStations) { allStations.filter { it.isFavorite } }
+    val favorites = remember(allStations) { allStations.filter { it.isFavorite }.sortedByDescending { it.isPinned } }
     val stationsById = remember(allStations) { allStations.associateBy { it.id.toLong() } }
     val stationsByName = remember(allStations) { allStations.associateBy { it.name.lowercase() } }
 
@@ -534,7 +534,8 @@ fun LibraryTab(
                             onSelect = { viewModel.playStation(it) },
                             onToggleFavorite = { viewModel.toggleFavorite(it) },
                             onDelete = { viewModel.deleteStation(it) },
-                            onShare = onShare
+                            onShare = onShare,
+                            onTogglePinned = { viewModel.togglePinned(it) }
                         )
                     }
                 }

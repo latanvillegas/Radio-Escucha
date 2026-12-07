@@ -1,5 +1,8 @@
 package com.example
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.ui.components.LocalStationAnimationsEnabled
+
 import android.os.Build
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -58,6 +61,7 @@ class MainActivity : ComponentActivity() {
             val appTheme by settingsViewModel.appTheme.collectAsStateWithLifecycle()
             val appFontSize by settingsViewModel.appFontSize.collectAsStateWithLifecycle()
             val appIconSize by settingsViewModel.appIconSize.collectAsStateWithLifecycle()
+            val stationAnimationsEnabled by settingsViewModel.stationAnimationsEnabled.collectAsStateWithLifecycle()
             
             MyApplicationTheme(
                 appTheme = appTheme,
@@ -69,10 +73,12 @@ class MainActivity : ComponentActivity() {
                 NavHost(navController = navController, startDestination = "home") {
                     composable("home") {
                         val radioViewModel: RadioViewModel = viewModel(factory = radioFactory)
-                        RadioApp(
-                            viewModel = radioViewModel,
-                            onNavigateToSettings = { navController.navigate("settings") }
-                        )
+                        CompositionLocalProvider(LocalStationAnimationsEnabled provides stationAnimationsEnabled) {
+                            RadioApp(
+                                viewModel = radioViewModel,
+                                onNavigateToSettings = { navController.navigate("settings") }
+                            )
+                        }
                     }
                     composable("settings") {
                         SettingsScreen(

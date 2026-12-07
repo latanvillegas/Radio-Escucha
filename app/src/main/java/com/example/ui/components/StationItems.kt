@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -43,7 +46,8 @@ fun StationItem(
     onSelect: (RadioStation) -> Unit,
     onToggleFavorite: (RadioStation) -> Unit,
     onDelete: (RadioStation) -> Unit,
-    onShare: (RadioStation) -> Unit
+    onShare: (RadioStation) -> Unit,
+    onTogglePinned: ((RadioStation) -> Unit)? = null
 ) {
     val iconScale = LocalIconScale.current
     Box(
@@ -165,6 +169,19 @@ fun StationItem(
                             modifier = Modifier.weight(2f, fill = false)
                         )
                     }
+                }
+            }
+
+            if (onTogglePinned != null && station.isFavorite) {
+                IconButton(
+                    onClick = { onTogglePinned(station) },
+                    modifier = Modifier.testTag("pin_button_${station.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PushPin,
+                        contentDescription = stringResource(if (station.isPinned) R.string.unpin_station else R.string.pin_station),
+                        tint = if (station.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

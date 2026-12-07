@@ -73,7 +73,8 @@ fun FullPlayerScreen(
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     val isBuffering = playbackStatus == PlaybackStatus.BUFFERING
 
-    val rotationAngle = if (isPlaying) {
+    val animationsEnabled = LocalStationAnimationsEnabled.current
+    val rotationAngle = if (isPlaying && animationsEnabled) {
         val infiniteTransition = rememberInfiniteTransition(label = "rotation")
         val angle by infiniteTransition.animateFloat(
             initialValue = 0f,
@@ -219,7 +220,7 @@ fun FullPlayerScreen(
                     maxLines = 1,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .basicMarquee()
+                        .stationMarquee()
                 )
 
                 Box(
@@ -254,8 +255,9 @@ fun FullPlayerScreen(
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
-                                modifier = Modifier.basicMarquee()
+                                modifier = Modifier.weight(1f).stationMarquee()
                             )
+                            CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
                         }
 
                         // Artista (Centrado)
@@ -280,7 +282,7 @@ fun FullPlayerScreen(
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
-                                modifier = Modifier.basicMarquee()
+                                modifier = Modifier.stationMarquee()
                             )
                         }
 
@@ -305,7 +307,7 @@ fun FullPlayerScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
-                                modifier = Modifier.basicMarquee()
+                                modifier = Modifier.stationMarquee()
                             )
                         }
                     }

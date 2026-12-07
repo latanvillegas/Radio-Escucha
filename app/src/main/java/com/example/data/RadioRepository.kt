@@ -14,6 +14,10 @@ class RadioRepository(
         return radioDao.insertStation(station)
     }
 
+    suspend fun togglePinned(id: Int) = radioDao.togglePinned(id)
+
+    suspend fun toggleFavorite(id: Int) = radioDao.toggleFavorite(id)
+
     suspend fun update(station: RadioStation) {
         radioDao.updateStation(station)
     }
