@@ -50,6 +50,17 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --build-cache --parallel --no-daemon
+      - name: Report full Android Lint diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$(find app/build -type f -name lint-results-release.txt -print -quit 2>/dev/null || true)"
+          if [[ -n "$report" ]]; then
+            cat "$report"
+          else
+            echo "No Release Lint text report generated."
+          fi
       - name: Verify release APK signature
         shell: bash
         run: |
