@@ -26,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w360dp-h640dp-en-rUS")
+@Config(sdk = [34], qualifiers = "en-rUS-w360dp-h640dp")
 class SettingsLayoutTest {
     @get:Rule val compose = createComposeRule()
 

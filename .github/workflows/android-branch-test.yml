@@ -2,6 +2,10 @@ name: Android branch test APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/branch-test-request.txt'
 
 permissions:
   contents: read
@@ -12,7 +16,8 @@ concurrency:
 
 jobs:
   release-test:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
+    # Ordinary source changes never trigger this workflow; only an explicit request file update or manual dispatch.
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
