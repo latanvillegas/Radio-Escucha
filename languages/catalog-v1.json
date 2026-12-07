@@ -29,9 +29,9 @@
       "language_code": "ay",
       "language_name": "Aymar aru",
       "file": "openradio-ay.json",
-      "sha256": "d59edb6ed0f8303d89d142a3fa1c94f3ccbe640000c6d7d3be5be503f075d647",
-      "bytes": 606,
-      "strings": 13
+      "sha256": "2f00b6d5f1b785e7728620b0b3a3b69aec63eb0e1cf35f7368c92bfc0297c01b",
+      "bytes": 18435,
+      "strings": 319
     },
     {
       "language_code": "bg",
@@ -141,9 +141,9 @@
       "language_code": "gn",
       "language_name": "Avañe’ẽ",
       "file": "openradio-gn.json",
-      "sha256": "6cee733216d77d6c7be2c8031ce0e1296a7473d75aadc7bfc8e16f6a9985f932",
-      "bytes": 735,
-      "strings": 16
+      "sha256": "8005c63e1c09f85923b9f2e399733e289b35d722522c2ea149b67ac53baf76bd",
+      "bytes": 18184,
+      "strings": 319
     },
     {
       "language_code": "ha",
@@ -269,9 +269,9 @@
       "language_code": "qu-PE",
       "language_name": "Runasimi (Perú)",
       "file": "openradio-qu-pe.json",
-      "sha256": "ece6ca0d2e97830eee3b03b7485b4127b2c889515937a3ae3c0e6642a9ac51a9",
-      "bytes": 797,
-      "strings": 18
+      "sha256": "3c0e214391db1a22d0cc5f0a4e37a3c45369d2cd375cbd5bea6849284deda56f",
+      "bytes": 18781,
+      "strings": 319
     },
     {
       "language_code": "ro",
