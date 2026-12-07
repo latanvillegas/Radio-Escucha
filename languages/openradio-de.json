@@ -314,6 +314,15 @@
     "language_pack_description": "Community-Übersetzungen offline und ohne Neuinstallation importieren.",
     "language_pack_limit": "Bis zu 100 Pakete mit je 256 KiB.",
     "language_pack_download": "Sprachen herunterladen",
-    "language_pack_download_desc": "Öffne den öffentlichen Katalog, lade eine JSON-Datei herunter und importiere sie hier."
+    "language_pack_download_desc": "Öffne den öffentlichen Katalog, lade eine JSON-Datei herunter und importiere sie hier.",
+    "language_pack_remote_catalog": "Download-Katalog",
+    "language_pack_remote_desc": "Sprachpakete aus dem offiziellen Repository durchsuchen und herunterladen.",
+    "language_pack_remote_error": "Der Katalog konnte nicht geprüft oder heruntergeladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "language_pack_remote_download": "Herunterladen",
+    "language_pack_remote_update": "Aktualisierung herunterladen",
+    "language_pack_remote_verified": "SHA-256-Integrität geprüft.",
+    "language_pack_remote_public": "Öffentlichen Katalog öffnen",
+    "language_pack_remote_installed": "Bereits installiert",
+    "language_pack_remote_empty": "Keine kompatiblen Sprachen verfügbar."
   }
 }

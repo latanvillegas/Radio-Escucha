@@ -314,6 +314,15 @@
     "language_pack_description": "Importez des traductions communautaires hors ligne sans recompilation.",
     "language_pack_limit": "Jusqu’à 100 packs de 256 Kio chacun.",
     "language_pack_download": "Télécharger des langues",
-    "language_pack_download_desc": "Ouvrez le catalogue public, téléchargez un fichier JSON, puis importez-le ici."
+    "language_pack_download_desc": "Ouvrez le catalogue public, téléchargez un fichier JSON, puis importez-le ici.",
+    "language_pack_remote_catalog": "Catalogue téléchargeable",
+    "language_pack_remote_desc": "Consultez et téléchargez les packs du dépôt officiel.",
+    "language_pack_remote_error": "Impossible de vérifier ou télécharger le catalogue. Vérifiez la connexion et réessayez.",
+    "language_pack_remote_download": "Télécharger",
+    "language_pack_remote_update": "Télécharger la mise à jour",
+    "language_pack_remote_verified": "Intégrité SHA-256 vérifiée.",
+    "language_pack_remote_public": "Ouvrir le catalogue public",
+    "language_pack_remote_installed": "Déjà installé",
+    "language_pack_remote_empty": "Aucune langue compatible disponible."
   }
 }

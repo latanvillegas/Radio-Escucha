@@ -314,6 +314,15 @@
     "language_pack_description": "Import community translations offline without rebuilding.",
     "language_pack_limit": "Up to 100 packs of 256 KiB each.",
     "language_pack_download": "Download languages",
-    "language_pack_download_desc": "Open the public catalog, download a JSON file, then import it here."
+    "language_pack_download_desc": "Open the public catalog, download a JSON file, then import it here.",
+    "language_pack_remote_catalog": "Downloadable catalog",
+    "language_pack_remote_desc": "Browse and download packs from the official repository.",
+    "language_pack_remote_error": "Could not verify or download the catalog. Check your connection and try again.",
+    "language_pack_remote_download": "Download",
+    "language_pack_remote_update": "Download update",
+    "language_pack_remote_verified": "SHA-256 integrity verified.",
+    "language_pack_remote_public": "Open public catalog",
+    "language_pack_remote_installed": "Already installed",
+    "language_pack_remote_empty": "No compatible languages available."
   }
 }

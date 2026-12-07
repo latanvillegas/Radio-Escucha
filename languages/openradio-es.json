@@ -314,6 +314,15 @@
     "language_pack_description": "Importa traducciones comunitarias sin conexión ni recompilación.",
     "language_pack_limit": "Hasta 100 paquetes de 256 KiB cada uno.",
     "language_pack_download": "Descargar idiomas",
-    "language_pack_download_desc": "Abre el catálogo público, descarga un JSON y después impórtalo aquí."
+    "language_pack_download_desc": "Abre el catálogo público, descarga un JSON y después impórtalo aquí.",
+    "language_pack_remote_catalog": "Catálogo descargable",
+    "language_pack_remote_desc": "Consulta y descarga paquetes del repositorio oficial.",
+    "language_pack_remote_error": "No se pudo verificar o descargar el catálogo. Comprueba la conexión e inténtalo de nuevo.",
+    "language_pack_remote_download": "Descargar",
+    "language_pack_remote_update": "Descargar actualización",
+    "language_pack_remote_verified": "Integridad SHA-256 verificada.",
+    "language_pack_remote_public": "Abrir catálogo público",
+    "language_pack_remote_installed": "Ya instalado",
+    "language_pack_remote_empty": "No hay idiomas compatibles disponibles."
   }
 }
