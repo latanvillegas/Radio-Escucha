@@ -1,5 +1,13 @@
 package com.example
 
+import com.example.data.LanguagePacks
+import com.example.ui.LocalLanguagePack
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 import com.example.data.allowImages
 import androidx.compose.runtime.remember
 
@@ -71,6 +79,10 @@ class MainActivity : ComponentActivity() {
         val settingsFactory = SettingsViewModelFactory(application, repository)
         
         setContent {
+            LaunchedEffect(Unit) { withContext(Dispatchers.IO) { LanguagePacks.initialize(applicationContext) } }
+            val packs by LanguagePacks.state.collectAsStateWithLifecycle()
+            val nativeDirection = LocalLayoutDirection.current
+            val direction = packs.active?.let { if (it.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr } ?: nativeDirection
             val settingsViewModel: SettingsViewModel = viewModel(factory = settingsFactory)
             val advanced by settingsViewModel.advancedSettings.collectAsStateWithLifecycle()
             val radioViewModel: RadioViewModel = viewModel(factory = radioFactory)
@@ -86,34 +98,36 @@ class MainActivity : ComponentActivity() {
                 windowInsetsController.isAppearanceLightNavigationBars = appTheme.isPaper
             }
 
-            MyApplicationTheme(
-                appTheme = appTheme,
-                appFontSize = appFontSize,
-                appIconSize = appIconSize,
-                advanced = advanced,
-                allowImageDownloads = allowImages
-            ) {
-                val navController = rememberNavController()
+            CompositionLocalProvider(LocalLanguagePack provides packs.active, LocalLayoutDirection provides direction) {
+                MyApplicationTheme(
+                    appTheme = appTheme,
+                    appFontSize = appFontSize,
+                    appIconSize = appIconSize,
+                    advanced = advanced,
+                    allowImageDownloads = allowImages
+                ) {
+                    val navController = rememberNavController()
                 
-                NavHost(navController = navController, startDestination = "home") {
-                    composable("home") {
-                        CompositionLocalProvider(LocalStationAnimationsEnabled provides stationAnimationsEnabled) {
-                            RadioApp(
-                                viewModel = radioViewModel,
-                                onNavigateToSettings = { navController.navigate("settings") }
+                    NavHost(navController = navController, startDestination = "home") {
+                        composable("home") {
+                            CompositionLocalProvider(LocalStationAnimationsEnabled provides stationAnimationsEnabled) {
+                                RadioApp(
+                                    viewModel = radioViewModel,
+                                    onNavigateToSettings = { navController.navigate("settings") }
+                                )
+                            }
+                        }
+                        composable("settings") {
+                            SettingsScreen(
+                                viewModel = settingsViewModel,
+                                radioViewModel = radioViewModel,
+                                onBack = { navController.popBackStack() },
+                                currentLanguage = AppLanguagePreferences.current(this@MainActivity),
+                                onLanguageChange = { language ->
+                                    if (AppLanguagePreferences.set(this@MainActivity, language)) recreate()
+                                }
                             )
                         }
-                    }
-                    composable("settings") {
-                        SettingsScreen(
-                            viewModel = settingsViewModel,
-                            radioViewModel = radioViewModel,
-                            onBack = { navController.popBackStack() },
-                            currentLanguage = AppLanguagePreferences.current(this@MainActivity),
-                            onLanguageChange = { language ->
-                                if (AppLanguagePreferences.set(this@MainActivity, language)) recreate()
-                            }
-                        )
                     }
                 }
             }

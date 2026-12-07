@@ -1,9 +1,11 @@
 package com.example.ui
 
+import com.example.data.appString
+
 import com.example.data.SettingKey
 import androidx.compose.runtime.saveable.rememberSaveable
 
-import androidx.compose.ui.res.stringResource
+
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -89,10 +91,10 @@ fun RadioApp(
     val shareStation: (RadioStation) -> Unit = { station ->
         val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(android.content.Intent.EXTRA_SUBJECT, context.getString(R.string.share_subject, station.name))
-            putExtra(android.content.Intent.EXTRA_TEXT, context.getString(R.string.share_message, station.name, station.genre, station.url))
+            putExtra(android.content.Intent.EXTRA_SUBJECT, context.appString(R.string.share_subject, station.name))
+            putExtra(android.content.Intent.EXTRA_TEXT, context.appString(R.string.share_message, station.name, station.genre, station.url))
         }
-        context.startActivity(android.content.Intent.createChooser(intent, context.getString(R.string.share_chooser)))
+        context.startActivity(android.content.Intent.createChooser(intent, context.appString(R.string.share_chooser)))
     }
 
     val uriHandler = LocalUriHandler.current

@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.data.appString
+
 import com.example.data.SettingKey
 import com.example.ui.theme.LocalAdvancedSettings
 
@@ -22,7 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import com.example.ui.stringResource
 import com.example.R
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -50,13 +52,13 @@ internal fun CopyTrackButton(title: String?, artist: String?, album: String?, mo
     IconButton(
         onClick = {
             if (text.isBlank()) {
-                Toast.makeText(context, R.string.track_metadata_unavailable, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.appString(R.string.track_metadata_unavailable), Toast.LENGTH_SHORT).show()
                 return@IconButton
             }
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
             if (Build.VERSION.SDK_INT < 33) {
-                Toast.makeText(context, R.string.track_copied, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.appString(R.string.track_copied), Toast.LENGTH_SHORT).show()
             }
         },
         modifier = modifier.size(48.dp).testTag("copy_track")

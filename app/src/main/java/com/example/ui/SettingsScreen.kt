@@ -1,5 +1,9 @@
 package com.example.ui
 
+import com.example.data.LanguagePacks
+
+import com.example.data.appString
+
 import com.example.data.AdvancedSettings
 import com.example.data.SettingKey
 import com.example.util.ConnectivityObserver
@@ -37,7 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -122,6 +126,8 @@ internal fun SettingsContent(
     onReset: () -> Unit = {}
 ) {
     var picker by rememberSaveable { mutableStateOf<SettingsPicker?>(null) }
+    var showLanguagePacks by rememberSaveable { mutableStateOf(false) }
+    val externalLanguage = LocalLanguagePack.current
     var advancedPicker by rememberSaveable { mutableStateOf<SettingKey?>(null) }
     var qualityPicker by rememberSaveable { mutableStateOf(false) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
@@ -130,7 +136,7 @@ internal fun SettingsContent(
     val context = LocalContext.current
     fun openLink(url: String) {
         runCatching { uriHandler.openUri(url) }.onFailure {
-            android.widget.Toast.makeText(context, R.string.settings_link_error, android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, context.appString(R.string.settings_link_error), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     Scaffold(
@@ -164,11 +170,16 @@ internal fun SettingsContent(
                 SettingsGroup("general", Icons.Default.Settings, stringResource(R.string.settings_general), stringResource(R.string.settings_section_general), true) {
                     PreferenceRow(
                         icon = Icons.Default.Language,
-                        title = stringResource(R.string.settings_language),
+                        title = stringResource(if (externalLanguage == null) R.string.settings_language else R.string.language_pack_builtin),
                         value = stringResource(currentLanguage.labelRes()),
                         modifier = Modifier.testTag("settings_language"),
                         onClick = { picker = SettingsPicker.LANGUAGE }
                     )
+                    SettingsDivider()
+                    PreferenceRow(Icons.Default.Language, stringResource(R.string.language_pack_manage),
+                        externalLanguage?.name ?: stringResource(R.string.language_pack_description),
+                        modifier = Modifier.testTag("settings_language_packs"),
+                        onClick = { showLanguagePacks = true })
                     SettingsDivider()
                     SettingsToggle(Icons.Default.PlayCircle, R.string.settings_startup, R.string.settings_startup_desc,
                         advanced.enabled(SettingKey.STARTUP)) { onAdvancedChange(SettingKey.STARTUP, if (it) "on" else "off") }
@@ -400,6 +411,8 @@ internal fun SettingsContent(
         )
     }
 
+    if (showLanguagePacks) LanguagePackManager(onDismiss = { showLanguagePacks = false })
+
     when (picker) {
         SettingsPicker.LANGUAGE -> PreferencePicker(
             title = stringResource(R.string.settings_language),
@@ -407,7 +420,7 @@ internal fun SettingsContent(
             selected = currentLanguage,
             label = { stringResource(it.labelRes()) },
             onDismiss = { picker = null },
-            onSelect = { picker = null; if (it != currentLanguage) onLanguageChange(it) }
+            onSelect = { picker = null; if (it != currentLanguage || externalLanguage != null) onLanguageChange(it) }
         )
         SettingsPicker.THEME -> PreferencePicker(
             title = stringResource(R.string.settings_theme),

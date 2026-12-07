@@ -45,6 +45,7 @@ object AppLanguagePreferences {
 
     /** Returns true only when an older Android activity needs manual recreation. */
     fun set(context: Context, language: AppLanguage): Boolean {
+        LanguagePacks.deactivate(context)
         if (current(context) == language) return false
         if (Build.VERSION.SDK_INT >= 33) {
             context.getSystemService(LocaleManager::class.java)?.applicationLocales =

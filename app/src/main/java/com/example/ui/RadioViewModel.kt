@@ -1,5 +1,7 @@
 package com.example.ui
 
+import com.example.data.appString
+
 import com.example.util.ConnectionSnapshot
 
 import com.example.data.AdvancedPreferences
@@ -418,7 +420,7 @@ class RadioViewModel(
                     val name = extras?.getString("station_name")
                         ?: mediaItem.mediaMetadata.station?.toString()
                         ?: mediaItem.mediaMetadata.title?.toString()
-                        ?: AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.ui_radio_en_vivo)
+                        ?: AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.ui_radio_en_vivo)
                     val genre = extras?.getString("station_genre")
                         ?: mediaItem.mediaMetadata.subtitle?.toString()
                         ?: mediaItem.mediaMetadata.artist?.toString()
@@ -485,7 +487,7 @@ class RadioViewModel(
                     retryAttempt++
                     val delayMs = retryAttempt * 2500L
                     _playbackStatus.value = PlaybackStatus.BUFFERING
-                    _errorMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.reconnect, retryAttempt)
+                    _errorMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.reconnect, retryAttempt)
                     reconnectJob?.cancel()
                     reconnectJob = viewModelScope.launch {
                         delay(delayMs)
@@ -498,7 +500,7 @@ class RadioViewModel(
                     }
                 } else {
                     _playbackStatus.value = PlaybackStatus.ERROR
-                    _errorMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.play_error, error.errorCodeName)
+                    _errorMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.play_error, error.errorCodeName)
                 }
             }
         })
@@ -945,7 +947,7 @@ class RadioViewModel(
                 }
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.online_error, e.localizedMessage ?: AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.network_error))
+                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.online_error, e.localizedMessage ?: AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.network_error))
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -991,7 +993,7 @@ class RadioViewModel(
                 DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", "top_voted", results)
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.popular_error)
+                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.popular_error)
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -1022,7 +1024,7 @@ class RadioViewModel(
                 DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", "top_clicked", results)
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.trending_error)
+                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.trending_error)
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -1054,7 +1056,7 @@ class RadioViewModel(
                 DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", cacheKey, results)
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.genre_error)
+                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.genre_error)
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -1086,7 +1088,7 @@ class RadioViewModel(
                 DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", cacheKey, results)
             } catch (e: Exception) {
                 if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.country_error)
+                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.country_error)
                 }
             } finally {
                 _radioBrowserLoading.value = false
@@ -1102,7 +1104,7 @@ class RadioViewModel(
                 val results = RadioBrowserApiClient.service.searchStations(state = state.trim(), limit = 60)
                 _radioBrowserStations.value = results.map { it.toRadioStation() }
             } catch (e: Exception) {
-                _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.region_error)
+                _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.region_error)
             } finally {
                 _radioBrowserLoading.value = false
             }
@@ -1117,7 +1119,7 @@ class RadioViewModel(
                 val results = RadioBrowserApiClient.service.searchStations(language = language.trim(), limit = 60)
                 _radioBrowserStations.value = results.map { it.toRadioStation() }
             } catch (e: Exception) {
-                _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.language_error)
+                _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.language_error)
             } finally {
                 _radioBrowserLoading.value = false
             }
@@ -1223,9 +1225,9 @@ class RadioViewModel(
                 context.contentResolver.openOutputStream(uri)?.use {
                     it.write(json.toByteArray(Charsets.UTF_8))
                 }
-                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.export_success, favs.size)
+                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.export_success, favs.size)
             } catch (e: Exception) {
-                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.export_error, e.localizedMessage.orEmpty())
+                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.export_error, e.localizedMessage.orEmpty())
             }
         }
     }
@@ -1244,12 +1246,12 @@ class RadioViewModel(
                             addedCount++
                         }
                     }
-                    _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.import_success, addedCount)
+                    _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.import_success, addedCount)
                 } else {
-                    _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.empty_file)
+                    _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.empty_file)
                 }
             } catch (e: Exception) {
-                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.invalid_file)
+                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.invalid_file)
             }
         }
     }
@@ -1266,9 +1268,9 @@ class RadioViewModel(
                 context.contentResolver.openOutputStream(uri)?.use {
                     it.write(sb.toString().toByteArray(Charsets.UTF_8))
                 }
-                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.m3u_success, favs.size)
+                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.m3u_success, favs.size)
             } catch (e: Exception) {
-                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.m3u_error, e.localizedMessage.orEmpty())
+                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.m3u_error, e.localizedMessage.orEmpty())
             }
         }
     }
@@ -1301,7 +1303,7 @@ class RadioViewModel(
                 .filter { normalize(it).contains(q, ignoreCase = true) }
                 .take(2)
                 .forEach {
-                    suggestions.add(SearchSuggestion(it, AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.province_locality), it, SuggestionType.LOCATION))
+                    suggestions.add(SearchSuggestion(it, AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.province_locality), it, SuggestionType.LOCATION))
                 }
 
             list.map { it.genre }
@@ -1309,7 +1311,7 @@ class RadioViewModel(
                 .filter { normalize(it).contains(q, ignoreCase = true) }
                 .take(2)
                 .forEach {
-                    suggestions.add(SearchSuggestion(it, AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.music_genre), it, SuggestionType.GENRE))
+                    suggestions.add(SearchSuggestion(it, AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.music_genre), it, SuggestionType.GENRE))
                 }
 
             _homeSuggestions.value = suggestions

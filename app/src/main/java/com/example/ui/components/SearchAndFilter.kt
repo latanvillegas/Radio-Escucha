@@ -2,7 +2,7 @@ package com.example.ui.components
 
 import com.example.ui.theme.LocalFlatTheme
 
-import androidx.compose.ui.res.stringResource
+import com.example.ui.stringResource
 
 import com.example.R
 

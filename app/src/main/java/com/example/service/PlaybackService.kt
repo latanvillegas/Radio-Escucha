@@ -1,5 +1,11 @@
 package com.example.service
 
+import com.example.data.LanguagePacks
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+import com.example.data.appString
+
 import com.example.data.AdvancedSettings
 import com.example.ui.selectAudioTrack
 import com.example.util.NetworkConnectivityObserver
@@ -332,7 +338,7 @@ class PlaybackService : MediaLibraryService() {
                     ?: "OpenRadio"
                 currentStationGenre = extras?.getString("station_genre")
                     ?: mediaItem.mediaMetadata.subtitle?.toString()
-                    ?: AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_radio_en_vivo)
+                    ?: AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_radio_en_vivo)
                 currentStationCountry = extras?.getString("station_country").orEmpty()
                 currentStationFavicon = extras?.getString("station_favicon")
                     ?: mediaItem.mediaMetadata.artworkUri?.toString().orEmpty()
@@ -383,23 +389,23 @@ class PlaybackService : MediaLibraryService() {
         val nextCommand = SessionCommand(CUSTOM_COMMAND_NEXT, Bundle.EMPTY)
 
         val favoriteCommand = SessionCommand(CUSTOM_COMMAND_FAVORITE, Bundle.EMPTY)
-        val favoriteButton = CommandButton.Builder()
+        fun favoriteButton() = CommandButton.Builder()
             .setSessionCommand(favoriteCommand)
-            .setDisplayName(AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_favorito))
+            .setDisplayName(AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_favorito))
             .setIconResId(android.R.drawable.btn_star_big_on)
             .build()
 
         val randomCommand = SessionCommand(CUSTOM_COMMAND_RANDOM, Bundle.EMPTY)
-        val randomButton = CommandButton.Builder()
+        fun randomButton() = CommandButton.Builder()
             .setSessionCommand(randomCommand)
-            .setDisplayName(AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_aleatorio))
+            .setDisplayName(AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_aleatorio))
             .setIconResId(android.R.drawable.ic_menu_rotate)
             .build()
 
         val stopCommand = SessionCommand(CUSTOM_COMMAND_STOP, Bundle.EMPTY)
-        val stopButton = CommandButton.Builder()
+        fun stopButton() = CommandButton.Builder()
             .setSessionCommand(stopCommand)
-            .setDisplayName(AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_detener))
+            .setDisplayName(AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_detener))
             .setIconResId(android.R.drawable.ic_menu_close_clear_cancel)
             .build()
 
@@ -427,7 +433,7 @@ class PlaybackService : MediaLibraryService() {
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                     .setAvailableSessionCommands(sessionCommands)
                     .setAvailablePlayerCommands(playerCommands)
-                    .setCustomLayout(ImmutableList.of(favoriteButton, randomButton, stopButton))
+                    .setCustomLayout(ImmutableList.of(favoriteButton(), randomButton(), stopButton()))
                     .build()
             }
 
@@ -482,9 +488,9 @@ class PlaybackService : MediaLibraryService() {
                     when (parentId) {
                         ROOT_ID -> {
                             val folders = listOf(
-                                buildFolderItem(FOLDER_FAVORITES, AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_favoritas), AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_tus_emisoras_guardadas)),
-                                buildFolderItem(FOLDER_RECENT, AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_recientes), AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_ultimas_emisoras_escuchadas)),
-                                buildFolderItem(FOLDER_ALL, AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_todas_las_emisoras), AppLanguagePreferences.localizedContext(this@PlaybackService).getString(R.string.ui_catalogo_completo))
+                                buildFolderItem(FOLDER_FAVORITES, AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_favoritas), AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_tus_emisoras_guardadas)),
+                                buildFolderItem(FOLDER_RECENT, AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_recientes), AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_ultimas_emisoras_escuchadas)),
+                                buildFolderItem(FOLDER_ALL, AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_todas_las_emisoras), AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_catalogo_completo))
                             )
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(folders), params))
                         }
@@ -578,6 +584,12 @@ class PlaybackService : MediaLibraryService() {
             builder.setSessionActivity(sessionActivityPendingIntent)
         }
         mediaLibrarySession = builder.build()
+        serviceScope.launch {
+            withContext(Dispatchers.IO) { LanguagePacks.initialize(this@PlaybackService) }
+            LanguagePacks.state.map { it.active }.distinctUntilChanged().collect {
+                mediaLibrarySession?.setCustomLayout(ImmutableList.of(favoriteButton(), randomButton(), stopButton()))
+            }
+        }
     }
 
     private fun processRawStreamMetadata(
