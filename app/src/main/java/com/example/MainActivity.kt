@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.compose.runtime.SideEffect
+
 import android.content.Context
 import com.example.data.AppLanguagePreferences
 
@@ -71,6 +73,11 @@ class MainActivity : ComponentActivity() {
             val appIconSize by settingsViewModel.appIconSize.collectAsStateWithLifecycle()
             val stationAnimationsEnabled by settingsViewModel.stationAnimationsEnabled.collectAsStateWithLifecycle()
             
+            SideEffect {
+                windowInsetsController.isAppearanceLightStatusBars = appTheme.isPaper
+                windowInsetsController.isAppearanceLightNavigationBars = appTheme.isPaper
+            }
+
             MyApplicationTheme(
                 appTheme = appTheme,
                 appFontSize = appFontSize,

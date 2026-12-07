@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.material3.MaterialTheme
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -33,21 +35,25 @@ internal fun trackClipboardText(title: String?, artist: String?, album: String?)
         .joinToString(" • ")
 
 @Composable
-internal fun CopyTrackButton(title: String?, artist: String?, album: String?) {
+internal fun CopyTrackButton(title: String?, artist: String?, album: String?, modifier: Modifier = Modifier) {
     val text = trackClipboardText(title, artist, album)
-    if (text.isBlank()) return
+
     val context = LocalContext.current
     val label = stringResource(R.string.copy_track)
     IconButton(
         onClick = {
+            if (text.isBlank()) {
+                Toast.makeText(context, R.string.track_metadata_unavailable, Toast.LENGTH_SHORT).show()
+                return@IconButton
+            }
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
             if (Build.VERSION.SDK_INT < 33) {
                 Toast.makeText(context, R.string.track_copied, Toast.LENGTH_SHORT).show()
             }
         },
-        modifier = Modifier.testTag("copy_track")
+        modifier = modifier.size(48.dp).testTag("copy_track")
     ) {
-        Icon(Icons.Default.ContentCopy, contentDescription = label, modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.ContentCopy, contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
     }
 }

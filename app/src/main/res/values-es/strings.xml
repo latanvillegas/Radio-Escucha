@@ -195,4 +195,10 @@
     <string name="settings_theme">Tema visual</string>
     <string name="settings_playback">Reproducción</string>
     <string name="settings_version">Versión %1$s</string>
+    <string name="track_metadata_unavailable">La emisora no está enviando información de la canción.</string>
+    <string name="theme_flat_cobalt">Cobalto Saturado</string>
+    <string name="theme_flat_crimson">Rojo Carmesí</string>
+    <string name="theme_paper_soft_sepia">Papel Sepia Suave</string>
+    <string name="theme_paper_amber_sepia">Papel Sepia Ámbar</string>
+    <string name="theme_paper_modern">Papel Moderno</string>
 </resources>

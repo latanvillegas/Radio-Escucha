@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.ui.theme.LocalFlatTheme
+
 import androidx.compose.ui.res.stringResource
 import com.example.R
 
@@ -72,7 +74,7 @@ fun StationItem(
                 modifier = Modifier
                     .size(44.dp)
                     .shadow(
-                        elevation = 5.dp,
+                        elevation = if (LocalFlatTheme.current) 0.dp else 5.dp,
                         shape = RoundedCornerShape(12.dp),
                         ambientColor = MaterialTheme.colorScheme.primary,
                         spotColor = MaterialTheme.colorScheme.primary
@@ -365,7 +367,7 @@ fun RadioBrowserStationItem(
                 modifier = Modifier
                     .size(48.dp)
                     .shadow(
-                        elevation = 5.dp,
+                        elevation = if (LocalFlatTheme.current) 0.dp else 5.dp,
                         shape = RoundedCornerShape(12.dp),
                         ambientColor = MaterialTheme.colorScheme.primary,
                         spotColor = MaterialTheme.colorScheme.primary
@@ -510,7 +512,7 @@ fun HistoryItem(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .shadow(4.dp, RoundedCornerShape(8.dp))
+                    .shadow(if (LocalFlatTheme.current) 0.dp else 4.dp, RoundedCornerShape(8.dp))
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center

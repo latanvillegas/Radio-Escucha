@@ -1,5 +1,7 @@
 package com.example.ui.theme
 
+import androidx.compose.ui.graphics.SolidColor
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,6 +33,7 @@ object Surface3D {
 
     @Composable
     fun ambientScreenBrush(): Brush {
+        if (LocalFlatTheme.current) return SolidColor(MaterialTheme.colorScheme.background)
         if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val bg = MaterialTheme.colorScheme.background
         val surface = MaterialTheme.colorScheme.surface
@@ -48,6 +51,7 @@ object Surface3D {
 
     @Composable
     fun heroDashboardBrush(): Brush {
+        if (LocalFlatTheme.current) return SolidColor(MaterialTheme.colorScheme.surface)
         if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val surface = MaterialTheme.colorScheme.surface
         val bg = MaterialTheme.colorScheme.background
@@ -69,6 +73,7 @@ object Surface3D {
 
     @Composable
     fun heroDashboardBorderBrush(): Brush {
+        if (LocalFlatTheme.current) return SolidColor(MaterialTheme.colorScheme.outline)
         val primary = MaterialTheme.colorScheme.primary
         val tertiary = MaterialTheme.colorScheme.tertiary
         return remember(primary, tertiary) {
@@ -87,6 +92,7 @@ object Surface3D {
 
     @Composable
     fun cardBrush(isSelectedOrPlaying: Boolean = false): Brush {
+        if (LocalFlatTheme.current) return SolidColor(if (isSelectedOrPlaying) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
         if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val surface = MaterialTheme.colorScheme.surface
         val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
@@ -120,6 +126,7 @@ object Surface3D {
 
     @Composable
     fun cardBorderBrush(isSelectedOrPlaying: Boolean = false): Brush {
+        if (LocalFlatTheme.current) return SolidColor(if (isSelectedOrPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
         val primary = MaterialTheme.colorScheme.primary
         val tertiary = MaterialTheme.colorScheme.tertiary
         return remember(primary, tertiary, isSelectedOrPlaying) {
@@ -149,6 +156,7 @@ object Surface3D {
 
     @Composable
     fun convexOrbBrush(baseColor: Color = MaterialTheme.colorScheme.primary): Brush {
+        if (LocalFlatTheme.current) return SolidColor(baseColor)
         val tertiary = MaterialTheme.colorScheme.tertiary
         return remember(baseColor, tertiary) {
             Brush.linearGradient(
@@ -166,6 +174,7 @@ object Surface3D {
 
     @Composable
     fun convexOrbBorderBrush(baseColor: Color = MaterialTheme.colorScheme.primary): Brush {
+        if (LocalFlatTheme.current) return SolidColor(MaterialTheme.colorScheme.outline)
         return remember(baseColor) {
             Brush.linearGradient(
                 colors = listOf(
@@ -181,6 +190,7 @@ object Surface3D {
 
     @Composable
     fun glassButtonBrush(): Brush {
+        if (LocalFlatTheme.current) return SolidColor(MaterialTheme.colorScheme.surfaceVariant)
         if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
         val surface = MaterialTheme.colorScheme.surface
@@ -199,6 +209,7 @@ object Surface3D {
 
     @Composable
     fun recessedInputBrush(): Brush {
+        if (LocalFlatTheme.current) return SolidColor(MaterialTheme.colorScheme.surface)
         if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val bg = MaterialTheme.colorScheme.background
         val surface = MaterialTheme.colorScheme.surface
@@ -215,6 +226,7 @@ object Surface3D {
 
     @Composable
     fun recessedBorderBrush(isFocused: Boolean = false): Brush {
+        if (LocalFlatTheme.current) return SolidColor(if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
         val primary = MaterialTheme.colorScheme.primary
         return remember(primary, isFocused) {
             if (isFocused) {
@@ -239,6 +251,7 @@ object Surface3D {
 
     @Composable
     fun bottomBar3DBrush(): Brush {
+        if (LocalFlatTheme.current) return SolidColor(MaterialTheme.colorScheme.surface)
         if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val surface = MaterialTheme.colorScheme.surface
         val bg = MaterialTheme.colorScheme.background
@@ -268,7 +281,7 @@ fun Modifier.card3D(
 
     return this
         .shadow(
-            elevation = elevation,
+            elevation = if (LocalFlatTheme.current) 0.dp else elevation,
             shape = shape,
             ambientColor = if (isSelectedOrPlaying) primary else Color.Black,
             spotColor = if (isSelectedOrPlaying) primary else primary.copy(alpha = 0.45f)
@@ -289,7 +302,7 @@ fun Modifier.heroDashboard3D(
 
     return this
         .shadow(
-            elevation = elevation,
+            elevation = if (LocalFlatTheme.current) 0.dp else elevation,
             shape = shape,
             ambientColor = primary,
             spotColor = primary
@@ -309,7 +322,7 @@ fun Modifier.orbButton3D(
 
     return this
         .shadow(
-            elevation = elevation,
+            elevation = if (LocalFlatTheme.current) 0.dp else elevation,
             shape = CircleShape,
             ambientColor = baseColor,
             spotColor = baseColor
@@ -329,7 +342,7 @@ fun Modifier.glassCircle3D(
 
     return this
         .shadow(
-            elevation = elevation,
+            elevation = if (LocalFlatTheme.current) 0.dp else elevation,
             shape = CircleShape,
             ambientColor = Color.Black,
             spotColor = primary.copy(alpha = 0.4f)

@@ -24,7 +24,18 @@ enum class AppTheme(val displayName: String) {
     VIVID_FUCHSIA("Fucsia Intenso 3D"),
     VIVID_LIME("Lima Eléctrico 3D"),
     VIVID_SUNSET("Atardecer Intenso 3D"),
-    VIVID_VIOLET("Violeta Eléctrico 3D")
+    VIVID_VIOLET("Violeta Eléctrico 3D"),
+    FLAT_COBALT("Cobalto Saturado"),
+    FLAT_CRIMSON("Rojo Carmesí"),
+    PAPER_SOFT_SEPIA("Papel Sepia Suave"),
+    PAPER_AMBER_SEPIA("Papel Sepia Ámbar"),
+    PAPER_MODERN("Papel Moderno");
+
+    val isPaper: Boolean
+        get() = this == PAPER_SOFT_SEPIA || this == PAPER_AMBER_SEPIA || this == PAPER_MODERN
+
+    val isFlat: Boolean
+        get() = isPaper || this == FLAT_COBALT || this == FLAT_CRIMSON
 }
 
 enum class AppFontSize(val displayName: String, val scale: Float) {

@@ -47,6 +47,14 @@ class AppearancePreferencesTest {
     }
 
     @Test
+    fun newFlatThemesAreSeparateFromOriginalThemes() {
+        assertEquals(17, AppTheme.entries.size)
+        assertTrue(AppTheme.entries.take(12).none { it.isFlat })
+        assertTrue(AppTheme.entries.drop(12).all { it.isFlat })
+        assertEquals(3, AppTheme.entries.count { it.isPaper })
+    }
+
+    @Test
     fun oldThemesRetainIdentifiersAndNewThemesUseReadableColorPairs() {
         val original = listOf("COSMICO", "AMOLED", "MEDIANOCHE_AZUL", "AMBAR_CALIDO", "ESMERALDA_3D", "CYBER_NEON_3D")
         assertEquals(original, AppTheme.entries.take(original.size).map { it.name })

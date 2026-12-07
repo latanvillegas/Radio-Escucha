@@ -187,7 +187,11 @@ fun PlaybackDashboard(
                     )
                 }
 
-                CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
+                if (currentStation != null) {
+
+                    CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
+
+                }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -490,7 +494,11 @@ fun PlaybackDashboard(
                         }
                     }
 
-                    CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
+                    if (currentStation != null) {
+
+                        CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
+
+                    }
                     if (isPlaying) {
                         AudioVisualizer(
                             isPlaying = true,

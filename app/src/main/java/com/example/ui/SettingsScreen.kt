@@ -405,6 +405,11 @@ private fun AppTheme.labelRes(): Int = when (this) {
     AppTheme.VIVID_LIME -> R.string.theme_vivid_lime
     AppTheme.VIVID_SUNSET -> R.string.theme_vivid_sunset
     AppTheme.VIVID_VIOLET -> R.string.theme_vivid_violet
+    AppTheme.FLAT_COBALT -> R.string.theme_flat_cobalt
+    AppTheme.FLAT_CRIMSON -> R.string.theme_flat_crimson
+    AppTheme.PAPER_SOFT_SEPIA -> R.string.theme_paper_soft_sepia
+    AppTheme.PAPER_AMBER_SEPIA -> R.string.theme_paper_amber_sepia
+    AppTheme.PAPER_MODERN -> R.string.theme_paper_modern
 }
 
 @StringRes

@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.ui.theme.LocalFlatTheme
+
 import androidx.compose.ui.res.stringResource
 
 import com.example.R
@@ -44,7 +46,7 @@ fun SearchSuggestionsDropdown(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 4.dp, bottom = 8.dp)
-            .shadow(10.dp, RoundedCornerShape(16.dp)),
+            .shadow(if (LocalFlatTheme.current) 0.dp else 10.dp, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant

@@ -1,5 +1,7 @@
 package com.example.ui.theme
 
+import androidx.compose.material3.lightColorScheme
+
 import androidx.compose.material3.ColorScheme
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -18,6 +20,7 @@ import com.example.data.AppTheme
 
 val LocalIconScale = staticCompositionLocalOf { 1.0f }
 internal val LocalPureBlackTheme = staticCompositionLocalOf { false }
+internal val LocalFlatTheme = staticCompositionLocalOf { false }
 
 private val CosmicoColorScheme = darkColorScheme(
     primary = CosmicoPrimary,
@@ -307,6 +310,91 @@ private val VIVID_VIOLETColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF4D1686)
 )
 
+private val FLAT_COBALTColorScheme = darkColorScheme(
+    primary = Color(0xFF65CEFF), onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF194A91), onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFFFCE24A), onSecondary = Color(0xFF000000),
+    secondaryContainer = Color(0xFF1B3974), onSecondaryContainer = Color(0xFFFFFFFF),
+    tertiary = Color(0xFFFCE24A), onTertiary = Color(0xFF000000),
+    tertiaryContainer = Color(0xFF194A91), onTertiaryContainer = Color(0xFFFFFFFF),
+    background = Color(0xFF071B46), onBackground = Color(0xFFFFFFFF),
+    surface = Color(0xFF10295B), onSurface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFF1B3974), onSurfaceVariant = Color(0xFFDCEAFF),
+    outline = Color(0xFF89B6EA), surfaceTint = Color.Transparent,
+    surfaceBright = Color(0xFF10295B), surfaceDim = Color(0xFF071B46),
+    surfaceContainerLowest = Color(0xFF10295B), surfaceContainerLow = Color(0xFF10295B),
+    surfaceContainer = Color(0xFF10295B), surfaceContainerHigh = Color(0xFF1B3974),
+    surfaceContainerHighest = Color(0xFF1B3974)
+)
+
+private val FLAT_CRIMSONColorScheme = darkColorScheme(
+    primary = Color(0xFFFF8AA4), onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF8E1941), onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFFFFC34D), onSecondary = Color(0xFF000000),
+    secondaryContainer = Color(0xFF761534), onSecondaryContainer = Color(0xFFFFFFFF),
+    tertiary = Color(0xFFFFC34D), onTertiary = Color(0xFF000000),
+    tertiaryContainer = Color(0xFF8E1941), onTertiaryContainer = Color(0xFFFFFFFF),
+    background = Color(0xFF390719), onBackground = Color(0xFFFFFFFF),
+    surface = Color(0xFF590E27), onSurface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFF761534), onSurfaceVariant = Color(0xFFFFE2E9),
+    outline = Color(0xFFE18DA6), surfaceTint = Color.Transparent,
+    surfaceBright = Color(0xFF590E27), surfaceDim = Color(0xFF390719),
+    surfaceContainerLowest = Color(0xFF590E27), surfaceContainerLow = Color(0xFF590E27),
+    surfaceContainer = Color(0xFF590E27), surfaceContainerHigh = Color(0xFF761534),
+    surfaceContainerHighest = Color(0xFF761534)
+)
+
+private val PAPER_SOFT_SEPIAColorScheme = lightColorScheme(
+    primary = Color(0xFF744522), onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFE5CBA7), onPrimaryContainer = Color(0xFF3A2616),
+    secondary = Color(0xFF386052), onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE8DCC4), onSecondaryContainer = Color(0xFF382A20),
+    tertiary = Color(0xFF386052), onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFE5CBA7), onTertiaryContainer = Color(0xFF3A2616),
+    background = Color(0xFFF4ECD9), onBackground = Color(0xFF382A20),
+    surface = Color(0xFFFFF8E9), onSurface = Color(0xFF382A20),
+    surfaceVariant = Color(0xFFE8DCC4), onSurfaceVariant = Color(0xFF584637),
+    outline = Color(0xFF8E7459), surfaceTint = Color.Transparent,
+    surfaceBright = Color(0xFFFFF8E9), surfaceDim = Color(0xFFF4ECD9),
+    surfaceContainerLowest = Color(0xFFFFF8E9), surfaceContainerLow = Color(0xFFFFF8E9),
+    surfaceContainer = Color(0xFFFFF8E9), surfaceContainerHigh = Color(0xFFE8DCC4),
+    surfaceContainerHighest = Color(0xFFE8DCC4)
+)
+
+private val PAPER_AMBER_SEPIAColorScheme = lightColorScheme(
+    primary = Color(0xFF884300), onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFF4CA83), onPrimaryContainer = Color(0xFF3E260A),
+    secondary = Color(0xFF69401C), onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE8CB96), onSecondaryContainer = Color(0xFF392719),
+    tertiary = Color(0xFF69401C), onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFF4CA83), onTertiaryContainer = Color(0xFF3E260A),
+    background = Color(0xFFF1DDB5), onBackground = Color(0xFF392719),
+    surface = Color(0xFFFFF0D2), onSurface = Color(0xFF392719),
+    surfaceVariant = Color(0xFFE8CB96), onSurfaceVariant = Color(0xFF5C432C),
+    outline = Color(0xFF926D40), surfaceTint = Color.Transparent,
+    surfaceBright = Color(0xFFFFF0D2), surfaceDim = Color(0xFFF1DDB5),
+    surfaceContainerLowest = Color(0xFFFFF0D2), surfaceContainerLow = Color(0xFFFFF0D2),
+    surfaceContainer = Color(0xFFFFF0D2), surfaceContainerHigh = Color(0xFFE8CB96),
+    surfaceContainerHighest = Color(0xFFE8CB96)
+)
+
+private val PAPER_MODERNColorScheme = lightColorScheme(
+    primary = Color(0xFF174EB6), onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD9E5FF), onPrimaryContainer = Color(0xFF12336E),
+    secondary = Color(0xFF006C62), onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE3E8EF), onSecondaryContainer = Color(0xFF192330),
+    tertiary = Color(0xFF006C62), onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFD9E5FF), onTertiaryContainer = Color(0xFF12336E),
+    background = Color(0xFFF2F3F5), onBackground = Color(0xFF192330),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF192330),
+    surfaceVariant = Color(0xFFE3E8EF), onSurfaceVariant = Color(0xFF465263),
+    outline = Color(0xFF758195), surfaceTint = Color.Transparent,
+    surfaceBright = Color(0xFFFFFFFF), surfaceDim = Color(0xFFF2F3F5),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFFFFFFF), surfaceContainerHigh = Color(0xFFE3E8EF),
+    surfaceContainerHighest = Color(0xFFE3E8EF)
+)
+
 private fun scale(style: TextStyle, scale: Float): TextStyle {
     return style.copy(
         fontSize = if (style.fontSize.isSpecified) style.fontSize * scale else style.fontSize,
@@ -347,6 +435,11 @@ internal fun colorSchemeForTheme(appTheme: AppTheme): ColorScheme = when (appThe
     AppTheme.VIVID_LIME -> VIVID_LIMEColorScheme
     AppTheme.VIVID_SUNSET -> VIVID_SUNSETColorScheme
     AppTheme.VIVID_VIOLET -> VIVID_VIOLETColorScheme
+    AppTheme.FLAT_COBALT -> FLAT_COBALTColorScheme
+    AppTheme.FLAT_CRIMSON -> FLAT_CRIMSONColorScheme
+    AppTheme.PAPER_SOFT_SEPIA -> PAPER_SOFT_SEPIAColorScheme
+    AppTheme.PAPER_AMBER_SEPIA -> PAPER_AMBER_SEPIAColorScheme
+    AppTheme.PAPER_MODERN -> PAPER_MODERNColorScheme
 }
 
 @Composable
@@ -364,7 +457,8 @@ fun MyApplicationTheme(
 
     CompositionLocalProvider(
         LocalIconScale provides appIconSize.scale,
-        LocalPureBlackTheme provides (appTheme == AppTheme.AMOLED_PURE)
+        LocalPureBlackTheme provides (appTheme == AppTheme.AMOLED_PURE),
+        LocalFlatTheme provides appTheme.isFlat
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
