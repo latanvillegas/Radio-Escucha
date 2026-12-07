@@ -31,6 +31,7 @@ object Surface3D {
 
     @Composable
     fun ambientScreenBrush(): Brush {
+        if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val bg = MaterialTheme.colorScheme.background
         val surface = MaterialTheme.colorScheme.surface
         val primary = MaterialTheme.colorScheme.primary
@@ -47,6 +48,7 @@ object Surface3D {
 
     @Composable
     fun heroDashboardBrush(): Brush {
+        if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val surface = MaterialTheme.colorScheme.surface
         val bg = MaterialTheme.colorScheme.background
         val primary = MaterialTheme.colorScheme.primary
@@ -85,6 +87,7 @@ object Surface3D {
 
     @Composable
     fun cardBrush(isSelectedOrPlaying: Boolean = false): Brush {
+        if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val surface = MaterialTheme.colorScheme.surface
         val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
         val primary = MaterialTheme.colorScheme.primary
@@ -178,6 +181,7 @@ object Surface3D {
 
     @Composable
     fun glassButtonBrush(): Brush {
+        if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
         val surface = MaterialTheme.colorScheme.surface
         return remember(surfaceVariant, surface) {
@@ -195,6 +199,7 @@ object Surface3D {
 
     @Composable
     fun recessedInputBrush(): Brush {
+        if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val bg = MaterialTheme.colorScheme.background
         val surface = MaterialTheme.colorScheme.surface
         return remember(bg, surface) {
@@ -234,6 +239,7 @@ object Surface3D {
 
     @Composable
     fun bottomBar3DBrush(): Brush {
+        if (LocalPureBlackTheme.current) return remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }
         val surface = MaterialTheme.colorScheme.surface
         val bg = MaterialTheme.colorScheme.background
         val primary = MaterialTheme.colorScheme.primary

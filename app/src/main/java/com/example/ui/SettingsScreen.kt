@@ -1,5 +1,10 @@
 package com.example.ui
 
+import com.example.data.AppLanguage
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
@@ -37,7 +42,9 @@ import com.example.ui.theme.glassCircle3D
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    currentLanguage: AppLanguage = AppLanguage.SYSTEM,
+    onLanguageChange: (AppLanguage) -> Unit = {}
 ) {
     val currentTheme by viewModel.appTheme.collectAsStateWithLifecycle()
     val currentFontSize by viewModel.appFontSize.collectAsStateWithLifecycle()
@@ -80,9 +87,25 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            SettingsSection(title = stringResource(R.string.settings_language)) {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppLanguage.entries.forEach { language ->
+                        SelectionOption(
+                            title = stringResource(when (language) {
+                                AppLanguage.SYSTEM -> R.string.language_system
+                                AppLanguage.SPANISH -> R.string.language_spanish
+                                AppLanguage.ENGLISH -> R.string.language_english
+                            }),
+                            isSelected = currentLanguage == language,
+                            onClick = { onLanguageChange(language) }
+                        )
+                    }
+                }
+            }
+
             // Theme section
             SettingsSection(title = stringResource(R.string.ui_tema_visual_y_colores_3d)) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     AppTheme.entries.forEach { theme ->
                         SelectionOption(
                             title = stringResource(when (theme) {
@@ -92,6 +115,12 @@ fun SettingsScreen(
                                 AppTheme.AMBAR_CALIDO -> R.string.theme_ambar_calido
                                 AppTheme.ESMERALDA_3D -> R.string.theme_esmeralda_3d
                                 AppTheme.CYBER_NEON_3D -> R.string.theme_cyber_neon_3d
+                                AppTheme.AMOLED_PURE -> R.string.theme_amoled_pure
+                                AppTheme.ELECTRIC_BLUE -> R.string.theme_electric_blue
+                                AppTheme.VIVID_FUCHSIA -> R.string.theme_vivid_fuchsia
+                                AppTheme.VIVID_LIME -> R.string.theme_vivid_lime
+                                AppTheme.VIVID_SUNSET -> R.string.theme_vivid_sunset
+                                AppTheme.VIVID_VIOLET -> R.string.theme_vivid_violet
                             }),
                             isSelected = theme == currentTheme,
                             onClick = { viewModel.setTheme(theme) }
@@ -201,7 +230,7 @@ fun SelectionOption(
                 isSelectedOrPlaying = isSelected,
                 elevation = if (isSelected) 8.dp else 3.dp
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
     ) {
         Row(
             modifier = Modifier

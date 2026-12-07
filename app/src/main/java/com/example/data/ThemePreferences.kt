@@ -18,7 +18,13 @@ enum class AppTheme(val displayName: String) {
     MEDIANOCHE_AZUL("Medianoche Azul 3D"),
     AMBAR_CALIDO("Ámbar Cálido 3D"),
     ESMERALDA_3D("Esmeralda 3D"),
-    CYBER_NEON_3D("Neón Cyber 3D")
+    CYBER_NEON_3D("Neón Cyber 3D"),
+    AMOLED_PURE("AMOLED Negro Puro"),
+    ELECTRIC_BLUE("Azul Eléctrico 3D"),
+    VIVID_FUCHSIA("Fucsia Intenso 3D"),
+    VIVID_LIME("Lima Eléctrico 3D"),
+    VIVID_SUNSET("Atardecer Intenso 3D"),
+    VIVID_VIOLET("Violeta Eléctrico 3D")
 }
 
 enum class AppFontSize(val displayName: String, val scale: Float) {

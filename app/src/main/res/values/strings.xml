@@ -180,4 +180,14 @@
     <string name="ui_todas_las_emisoras">Todas las Emisoras</string>
     <string name="ui_catalogo_completo">Catálogo completo</string>
     <string name="track_copied">Información copiada</string>
+    <string name="settings_language">Idioma</string>
+    <string name="language_system">Idioma del sistema</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_english">English</string>
+    <string name="theme_amoled_pure">AMOLED Negro Puro</string>
+    <string name="theme_electric_blue">Azul Eléctrico 3D</string>
+    <string name="theme_vivid_fuchsia">Fucsia Intenso 3D</string>
+    <string name="theme_vivid_lime">Lima Eléctrico 3D</string>
+    <string name="theme_vivid_sunset">Atardecer Intenso 3D</string>
+    <string name="theme_vivid_violet">Violeta Eléctrico 3D</string>
 </resources>

@@ -1,5 +1,8 @@
 package com.example
 
+import android.content.Context
+import com.example.data.AppLanguagePreferences
+
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.ui.components.LocalStationAnimationsEnabled
 
@@ -30,8 +33,13 @@ import com.example.data.AppTheme
 import com.example.ui.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguagePreferences.localizedContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLanguagePreferences.migrateLegacySelection(this)
         
         // Support edge-to-edge status & nav bar coloring natively
         enableEdgeToEdge(
@@ -83,7 +91,11 @@ class MainActivity : ComponentActivity() {
                     composable("settings") {
                         SettingsScreen(
                             viewModel = settingsViewModel,
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            currentLanguage = AppLanguagePreferences.current(this@MainActivity),
+                            onLanguageChange = { language ->
+                                if (AppLanguagePreferences.set(this@MainActivity, language)) recreate()
+                            }
                         )
                     }
                 }

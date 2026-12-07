@@ -180,4 +180,14 @@
     <string name="ui_todas_las_emisoras">All stations</string>
     <string name="ui_catalogo_completo">Full catalog</string>
     <string name="track_copied">Track information copied</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System language</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_english">English</string>
+    <string name="theme_amoled_pure">Pure Black AMOLED</string>
+    <string name="theme_electric_blue">Electric Blue 3D</string>
+    <string name="theme_vivid_fuchsia">Vivid Fuchsia 3D</string>
+    <string name="theme_vivid_lime">Electric Lime 3D</string>
+    <string name="theme_vivid_sunset">Vivid Sunset 3D</string>
+    <string name="theme_vivid_violet">Electric Violet 3D</string>
 </resources>
