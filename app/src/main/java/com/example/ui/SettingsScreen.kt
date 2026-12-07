@@ -670,6 +670,9 @@ private fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.language_system
     AppLanguage.SPANISH -> R.string.language_spanish
     AppLanguage.ENGLISH -> R.string.language_english
+    AppLanguage.PORTUGUESE -> R.string.language_portuguese
+    AppLanguage.FRENCH -> R.string.language_french
+    AppLanguage.ITALIAN -> R.string.language_italian
 }
 
 @StringRes

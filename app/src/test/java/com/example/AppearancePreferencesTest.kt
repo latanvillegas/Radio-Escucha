@@ -39,11 +39,38 @@ class AppearancePreferencesTest {
     }
 
     @Test
+    fun additionalLanguagesLoadLocalizedResourcesAndPersist() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        AppLanguagePreferences.set(context, AppLanguage.SYSTEM)
+        try {
+            val samples = listOf(
+                Triple(AppLanguage.PORTUGUESE, "Configurações", "Biblioteca"),
+                Triple(AppLanguage.FRENCH, "Paramètres", "Bibliothèque"),
+                Triple(AppLanguage.ITALIAN, "Impostazioni", "Libreria")
+            )
+            for ((language, settings, library) in samples) {
+                assertTrue(AppLanguagePreferences.set(context, language))
+                assertEquals(language, AppLanguagePreferences.current(context))
+                val localized = AppLanguagePreferences.localizedContext(context)
+                assertEquals(settings, localized.getString(R.string.ui_ajustes))
+                assertEquals(library, localized.getString(R.string.ui_biblioteca))
+                assertTrue(localized.getString(R.string.favorites_count, 3).contains("3"))
+            }
+        } finally {
+            AppLanguagePreferences.set(context, AppLanguage.SYSTEM)
+        }
+    }
+
+    @Test
     fun languageTagsAreNormalized() {
         assertEquals(AppLanguage.SPANISH, AppLanguage.fromTag("es-PE"))
         assertEquals(AppLanguage.ENGLISH, AppLanguage.fromTag("en-GB"))
         assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag(""))
-        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag("fr"))
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("pt-BR"))
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("pt-PT"))
+        assertEquals(AppLanguage.FRENCH, AppLanguage.fromTag("fr-CA"))
+        assertEquals(AppLanguage.ITALIAN, AppLanguage.fromTag("it-IT"))
+        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag("ja"))
     }
 
     @Test

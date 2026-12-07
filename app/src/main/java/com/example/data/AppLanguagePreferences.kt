@@ -10,12 +10,18 @@ import java.util.Locale
 enum class AppLanguage(val tag: String) {
     SYSTEM(""),
     SPANISH("es"),
-    ENGLISH("en");
+    ENGLISH("en"),
+    PORTUGUESE("pt"),
+    FRENCH("fr"),
+    ITALIAN("it");
 
     companion object {
         fun fromTag(tag: String?): AppLanguage = when (tag?.let { Locale.forLanguageTag(it).language }) {
             "es" -> SPANISH
             "en" -> ENGLISH
+            "pt" -> PORTUGUESE
+            "fr" -> FRENCH
+            "it" -> ITALIAN
             else -> SYSTEM
         }
     }

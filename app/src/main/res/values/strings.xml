@@ -281,4 +281,7 @@
     <string name="settings_section_privacy">Historial y servicios externos</string>
     <string name="settings_section_advanced">Diagnóstico y restauración</string>
     <string name="settings_section_about">Versión, código, licencia y soporte</string>
+    <string name="language_portuguese">Português</string>
+    <string name="language_french">Français</string>
+    <string name="language_italian">Italiano</string>
 </resources>

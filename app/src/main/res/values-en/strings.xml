@@ -281,4 +281,7 @@
     <string name="settings_section_privacy">History and external services</string>
     <string name="settings_section_advanced">Diagnostics and reset</string>
     <string name="settings_section_about">Version, source, license and support</string>
+    <string name="language_portuguese">Português</string>
+    <string name="language_french">Français</string>
+    <string name="language_italian">Italiano</string>
 </resources>
