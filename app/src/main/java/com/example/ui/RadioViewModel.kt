@@ -288,6 +288,7 @@ class RadioViewModel(
         setupPlayerListener(localPlayer)
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun setupPlayerListener(player: Player?) {
         player?.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -502,6 +503,7 @@ class RadioViewModel(
         }
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun bindAudioEffectsIfAvailable() {
         val sessionId = localPlayer?.audioSessionId ?: return
         if (sessionId > 0) {

@@ -127,6 +127,7 @@ class PlaybackService : MediaLibraryService() {
      * 2. Enables native Previous / Next transport actions in Android 13/14/15 media notifications
      *    and Bluetooth / steering-wheel controls.
      */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private inner class RadioNotificationPlayer(delegate: Player) : ForwardingPlayer(delegate) {
         private val registeredListeners = CopyOnWriteArraySet<Player.Listener>()
         private var customMetadata: MediaMetadata = MediaMetadata.EMPTY
