@@ -6,14 +6,14 @@ Five languages are built into the APK: Spanish, English, Portuguese, French and 
 
 Cinco idiomas nativos y 45 adicionales descargables. Abre **Ajustes → General → Paquetes de idioma → Catálogo descargable**. Selecciona el idioma, descarga y revisa la vista previa, e instala. También puedes usar los enlaces JSON e importar el archivo manualmente. Los paquetes instalados funcionan sin conexión.
 
-**Translation quality / Calidad:** 43 of 50 packs cover all 319 keys of the current app. The remaining 7 are incomplete drafts; missing translations fall back to the selected built-in language. External translations have not received independent linguistic review. The original 310-key v1 template is preserved separately in `schema-v1-310-template.json` and the legacy `language-packs/` downloads remain unchanged.
+**Translation quality / Calidad:** 47 of 50 packs cover all 319 keys of the current app. The remaining 3 are incomplete drafts; missing translations fall back to the selected built-in language. External translations have not received independent linguistic review. The original 310-key v1 template is preserved separately in `schema-v1-310-template.json` and the legacy `language-packs/` downloads remain unchanged.
 
 | Idioma / Language | Code | Current coverage | Status | Download |
 | --- | --- | ---: | --- | --- |
 | Afrikáans — Afrikaans | `af` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-af.json) · [View](openradio-af.json) |
 | Aimara — Aymar aru | `ay` | 13/319 | Partial draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-ay.json) · [View](openradio-ay.json) |
 | Alemán — Deutsch | `de` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-de.json) · [View](openradio-de.json) |
-| Amhárico — አማርኛ | `am` | 45/319 | Partial draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-am.json) · [View](openradio-am.json) |
+| Amhárico — አማርኛ | `am` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-am.json) · [View](openradio-am.json) |
 | Árabe — العربية | `ar` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-ar.json) · [View](openradio-ar.json) |
 | Bengalí — বাংলা | `bn` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-bn.json) · [View](openradio-bn.json) |
 | Búlgaro — Български | `bg` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-bg.json) · [View](openradio-bg.json) |
@@ -30,7 +30,7 @@ Cinco idiomas nativos y 45 adicionales descargables. Abre **Ajustes → General 
 | Francés — Français | `fr` | 319/319 | Built-in reference | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-fr.json) · [View](openradio-fr.json) |
 | Griego — Ελληνικά | `el` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-el.json) · [View](openradio-el.json) |
 | Guaraní — Avañe’ẽ | `gn` | 16/319 | Partial draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-gn.json) · [View](openradio-gn.json) |
-| Hausa — Hausa | `ha` | 45/319 | Partial draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-ha.json) · [View](openradio-ha.json) |
+| Hausa — Hausa | `ha` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-ha.json) · [View](openradio-ha.json) |
 | Hebreo — עברית | `he` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-he.json) · [View](openradio-he.json) |
 | Hindi — हिन्दी | `hi` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-hi.json) · [View](openradio-hi.json) |
 | Húngaro — Magyar | `hu` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-hu.json) · [View](openradio-hu.json) |
@@ -49,7 +49,7 @@ Cinco idiomas nativos y 45 adicionales descargables. Abre **Ajustes → General 
 | Rumano — Română | `ro` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-ro.json) · [View](openradio-ro.json) |
 | Ruso — Русский | `ru` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-ru.json) · [View](openradio-ru.json) |
 | Serbio cirílico — Српски | `sr` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-sr.json) · [View](openradio-sr.json) |
-| Somalí — Soomaali | `so` | 45/319 | Partial draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-so.json) · [View](openradio-so.json) |
+| Somalí — Soomaali | `so` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-so.json) · [View](openradio-so.json) |
 | Suajili — Kiswahili | `sw` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-sw.json) · [View](openradio-sw.json) |
 | Sueco — Svenska | `sv` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-sv.json) · [View](openradio-sv.json) |
 | Tailandés — ไทย | `th` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-th.json) · [View](openradio-th.json) |
@@ -59,7 +59,7 @@ Cinco idiomas nativos y 45 adicionales descargables. Abre **Ajustes → General 
 | Ucraniano — Українська | `uk` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-uk.json) · [View](openradio-uk.json) |
 | Urdu — اردو | `ur` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-ur.json) · [View](openradio-ur.json) |
 | Vietnamita — Tiếng Việt | `vi` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-vi.json) · [View](openradio-vi.json) |
-| Zulú — isiZulu | `zu` | 45/319 | Partial draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-zu.json) · [View](openradio-zu.json) |
+| Zulú — isiZulu | `zu` | 319/319 | Full draft | [JSON](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-zu.json) · [View](openradio-zu.json) |
 
 [Machine-readable catalog](catalog-v1.json) · [Translation template](https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/openradio-language-template.json) · [Contribution guide](../docs/LANGUAGE_PACKS.md)
 

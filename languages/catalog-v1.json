@@ -13,9 +13,9 @@
       "language_code": "am",
       "language_name": "አማርኛ",
       "file": "openradio-am.json",
-      "sha256": "fc6d7781bf86909c18be083cf498a991045442281bc20beb2fb49c0d70604197",
-      "bytes": 1973,
-      "strings": 45
+      "sha256": "6a171f11cab123b4095deec871ff56d6edeed273ce5eb78afd3a7debd6154363",
+      "bytes": 21965,
+      "strings": 319
     },
     {
       "language_code": "ar",
@@ -149,9 +149,9 @@
       "language_code": "ha",
       "language_name": "Hausa",
       "file": "openradio-ha.json",
-      "sha256": "ec9b69823f1d1b71d90c58961b791387c9eb94a242be667cc0a1db02a42af12f",
-      "bytes": 1682,
-      "strings": 45
+      "sha256": "ffcf679a987da509faa547557db215e887a2c4b546f1b909f34f89f14efd5fe7",
+      "bytes": 17731,
+      "strings": 319
     },
     {
       "language_code": "he",
@@ -293,9 +293,9 @@
       "language_code": "so",
       "language_name": "Soomaali",
       "file": "openradio-so.json",
-      "sha256": "99cca3422746fc81680e9158265cb6ea512217657e6cfbb6dc91bbd75ab45112",
-      "bytes": 1737,
-      "strings": 45
+      "sha256": "d4b223e2a63ff0f49fb3832f381cff394cc7064842bb9cac5a8d1625d0b42f59",
+      "bytes": 18419,
+      "strings": 319
     },
     {
       "language_code": "sr",
@@ -397,9 +397,9 @@
       "language_code": "zu",
       "language_name": "isiZulu",
       "file": "openradio-zu.json",
-      "sha256": "9f740bed7451965425f01e81070cf7be534f7b1775d4c5012fa3623fe1d6d89f",
-      "bytes": 1765,
-      "strings": 45
+      "sha256": "e722720ebf8eb6debd4b7885046dc84ec54fcf30df6e2497d671f78a7f15bcc8",
+      "bytes": 18565,
+      "strings": 319
     }
   ]
 }
