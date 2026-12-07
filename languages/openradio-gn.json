@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "language_code": "gn",
+  "language_name": "Avañe’ẽ",
+  "direction": "ltr",
+  "author": "OpenRadio — machine-assisted draft, linguistic review pending",
+  "translations": {
+    "ui_inicio": "Ñepyrũ",
+    "ui_atras": "Jejere",
+    "ui_cerrar": "Emboty",
+    "ui_guardar": "Eñongatu",
+    "ui_reproducir": "Ehendu",
+    "ui_detener": "Emombyta",
+    "ui_anterior": "Tenondegua",
+    "ui_siguiente": "Upe riregua",
+    "ui_cancion": "Purahéi",
+    "ui_artista": "Puraheihára",
+    "ui_pais": "Tetã",
+    "ui_provincia_ciudad": "Tetãvore / Táva",
+    "ui_reintentar": "Eñeha'ã jey",
+    "settings_language": "Ñe'ẽ",
+    "settings_confirm": "Emoneĩ",
+    "settings_unknown": "Ndaipóri"
+  }
+}

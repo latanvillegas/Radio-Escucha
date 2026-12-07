@@ -2,12 +2,92 @@
   "schema_version": 1,
   "packs": [
     {
+      "language_code": "af",
+      "language_name": "Afrikaans",
+      "file": "openradio-af.json",
+      "sha256": "c415821f27c90f403914cc1b94f9ac35d52cbd63bcd08387e8aec769c29de0cd",
+      "bytes": 2910,
+      "strings": 73
+    },
+    {
+      "language_code": "am",
+      "language_name": "አማርኛ",
+      "file": "openradio-am.json",
+      "sha256": "fc6d7781bf86909c18be083cf498a991045442281bc20beb2fb49c0d70604197",
+      "bytes": 1973,
+      "strings": 45
+    },
+    {
+      "language_code": "ar",
+      "language_name": "العربية",
+      "file": "openradio-ar.json",
+      "sha256": "b9717fb6a1b298ff71189836b11679cefa82a1b9de42608672a3e24bdd41142a",
+      "bytes": 3492,
+      "strings": 73
+    },
+    {
+      "language_code": "ay",
+      "language_name": "Aymar aru",
+      "file": "openradio-ay.json",
+      "sha256": "d59edb6ed0f8303d89d142a3fa1c94f3ccbe640000c6d7d3be5be503f075d647",
+      "bytes": 606,
+      "strings": 13
+    },
+    {
+      "language_code": "bg",
+      "language_name": "Български",
+      "file": "openradio-bg.json",
+      "sha256": "b0a6877e3f124d1a3128ebb1de030d9c5e1c3f91fb481168a12a62bfdc5687b9",
+      "bytes": 3749,
+      "strings": 73
+    },
+    {
+      "language_code": "bn",
+      "language_name": "বাংলা",
+      "file": "openradio-bn.json",
+      "sha256": "d2ff37b9a98fa0cb06bae7a8de6207f4792bd7de9364842e06ab52580dbc38e9",
+      "bytes": 4172,
+      "strings": 73
+    },
+    {
+      "language_code": "ca",
+      "language_name": "Català",
+      "file": "openradio-ca.json",
+      "sha256": "1ff2bf06f2c79b3adf45a21eedc5d784f5033e4db71457db1330b3e3b656c7ed",
+      "bytes": 3016,
+      "strings": 73
+    },
+    {
+      "language_code": "cs",
+      "language_name": "Čeština",
+      "file": "openradio-cs.json",
+      "sha256": "3d8dc2e61e28b652edbb9996702a07c4fd648602d69a4737ec95dd0ff14dcec8",
+      "bytes": 3021,
+      "strings": 73
+    },
+    {
+      "language_code": "da",
+      "language_name": "Dansk",
+      "file": "openradio-da.json",
+      "sha256": "1886ac8752aefa8988aab51ab5db6abf0202d95eba3ccdb11fdb586fb5105213",
+      "bytes": 2868,
+      "strings": 73
+    },
+    {
       "language_code": "de",
       "language_name": "Deutsch",
       "file": "openradio-de.json",
       "sha256": "17cc6131256878e883d1bf8cdf06d7dda69f4b62a098976b2178a9a1851760d2",
       "bytes": 17176,
       "strings": 310
+    },
+    {
+      "language_code": "el",
+      "language_name": "Ελληνικά",
+      "file": "openradio-el.json",
+      "sha256": "0748df048771ea9f746c704918739bd623346b6b0519858d51f4e43fbca7cc16",
+      "bytes": 3896,
+      "strings": 73
     },
     {
       "language_code": "en",
@@ -26,12 +106,92 @@
       "strings": 310
     },
     {
+      "language_code": "fa",
+      "language_name": "فارسی",
+      "file": "openradio-fa.json",
+      "sha256": "f2639b1c395653a5041899d8656accc1ec631ffc2461a3f34badff84e3c51595",
+      "bytes": 3367,
+      "strings": 73
+    },
+    {
+      "language_code": "fi",
+      "language_name": "Suomi",
+      "file": "openradio-fi.json",
+      "sha256": "e26ea5673a402385760b009c0d39165cbfd0dbde8f64b4666c20c808a3aeb2ca",
+      "bytes": 2929,
+      "strings": 73
+    },
+    {
+      "language_code": "fil",
+      "language_name": "Filipino",
+      "file": "openradio-fil.json",
+      "sha256": "928b5caae209143bffcdd19a69cbd0513e4b44bc982905c5f6f5ce4c3632841d",
+      "bytes": 3004,
+      "strings": 73
+    },
+    {
       "language_code": "fr",
       "language_name": "Français",
       "file": "openradio-fr.json",
       "sha256": "0bbfd9f481694533f9639fa3aa064ba4be9c29bf68cadb0e16833e25fd9ec2d2",
       "bytes": 17546,
       "strings": 310
+    },
+    {
+      "language_code": "gn",
+      "language_name": "Avañe’ẽ",
+      "file": "openradio-gn.json",
+      "sha256": "6cee733216d77d6c7be2c8031ce0e1296a7473d75aadc7bfc8e16f6a9985f932",
+      "bytes": 735,
+      "strings": 16
+    },
+    {
+      "language_code": "ha",
+      "language_name": "Hausa",
+      "file": "openradio-ha.json",
+      "sha256": "ec9b69823f1d1b71d90c58961b791387c9eb94a242be667cc0a1db02a42af12f",
+      "bytes": 1682,
+      "strings": 45
+    },
+    {
+      "language_code": "he",
+      "language_name": "עברית",
+      "file": "openradio-he.json",
+      "sha256": "e5ba2b167e960b17be0313e0f07b179e3c42f6a0c20fcc2a275c5167fde04edc",
+      "bytes": 3207,
+      "strings": 73
+    },
+    {
+      "language_code": "hi",
+      "language_name": "हिन्दी",
+      "file": "openradio-hi.json",
+      "sha256": "ee8f66e200dbfd66dd5e0b5d762e6b16604cd76782372c5d091024078e2624cd",
+      "bytes": 4121,
+      "strings": 73
+    },
+    {
+      "language_code": "hr",
+      "language_name": "Hrvatski",
+      "file": "openradio-hr.json",
+      "sha256": "de0937bfd297bca6e16dd609b66c51ed7a9f2eda0eafc0a5e850f89301d70930",
+      "bytes": 2991,
+      "strings": 73
+    },
+    {
+      "language_code": "hu",
+      "language_name": "Magyar",
+      "file": "openradio-hu.json",
+      "sha256": "82b084a2852913d39ae3eb7b1b7517943f960ca9268c7b122eb0bd13bd17ff66",
+      "bytes": 3156,
+      "strings": 73
+    },
+    {
+      "language_code": "id",
+      "language_name": "Bahasa Indonesia",
+      "file": "openradio-id.json",
+      "sha256": "e4dd9e265e5892c969a50fe4cf7680c75f7123acf3a7b659fd902b894978997a",
+      "bytes": 2897,
+      "strings": 73
     },
     {
       "language_code": "it",
@@ -42,12 +202,204 @@
       "strings": 310
     },
     {
+      "language_code": "ja",
+      "language_name": "日本語",
+      "file": "openradio-ja.json",
+      "sha256": "1a79d15df2a6e6a2a91b8d8878f9bfb6a73bc19b93c163026ae04edc8afb8cf3",
+      "bytes": 3122,
+      "strings": 73
+    },
+    {
+      "language_code": "ko",
+      "language_name": "한국어",
+      "file": "openradio-ko.json",
+      "sha256": "0b70ee06efecd52beb1cc539ae4f9bed9e1b5e3c5a1b3781b92993fddd5e94ec",
+      "bytes": 2962,
+      "strings": 73
+    },
+    {
+      "language_code": "ms",
+      "language_name": "Bahasa Melayu",
+      "file": "openradio-ms.json",
+      "sha256": "61b87c8921d1532418e2b137d7e6a15bbc9461cc492e634c5293504e86475fac",
+      "bytes": 2884,
+      "strings": 73
+    },
+    {
+      "language_code": "nb",
+      "language_name": "Norsk bokmål",
+      "file": "openradio-nb.json",
+      "sha256": "dc997d3f58972a639dce080025a30b936a464451ae7c2d27b412d645d35c60dc",
+      "bytes": 2875,
+      "strings": 73
+    },
+    {
+      "language_code": "nl",
+      "language_name": "Nederlands",
+      "file": "openradio-nl.json",
+      "sha256": "253f32c6b73e1aa8dc9c39d5ff107ad779820706449272b4e8b5358533c18d42",
+      "bytes": 2957,
+      "strings": 73
+    },
+    {
+      "language_code": "pa",
+      "language_name": "ਪੰਜਾਬੀ",
+      "file": "openradio-pa.json",
+      "sha256": "906b62c179ae1107fa71ff939628ffc9e5c60313dd0a177aabb62d4ce814358a",
+      "bytes": 4020,
+      "strings": 73
+    },
+    {
+      "language_code": "pl",
+      "language_name": "Polski",
+      "file": "openradio-pl.json",
+      "sha256": "c68e7cfabea4778d67dfca95354e7a05d7d6f509af822fcea1fe3a155f3ec7f1",
+      "bytes": 3007,
+      "strings": 73
+    },
+    {
       "language_code": "pt",
       "language_name": "Português",
       "file": "openradio-pt.json",
       "sha256": "18626d50e68282a61e611c8af65c1494fe5b86663e469cd01bf5ae96f8c5d31c",
       "bytes": 17271,
       "strings": 310
+    },
+    {
+      "language_code": "qu-PE",
+      "language_name": "Runasimi (Perú)",
+      "file": "openradio-qu-pe.json",
+      "sha256": "ece6ca0d2e97830eee3b03b7485b4127b2c889515937a3ae3c0e6642a9ac51a9",
+      "bytes": 797,
+      "strings": 18
+    },
+    {
+      "language_code": "ro",
+      "language_name": "Română",
+      "file": "openradio-ro.json",
+      "sha256": "f3a1c34712e69029704642e799bad98e554812da600b9585789382d4e694fb47",
+      "bytes": 2995,
+      "strings": 73
+    },
+    {
+      "language_code": "ru",
+      "language_name": "Русский",
+      "file": "openradio-ru.json",
+      "sha256": "0c4b42e9841af730d2567a2f92f4825675679a0371cd2eb8b80e7c33bedb1b9a",
+      "bytes": 3790,
+      "strings": 73
+    },
+    {
+      "language_code": "so",
+      "language_name": "Soomaali",
+      "file": "openradio-so.json",
+      "sha256": "99cca3422746fc81680e9158265cb6ea512217657e6cfbb6dc91bbd75ab45112",
+      "bytes": 1737,
+      "strings": 45
+    },
+    {
+      "language_code": "sr",
+      "language_name": "Српски",
+      "file": "openradio-sr.json",
+      "sha256": "32bac27b06899e3712ff00484e3d5cf9a3209ac1479e08c7ccaaba688c3b5934",
+      "bytes": 3670,
+      "strings": 73
+    },
+    {
+      "language_code": "sv",
+      "language_name": "Svenska",
+      "file": "openradio-sv.json",
+      "sha256": "7fbb8abfa45298f2c7c38fa7d7c73cdddaf08fb19f371db9dea99013d14b37ea",
+      "bytes": 2893,
+      "strings": 73
+    },
+    {
+      "language_code": "sw",
+      "language_name": "Kiswahili",
+      "file": "openradio-sw.json",
+      "sha256": "43e9dbded7178852f6cbb1eb71fb3498b6ac62917a7d32e360387e1dbae005c0",
+      "bytes": 2953,
+      "strings": 73
+    },
+    {
+      "language_code": "ta",
+      "language_name": "தமிழ்",
+      "file": "openradio-ta.json",
+      "sha256": "075c6b7dd14b0bd594d04da2b3787e5097f98ab93e1573005f7080f70a77682b",
+      "bytes": 4461,
+      "strings": 73
+    },
+    {
+      "language_code": "te",
+      "language_name": "తెలుగు",
+      "file": "openradio-te.json",
+      "sha256": "02436a763e0e3d760a9624d5194d21229a5e18539033bc9f52246b7be7d343fb",
+      "bytes": 4626,
+      "strings": 73
+    },
+    {
+      "language_code": "th",
+      "language_name": "ไทย",
+      "file": "openradio-th.json",
+      "sha256": "ef9af0c135716ad7ade72dc1c5a0bbf3fddfc0290d0fbcdf69d976b8d59edb5c",
+      "bytes": 4145,
+      "strings": 73
+    },
+    {
+      "language_code": "tr",
+      "language_name": "Türkçe",
+      "file": "openradio-tr.json",
+      "sha256": "8554550c8367e95f6b1c05c03125ef1a1bb5c8f5ee9cd1248f98fd728f6fd3bc",
+      "bytes": 2920,
+      "strings": 73
+    },
+    {
+      "language_code": "uk",
+      "language_name": "Українська",
+      "file": "openradio-uk.json",
+      "sha256": "b780f17e90d913d2b41009c77bd4d242c0de7c8004e04fe80e656355681cdef3",
+      "bytes": 3815,
+      "strings": 73
+    },
+    {
+      "language_code": "ur",
+      "language_name": "اردو",
+      "file": "openradio-ur.json",
+      "sha256": "77462428e956da3cb193e12759533d26d35c5611b772ce19f68c0829054e4c02",
+      "bytes": 3528,
+      "strings": 73
+    },
+    {
+      "language_code": "vi",
+      "language_name": "Tiếng Việt",
+      "file": "openradio-vi.json",
+      "sha256": "6fc5acb779f659e520bd2ef6de695397bcab446bc11c30b2158fdcf681512240",
+      "bytes": 3166,
+      "strings": 73
+    },
+    {
+      "language_code": "zh-Hans",
+      "language_name": "简体中文",
+      "file": "openradio-zh-hans.json",
+      "sha256": "6987b070f563a8f888e26f092fab688b57b10d79457b5d9a88af61a1b18183f2",
+      "bytes": 2804,
+      "strings": 73
+    },
+    {
+      "language_code": "zh-Hant",
+      "language_name": "繁體中文",
+      "file": "openradio-zh-hant.json",
+      "sha256": "fbc19d72b3a20ee25a95b7c3c1b11531dff374a494d9c8a0060e1d40ec4f4062",
+      "bytes": 2810,
+      "strings": 73
+    },
+    {
+      "language_code": "zu",
+      "language_name": "isiZulu",
+      "file": "openradio-zu.json",
+      "sha256": "9f740bed7451965425f01e81070cf7be534f7b1775d4c5012fa3623fe1d6d89f",
+      "bytes": 1765,
+      "strings": 45
     }
   ]
 }

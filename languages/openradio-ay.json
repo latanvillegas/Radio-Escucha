@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "language_code": "ay",
+  "language_name": "Aymar aru",
+  "direction": "ltr",
+  "author": "OpenRadio — machine-assisted draft, linguistic review pending",
+  "translations": {
+    "ui_inicio": "Qallta",
+    "ui_atras": "Kutiña",
+    "ui_cerrar": "Jist'aña",
+    "ui_guardar": "Imaña",
+    "ui_reproducir": "Ist'aña",
+    "ui_detener": "Sayt'ayaña",
+    "ui_anterior": "Nayrïri",
+    "ui_siguiente": "Jutïri",
+    "ui_cancion": "Q'uchu",
+    "ui_pais": "Marka",
+    "settings_language": "Aru",
+    "settings_confirm": "Jïsa",
+    "settings_unknown": "Janiw utjkiti"
+  }
+}

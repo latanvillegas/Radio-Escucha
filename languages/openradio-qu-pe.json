@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "language_code": "qu-PE",
+  "language_name": "Runasimi (Perú)",
+  "direction": "ltr",
+  "author": "OpenRadio — machine-assisted draft, linguistic review pending",
+  "translations": {
+    "ui_inicio": "Qallariy",
+    "ui_atras": "Kutiy",
+    "ui_cerrar": "Wisq'ay",
+    "ui_guardar": "Waqaychay",
+    "ui_reproducir": "Uyariy",
+    "ui_detener": "Sayachiy",
+    "ui_anterior": "Ñawpaq",
+    "ui_siguiente": "Qatiq",
+    "ui_cancion": "Taki",
+    "ui_artista": "Takiq",
+    "ui_pais": "Suyu",
+    "ui_provincia_ciudad": "Marka / Llaqta",
+    "ui_historial": "Ñawpaq kaqkuna",
+    "ui_reintentar": "Yapamanta ruray",
+    "settings_language": "Simi",
+    "language_system": "Sistemaq simin",
+    "settings_confirm": "Arí",
+    "settings_unknown": "Manam kanchu"
+  }
+}
