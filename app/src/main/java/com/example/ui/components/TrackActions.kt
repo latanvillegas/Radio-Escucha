@@ -3,8 +3,12 @@ package com.example.ui.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
@@ -38,9 +42,12 @@ internal fun CopyTrackButton(title: String?, artist: String?, album: String?) {
         onClick = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+            if (Build.VERSION.SDK_INT < 33) {
+                Toast.makeText(context, R.string.track_copied, Toast.LENGTH_SHORT).show()
+            }
         },
         modifier = Modifier.testTag("copy_track")
     ) {
-        Icon(Icons.Default.ContentCopy, contentDescription = label)
+        Icon(Icons.Default.ContentCopy, contentDescription = label, modifier = Modifier.size(18.dp))
     }
 }

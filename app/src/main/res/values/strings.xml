@@ -179,4 +179,5 @@
     <string name="ui_ultimas_emisoras_escuchadas">Últimas emisoras escuchadas</string>
     <string name="ui_todas_las_emisoras">Todas las Emisoras</string>
     <string name="ui_catalogo_completo">Catálogo completo</string>
+    <string name="track_copied">Información copiada</string>
 </resources>
