@@ -1,5 +1,5 @@
 Explicitly authorized Release test APK build.
-Source: 3bad83b4cb01f07fdd629b49a6819d0b89aacca0
+Source: e96572eef634bed91afa4983a20826b25be529ac
 Variant: Release
 Signing: disposable test key
 Publication: disabled
