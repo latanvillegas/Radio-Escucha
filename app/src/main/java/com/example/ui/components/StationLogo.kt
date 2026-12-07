@@ -1,5 +1,10 @@
 package com.example.ui.components
 
+import com.example.ui.theme.LocalImageDownloadsAllowed
+
+import com.example.ui.theme.LocalFlatTheme
+import androidx.compose.ui.graphics.SolidColor
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,14 +65,17 @@ fun StationLogo(
     modifier: Modifier = Modifier,
     contentDescription: String? = null
 ) {
-    val candidateUrls = remember(faviconUrl, stationUrl) {
-        LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl)
+    val context = LocalContext.current
+    val allowImages = LocalImageDownloadsAllowed.current
+    val flat = LocalFlatTheme.current
+    val candidateUrls = remember(faviconUrl, stationUrl, allowImages) {
+        if (allowImages) LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl) else emptyList()
     }
     var candidateIndex by remember(candidateUrls) { mutableIntStateOf(0) }
     val activeUrl = candidateUrls.getOrNull(candidateIndex)
 
     val gradientColors = remember(stationName) {
-        Fallback3DGradients[abs(stationName.hashCode()) % Fallback3DGradients.size]
+        Fallback3DGradients[(stationName.hashCode() and Int.MAX_VALUE) % Fallback3DGradients.size]
     }
     val initials = remember(stationName) {
         stationName
@@ -78,7 +86,6 @@ fun StationLogo(
             .ifBlank { stationName.trim().take(2).uppercase() }
     }
 
-    val context = LocalContext.current
     val customImageLoader = remember(context) { LogoImageLoader.get(context) }
 
     val imageRequest = remember(activeUrl, context) {
@@ -100,13 +107,13 @@ fun StationLogo(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(
-                Brush.linearGradient(
+                if (flat) SolidColor(MaterialTheme.colorScheme.primaryContainer) else Brush.linearGradient(
                     colors = gradientColors,
                     start = Offset(0f, 0f),
                     end = Offset(160f, 160f)
                 )
             )
-            .border(BorderStroke(1.dp, LogoRim3DBrush), RoundedCornerShape(10.dp)),
+            .border(BorderStroke(1.dp, if (flat) SolidColor(MaterialTheme.colorScheme.outline) else LogoRim3DBrush), RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (imageRequest != null) {
@@ -128,13 +135,13 @@ fun StationLogo(
                     text = initials,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
+                    color = if (flat) MaterialTheme.colorScheme.onPrimaryContainer else Color.White
                 )
             } else {
                 Icon(
                     imageVector = Icons.Default.Radio,
                     contentDescription = contentDescription,
-                    tint = Color.White,
+                    tint = if (flat) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
                     modifier = Modifier.size(24.dp)
                 )
             }

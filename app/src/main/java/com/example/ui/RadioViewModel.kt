@@ -1,5 +1,14 @@
 package com.example.ui
 
+import com.example.util.ConnectionSnapshot
+
+import com.example.data.AdvancedPreferences
+import com.example.data.AdvancedSettings
+import com.example.data.SettingKey
+import com.example.data.allowExternalLookup
+import com.example.data.allowImages
+import androidx.media3.common.Tracks
+
 import com.example.data.AppLanguagePreferences
 
 import com.example.R
@@ -86,9 +95,38 @@ class RadioViewModel(
         val type: SuggestionType
     )
 
+    private val advancedPreferences = AdvancedPreferences(application)
+    val advancedSettings = advancedPreferences.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AdvancedSettings())
+    private val _diagnostics = MutableStateFlow(PlaybackDiagnostics())
+    val diagnostics = _diagnostics.asStateFlow()
+    private var resumeAfterNetworkLoss = false
+    private var startupChecked = false
+    private var userRequestedPlayback = false
+
+    fun changeAudioTrack(option: AudioTrackOption?) {
+        val player = getActivePlayer() ?: return
+        if (selectAudioTrack(player, option)) {
+            _diagnostics.value = readDiagnostics(player, _diagnostics.value.lastErrorCode)
+        }
+    }
+
+    private fun maybeResumeLastStation(player: Player?) {
+        if (startupChecked || player == null) return
+        startupChecked = true
+        viewModelScope.launch {
+            val settings = advancedPreferences.settings.first()
+            if (!settings.enabled(SettingKey.STARTUP) || userRequestedPlayback ||
+                player.currentMediaItem != null || _currentStation.value != null) return@launch
+            val last = repository.recentHistory.first().firstOrNull() ?: return@launch
+            val station = repository.getStationById(last.stationId) ?: return@launch
+            if (!userRequestedPlayback && player.currentMediaItem == null && _currentStation.value == null) playStation(station)
+        }
+    }
+
     private val connectivityObserver = NetworkConnectivityObserver(application)
-    val networkStatus: StateFlow<ConnectivityObserver.Status> = connectivityObserver.observe()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ConnectivityObserver.Status.Available)
+    val networkDetails = connectivityObserver.observeDetails().stateIn(viewModelScope, SharingStarted.Eagerly, ConnectionSnapshot())
+    val networkStatus: StateFlow<ConnectivityObserver.Status> = networkDetails.map { it.status }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ConnectivityObserver.Status.Unavailable)
 
     private val _currentStation = MutableStateFlow<RadioStation?>(null)
     val currentStation: StateFlow<RadioStation?> = _currentStation.asStateFlow()
@@ -248,6 +286,28 @@ class RadioViewModel(
             repository.checkAndPrepopulate()
         }
         initPlayer(application)
+        viewModelScope.launch {
+            advancedSettings.collect { settings ->
+                if (!settings.enabled(SettingKey.RECONNECT)) {
+                    reconnectJob?.cancel()
+                    resumeAfterNetworkLoss = false
+                }
+                if (!settings.allowExternalLookup(application)) artworkFetchJob?.cancel()
+            }
+        }
+        viewModelScope.launch {
+            networkStatus.collect { status ->
+                val online = status == ConnectivityObserver.Status.Available || status == ConnectivityObserver.Status.MobileData
+                val player = localPlayer.takeIf { mediaController == null }
+                if (online && resumeAfterNetworkLoss && advancedSettings.value.enabled(SettingKey.RECONNECT) &&
+                    _currentStation.value != null && player != null && player.playWhenReady) {
+                    resumeAfterNetworkLoss = false
+                    retryAttempt = 0
+                    player.prepare()
+                    player.play()
+                }
+            }
+        }
         loadRadioBrowserTopVoted()
     }
 
@@ -262,6 +322,7 @@ class RadioViewModel(
                 try {
                     mediaController = controllerFuture?.get()
                     setupPlayerListener(mediaController)
+                    maybeResumeLastStation(mediaController)
                 } catch (e: Exception) {
                     setupFallbackExoPlayer(application)
                 }
@@ -288,11 +349,20 @@ class RadioViewModel(
                 RadioAudioDspEngine.bindAudioSession(it.audioSessionId)
             }
         setupPlayerListener(localPlayer)
+        maybeResumeLastStation(localPlayer)
     }
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun setupPlayerListener(player: Player?) {
+        if (player != null) _diagnostics.value = readDiagnostics(player)
         player?.addListener(object : Player.Listener {
+            override fun onTracksChanged(tracks: Tracks) {
+                _diagnostics.value = readDiagnostics(player, _diagnostics.value.lastErrorCode)
+            }
+
+            override fun onTrackSelectionParametersChanged(parameters: androidx.media3.common.TrackSelectionParameters) {
+                _diagnostics.value = readDiagnostics(player, _diagnostics.value.lastErrorCode)
+            }
             override fun onPlaybackStateChanged(state: Int) {
                 when (state) {
                     Player.STATE_BUFFERING -> _playbackStatus.value = PlaybackStatus.BUFFERING
@@ -311,6 +381,13 @@ class RadioViewModel(
                 }
             }
 
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady) {
+                    reconnectJob?.cancel()
+                    resumeAfterNetworkLoss = false
+                }
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) {
                     retryAttempt = 0
@@ -322,7 +399,10 @@ class RadioViewModel(
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                _diagnostics.value = PlaybackDiagnostics()
                 if (mediaItem == null) return
+                if (mediaController == null) selectAudioTrack(player, null)
+                _diagnostics.value = readDiagnostics(player)
                 val id = mediaItem.mediaId.toIntOrNull()
                 val matched = stations.value.find { it.id == id }
                     ?: _radioBrowserStations.value.find { it.id == id }
@@ -394,11 +474,14 @@ class RadioViewModel(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                _diagnostics.value = readDiagnostics(player, error.errorCodeName)
                 val station = _currentStation.value
                 val currentNet = networkStatus.value
                 val hasNetwork = currentNet == ConnectivityObserver.Status.Available ||
                     currentNet == ConnectivityObserver.Status.MobileData
-                if (station != null && hasNetwork && retryAttempt < 3) {
+                val reconnect = mediaController == null && advancedSettings.value.enabled(SettingKey.RECONNECT)
+                resumeAfterNetworkLoss = reconnect && station != null && !hasNetwork && player.playWhenReady
+                if (reconnect && station != null && hasNetwork && retryAttempt < 3 && player.playWhenReady) {
                     retryAttempt++
                     val delayMs = retryAttempt * 2500L
                     _playbackStatus.value = PlaybackStatus.BUFFERING
@@ -407,12 +490,15 @@ class RadioViewModel(
                     reconnectJob = viewModelScope.launch {
                         delay(delayMs)
                         val activePlayer = getActivePlayer()
-                        activePlayer?.prepare()
-                        activePlayer?.play()
+                        if (advancedSettings.value.enabled(SettingKey.RECONNECT) && activePlayer?.playWhenReady == true) {
+                            if (!networkDetails.value.online) { resumeAfterNetworkLoss = true; return@launch }
+                            activePlayer.prepare()
+                            activePlayer.play()
+                        }
                     }
                 } else {
                     _playbackStatus.value = PlaybackStatus.ERROR
-                    _errorMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.play_error, error.message ?: AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.stream_unavailable))
+                    _errorMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).getString(R.string.play_error, error.errorCodeName)
                 }
             }
         })
@@ -470,7 +556,7 @@ class RadioViewModel(
             if (!parsedAlbum.isNullOrBlank()) {
                 _currentTrackAlbum.value = parsedAlbum
             }
-            fetchTrackMetadataFromItunes(parsedTitle, parsedArtist)
+            if (mediaController == null) fetchTrackMetadataFromItunes(parsedTitle, parsedArtist)
         }
 
         if (!rawArtworkUri.isNullOrBlank()) {
@@ -481,6 +567,7 @@ class RadioViewModel(
     private fun fetchTrackMetadataFromItunes(title: String, artist: String?) {
         artworkFetchJob?.cancel()
         artworkFetchJob = viewModelScope.launch(Dispatchers.IO) {
+            if (!advancedPreferences.settings.first().allowExternalLookup(getApplication<Application>())) return@launch
             try {
                 val searchTerm = listOfNotNull(artist, title)
                     .joinToString(" ")
@@ -488,6 +575,7 @@ class RadioViewModel(
                     .trim()
                 if (searchTerm.length < 3) return@launch
                 val match = MultiSourceRadioClients.lookupSongCached(searchTerm) ?: return@launch
+                if (!advancedPreferences.settings.first().allowExternalLookup(getApplication<Application>()) || _currentTrackTitle.value != title) return@launch
 
                 if (_currentTrackArtist.value.isNullOrBlank() && !match.artistName.isNullOrBlank()) {
                     _currentTrackArtist.value = match.artistName
@@ -496,7 +584,7 @@ class RadioViewModel(
                     _currentTrackAlbum.value = match.collectionName
                 }
                 val highResArtwork = match.artworkUrl100?.replace("100x100bb", "600x600bb")
-                if (!highResArtwork.isNullOrBlank()) {
+                if (!highResArtwork.isNullOrBlank() && advancedPreferences.settings.first().allowImages(getApplication<Application>())) {
                     _currentTrackArtworkUrl.value = highResArtwork
                 }
             } catch (_: Exception) {
@@ -536,6 +624,8 @@ class RadioViewModel(
     private fun getActivePlayer(): Player? = mediaController ?: localPlayer
 
     fun playStation(station: RadioStation) {
+        userRequestedPlayback = true
+        resumeAfterNetworkLoss = false
         reconnectJob?.cancel()
         artworkFetchJob?.cancel()
         retryAttempt = 0
@@ -548,7 +638,7 @@ class RadioViewModel(
         _currentTrackArtworkUrl.value = station.faviconUrl
 
         viewModelScope.launch {
-            repository.insertHistory(station)
+            if (advancedPreferences.settings.first().enabled(SettingKey.HISTORY)) repository.insertHistory(station)
         }
 
         viewModelScope.launch {
@@ -588,11 +678,14 @@ class RadioViewModel(
 
     fun togglePlayPause() {
         val player = getActivePlayer() ?: return
-        if (player.isPlaying) {
+        if (player.playWhenReady && (player.isPlaying || player.playbackState == Player.STATE_BUFFERING || resumeAfterNetworkLoss)) {
+            resumeAfterNetworkLoss = false
+            reconnectJob?.cancel()
             player.pause()
             _playbackStatus.value = PlaybackStatus.PAUSED
         } else {
             if (_currentStation.value != null) {
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
                 player.play()
                 _playbackStatus.value = PlaybackStatus.PLAYING
             } else {
@@ -605,9 +698,11 @@ class RadioViewModel(
     }
 
     fun stopPlayback() {
+        userRequestedPlayback = true
+        resumeAfterNetworkLoss = false
         reconnectJob?.cancel()
         artworkFetchJob?.cancel()
-        getActivePlayer()?.stop()
+        getActivePlayer()?.let { it.pause(); it.stop() }
         _playbackStatus.value = PlaybackStatus.IDLE
         _currentTrackTitle.value = null
         _currentTrackArtist.value = null

@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import com.example.data.SettingKey
+import com.example.ui.theme.LocalAdvancedSettings
+
 import com.example.ui.theme.LocalFlatTheme
 
 import androidx.compose.ui.res.stringResource
@@ -65,7 +68,7 @@ fun StationItem(
     ) {
         Row(
             modifier = Modifier
-                .padding(horizontal = 10.dp, vertical = 8.dp)
+                .padding(horizontal = 10.dp, vertical = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) { "compact" -> 4.dp; "comfortable" -> 14.dp; else -> 8.dp })
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -359,7 +362,7 @@ fun RadioBrowserStationItem(
     ) {
         Row(
             modifier = Modifier
-                .padding(12.dp)
+                .padding(horizontal = 12.dp, vertical = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) { "compact" -> 6.dp; "comfortable" -> 18.dp; else -> 12.dp })
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -505,7 +508,7 @@ fun HistoryItem(
     ) {
         Row(
             modifier = Modifier
-                .padding(12.dp)
+                .padding(horizontal = 12.dp, vertical = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) { "compact" -> 6.dp; "comfortable" -> 18.dp; else -> 12.dp })
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {

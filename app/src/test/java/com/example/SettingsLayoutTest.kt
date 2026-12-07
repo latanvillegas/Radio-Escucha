@@ -63,6 +63,7 @@ class SettingsLayoutTest {
         compose.onNodeWithTag("option_ENGLISH").performClick()
         compose.onNodeWithTag("settings_language").performClick()
         compose.onNodeWithTag("option_ENGLISH").assertIsSelected().performClick()
+        compose.onNodeWithTag("settings_group_appearance").performScrollTo().performClick()
         compose.onNodeWithTag("settings_theme").performScrollTo().performClick()
         compose.onNodeWithTag("option_VIVID_VIOLET").performScrollTo().performClick()
         compose.onNodeWithTag("settings_theme").performScrollTo().performClick()
@@ -72,6 +73,7 @@ class SettingsLayoutTest {
     @Test
     fun fontIconAndAnimationControlsRemainFunctional() {
         showSettings()
+        compose.onNodeWithTag("settings_group_appearance").performScrollTo().performClick()
         compose.onNodeWithTag("settings_font_size").performScrollTo().performClick()
         compose.onNodeWithTag("option_MUY_GRANDE").performScrollTo().performClick()
         compose.onNodeWithTag("settings_font_size").performScrollTo().performClick()
@@ -80,6 +82,7 @@ class SettingsLayoutTest {
         compose.onNodeWithTag("option_GRANDE").performScrollTo().performClick()
         compose.onNodeWithTag("settings_icon_size").performScrollTo().performClick()
         compose.onNodeWithTag("option_GRANDE").performScrollTo().assertIsSelected().performClick()
+        compose.onNodeWithTag("settings_group_playback").performScrollTo().performClick()
         compose.onNodeWithTag("settings_animations").performScrollTo().assertIsOn().performClick().assertIsOff()
     }
 }

@@ -1,5 +1,17 @@
 package com.example.service
 
+import com.example.data.AdvancedSettings
+import com.example.ui.selectAudioTrack
+import com.example.util.NetworkConnectivityObserver
+import com.example.util.ConnectionSnapshot
+import kotlinx.coroutines.flow.collect
+import androidx.media3.common.PlaybackException
+
+import com.example.data.AdvancedPreferences
+import com.example.data.SettingKey
+import com.example.data.allowExternalLookup
+import com.example.data.allowImages
+
 import com.example.data.AppLanguagePreferences
 
 import com.example.R
@@ -66,6 +78,7 @@ import kotlin.math.abs
 
 class PlaybackService : MediaLibraryService() {
 
+    private val advancedPreferences by lazy { AdvancedPreferences(this) }
     private var exoPlayer: ExoPlayer? = null
     private var notificationPlayer: RadioNotificationPlayer? = null
     private var mediaLibrarySession: MediaLibrarySession? = null
@@ -74,6 +87,11 @@ class PlaybackService : MediaLibraryService() {
     private var serviceSleepTimerJob: Job? = null
     private var metadataEnrichJob: Job? = null
     private var stationArtworkJob: Job? = null
+    private var reconnectJob: Job? = null
+    private var retryAttempt = 0
+    private var pendingNetworkRecovery = false
+    private var connection = ConnectionSnapshot()
+    private var settings = AdvancedSettings()
 
     private var currentStationName: String = "OpenRadio"
     private var currentStationGenre: String = ""
@@ -230,6 +248,36 @@ class PlaybackService : MediaLibraryService() {
 
         val wrappedPlayer = RadioNotificationPlayer(player)
         notificationPlayer = wrappedPlayer
+        serviceScope.launch {
+            advancedPreferences.settings.collect { updated ->
+                settings = updated
+                if (!updated.enabled(SettingKey.RECONNECT)) {
+                    reconnectJob?.cancel()
+                    pendingNetworkRecovery = false
+                }
+                if (!updated.allowExternalLookup(this@PlaybackService)) metadataEnrichJob?.cancel()
+                if (!updated.allowImages(this@PlaybackService)) {
+                    stationArtworkJob?.cancel()
+                    currentArtworkUrl = null
+                    currentArtworkBytes = generateFallbackStationLogoBytes(currentStationName)
+                    rebuildAndPublishNotificationMetadata()
+                }
+            }
+        }
+        serviceScope.launch {
+            NetworkConnectivityObserver(this@PlaybackService).observeDetails().collect { updated ->
+                connection = updated
+                if (!settings.allowImages(this@PlaybackService)) stationArtworkJob?.cancel()
+                if (!settings.allowExternalLookup(this@PlaybackService)) metadataEnrichJob?.cancel()
+                if (updated.online && pendingNetworkRecovery && settings.enabled(SettingKey.RECONNECT) &&
+                    player.playWhenReady && player.currentMediaItem != null) {
+                    pendingNetworkRecovery = false
+                    retryAttempt = 0
+                    player.prepare()
+                    player.play()
+                }
+            }
+        }
 
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -238,11 +286,44 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
+                    retryAttempt = 0
+                    reconnectJob?.cancel()
+                    pendingNetworkRecovery = false
                     RadioAudioDspEngine.bindAudioSession(player.audioSessionId)
                 }
             }
 
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady) {
+                    reconnectJob?.cancel()
+                    pendingNetworkRecovery = false
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                if (!settings.enabled(SettingKey.RECONNECT) || !player.playWhenReady || player.currentMediaItem == null) return
+                reconnectJob?.cancel()
+                if (!connection.online) {
+                    pendingNetworkRecovery = true
+                    return
+                }
+                if (retryAttempt >= 3) return
+                retryAttempt++
+                val item = player.currentMediaItem
+                reconnectJob = serviceScope.launch {
+                    delay(retryAttempt * 2500L)
+                    if (!settings.enabled(SettingKey.RECONNECT) || !player.playWhenReady || player.currentMediaItem != item) return@launch
+                    if (!connection.online) { pendingNetworkRecovery = true; return@launch }
+                    player.prepare()
+                    player.play()
+                }
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                reconnectJob?.cancel()
+                pendingNetworkRecovery = false
+                retryAttempt = 0
+                selectAudioTrack(player, null)
                 if (mediaItem == null) return
                 val extras = mediaItem.mediaMetadata.extras
                 currentStationName = extras?.getString("station_name")
@@ -258,6 +339,7 @@ class PlaybackService : MediaLibraryService() {
                 currentStationUrl = extras?.getString("station_url")
                     ?: mediaItem.localConfiguration?.uri?.toString().orEmpty()
 
+                metadataEnrichJob?.cancel()
                 currentSongTitle = null
                 currentSongArtist = null
                 currentSongAlbum = null
@@ -561,6 +643,7 @@ class PlaybackService : MediaLibraryService() {
     private fun enrichSongFromItunesInService(title: String, artist: String?) {
         metadataEnrichJob?.cancel()
         metadataEnrichJob = serviceScope.launch(Dispatchers.IO) {
+            if (!advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService)) return@launch
             try {
                 val searchTerm = listOfNotNull(artist, title)
                     .joinToString(" ")
@@ -569,6 +652,7 @@ class PlaybackService : MediaLibraryService() {
                 if (searchTerm.length < 3) return@launch
 
                 val match = MultiSourceRadioClients.lookupSongCached(searchTerm) ?: return@launch
+                if (!advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService) || currentSongTitle != title) return@launch
 
                 if (currentSongArtist.isNullOrBlank() && !match.artistName.isNullOrBlank()) {
                     currentSongArtist = match.artistName
@@ -577,10 +661,10 @@ class PlaybackService : MediaLibraryService() {
                     currentSongAlbum = match.collectionName
                 }
                 val highResArtwork = match.artworkUrl100?.replace("100x100bb", "600x600bb")
-                if (!highResArtwork.isNullOrBlank()) {
+                if (!highResArtwork.isNullOrBlank() && advancedPreferences.settings.first().allowImages(this@PlaybackService)) {
                     currentArtworkUrl = highResArtwork
                     val downloadedBytes = downloadImageBytes(highResArtwork)
-                    if (downloadedBytes != null) {
+                    if (downloadedBytes != null && advancedPreferences.settings.first().allowImages(this@PlaybackService) && currentSongTitle == title) {
                         currentArtworkBytes = downloadedBytes
                     }
                 }
@@ -598,8 +682,9 @@ class PlaybackService : MediaLibraryService() {
         stationArtworkJob?.cancel()
         if (faviconUrl.isBlank()) return
         stationArtworkJob = serviceScope.launch(Dispatchers.IO) {
+            if (!advancedPreferences.settings.first().allowImages(this@PlaybackService)) return@launch
             val bytes = downloadImageBytes(faviconUrl)
-            if (bytes != null && currentStationName == stationName && currentArtworkUrl == faviconUrl) {
+            if (bytes != null && advancedPreferences.settings.first().allowImages(this@PlaybackService) && currentStationName == stationName && currentArtworkUrl == faviconUrl) {
                 currentArtworkBytes = bytes
                 withContext(Dispatchers.Main) {
                     rebuildAndPublishNotificationMetadata()
@@ -874,7 +959,9 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun stopPlaybackInService() {
-        exoPlayer?.stop()
+        reconnectJob?.cancel()
+        pendingNetworkRecovery = false
+        exoPlayer?.let { it.pause(); it.stop() }
     }
 
     private suspend fun playStationInService(station: RadioStation) {
@@ -884,7 +971,7 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer?.prepare()
         exoPlayer?.play()
         withContext(Dispatchers.IO) {
-            repository.insertHistory(station)
+            if (advancedPreferences.settings.first().enabled(SettingKey.HISTORY)) repository.insertHistory(station)
         }
     }
 
@@ -896,6 +983,7 @@ class PlaybackService : MediaLibraryService() {
         serviceSleepTimerJob?.cancel()
         metadataEnrichJob?.cancel()
         stationArtworkJob?.cancel()
+        reconnectJob?.cancel()
         RadioAudioDspEngine.release()
         mediaLibrarySession?.run {
             player.release()

@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import com.example.data.SettingKey
+import com.example.ui.theme.LocalAdvancedSettings
+
 import androidx.compose.material3.MaterialTheme
 
 import android.content.ClipData
@@ -36,7 +39,11 @@ internal fun trackClipboardText(title: String?, artist: String?, album: String?)
 
 @Composable
 internal fun CopyTrackButton(title: String?, artist: String?, album: String?, modifier: Modifier = Modifier) {
-    val text = trackClipboardText(title, artist, album)
+    val text = when (LocalAdvancedSettings.current[SettingKey.COPY_FORMAT]) {
+        "title" -> trackClipboardText(title, null, null)
+        "title_artist" -> trackClipboardText(title, artist, null)
+        else -> trackClipboardText(title, artist, album)
+    }
 
     val context = LocalContext.current
     val label = stringResource(R.string.copy_track)

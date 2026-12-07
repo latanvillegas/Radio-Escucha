@@ -1,5 +1,9 @@
 package com.example.ui.theme
 
+import com.example.data.AdvancedSettings
+import com.example.data.SettingKey
+import androidx.compose.ui.graphics.luminance
+
 import androidx.compose.material3.lightColorScheme
 
 import androidx.compose.material3.ColorScheme
@@ -21,6 +25,8 @@ import com.example.data.AppTheme
 val LocalIconScale = staticCompositionLocalOf { 1.0f }
 internal val LocalPureBlackTheme = staticCompositionLocalOf { false }
 internal val LocalFlatTheme = staticCompositionLocalOf { false }
+internal val LocalAdvancedSettings = staticCompositionLocalOf { AdvancedSettings() }
+internal val LocalImageDownloadsAllowed = staticCompositionLocalOf { true }
 
 private val CosmicoColorScheme = darkColorScheme(
     primary = CosmicoPrimary,
@@ -449,16 +455,31 @@ fun MyApplicationTheme(
     appIconSize: AppIconSize = AppIconSize.NORMAL,
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    advanced: AdvancedSettings = AdvancedSettings(),
+    allowImageDownloads: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = colorSchemeForTheme(appTheme)
+    val original = colorSchemeForTheme(appTheme)
+    val accent = when (advanced[SettingKey.ACCENT]) {
+        "blue" -> if (appTheme.isPaper) Color(0xFF164CA0) else Color(0xFF69D2FF)
+        "green" -> if (appTheme.isPaper) Color(0xFF245B31) else Color(0xFFAAEF8C)
+        "violet" -> if (appTheme.isPaper) Color(0xFF61359B) else Color(0xFFE0BDFF)
+        "amber" -> if (appTheme.isPaper) Color(0xFF804600) else Color(0xFFFFD073)
+        else -> null
+    }
+    val colorScheme = if (accent == null) original else original.copy(
+        primary = accent,
+        onPrimary = if (accent.luminance() > 0.179f) Color.Black else Color.White
+    )
 
     val scaledTypography = scaleTypography(Typography, appFontSize.scale)
 
     CompositionLocalProvider(
         LocalIconScale provides appIconSize.scale,
         LocalPureBlackTheme provides (appTheme == AppTheme.AMOLED_PURE),
-        LocalFlatTheme provides appTheme.isFlat
+        LocalFlatTheme provides appTheme.isFlat,
+        LocalAdvancedSettings provides advanced,
+        LocalImageDownloadsAllowed provides allowImageDownloads
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

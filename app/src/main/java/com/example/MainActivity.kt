@@ -1,5 +1,9 @@
 package com.example
 
+import com.example.data.allowImages
+import androidx.compose.runtime.remember
+
+
 import androidx.compose.runtime.SideEffect
 
 import android.content.Context
@@ -68,6 +72,10 @@ class MainActivity : ComponentActivity() {
         
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel(factory = settingsFactory)
+            val advanced by settingsViewModel.advancedSettings.collectAsStateWithLifecycle()
+            val radioViewModel: RadioViewModel = viewModel(factory = radioFactory)
+            val network by radioViewModel.networkDetails.collectAsStateWithLifecycle()
+            val allowImages = remember(advanced, network) { advanced.allowImages(this@MainActivity) }
             val appTheme by settingsViewModel.appTheme.collectAsStateWithLifecycle()
             val appFontSize by settingsViewModel.appFontSize.collectAsStateWithLifecycle()
             val appIconSize by settingsViewModel.appIconSize.collectAsStateWithLifecycle()
@@ -81,13 +89,14 @@ class MainActivity : ComponentActivity() {
             MyApplicationTheme(
                 appTheme = appTheme,
                 appFontSize = appFontSize,
-                appIconSize = appIconSize
+                appIconSize = appIconSize,
+                advanced = advanced,
+                allowImageDownloads = allowImages
             ) {
                 val navController = rememberNavController()
                 
                 NavHost(navController = navController, startDestination = "home") {
                     composable("home") {
-                        val radioViewModel: RadioViewModel = viewModel(factory = radioFactory)
                         CompositionLocalProvider(LocalStationAnimationsEnabled provides stationAnimationsEnabled) {
                             RadioApp(
                                 viewModel = radioViewModel,
@@ -98,6 +107,7 @@ class MainActivity : ComponentActivity() {
                     composable("settings") {
                         SettingsScreen(
                             viewModel = settingsViewModel,
+                            radioViewModel = radioViewModel,
                             onBack = { navController.popBackStack() },
                             currentLanguage = AppLanguagePreferences.current(this@MainActivity),
                             onLanguageChange = { language ->

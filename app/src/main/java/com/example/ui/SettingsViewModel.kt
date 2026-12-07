@@ -1,5 +1,15 @@
 package com.example.ui
 
+import com.example.data.AdvancedPreferences
+import com.example.data.AdvancedSettings
+import com.example.data.SettingKey
+import com.example.data.DiscoverCacheManager
+import com.example.util.LogoImageLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -26,6 +36,37 @@ class SettingsViewModel(
     application: Application,
     private val repository: RadioRepository
 ) : AndroidViewModel(application) {
+
+    private val advancedPreferences = AdvancedPreferences(application)
+    val advancedSettings = advancedPreferences.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AdvancedSettings())
+    private val _cacheStatus = MutableStateFlow<Boolean?>(null)
+    val cacheStatus = _cacheStatus.asStateFlow()
+
+    fun setAdvanced(key: SettingKey, value: String) {
+        viewModelScope.launch { advancedPreferences.set(key, value) }
+    }
+
+    fun resetPreferences(onComplete: () -> Unit) {
+        viewModelScope.launch {
+            advancedPreferences.reset()
+            onComplete()
+        }
+    }
+
+    fun clearCaches() {
+        viewModelScope.launch {
+            _cacheStatus.value = null
+            _cacheStatus.value = withContext(Dispatchers.IO) {
+                runCatching {
+                    val app = getApplication<Application>()
+                    DiscoverCacheManager.clear(app)
+                    val loader = LogoImageLoader.get(app)
+                    loader.memoryCache?.clear()
+                    loader.diskCache?.clear()
+                }.isSuccess
+            }
+        }
+    }
 
     private val themePreferences = ThemePreferences(application)
     val stationAnimationsEnabled: StateFlow<Boolean> = themePreferences.stationAnimationsEnabled

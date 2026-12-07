@@ -1,5 +1,8 @@
 package com.example.ui
 
+import com.example.data.SettingKey
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import androidx.compose.ui.res.stringResource
 
 import androidx.activity.compose.BackHandler
@@ -125,15 +128,17 @@ fun RadioApp(
     val bottomBarHeightPx = with(density) { bottomBarHeight.toPx() }
     var bottomBarOffsetHeightPx by remember { mutableStateOf(0f) }
 
-    var isDashboardCompact by remember { mutableStateOf(false) }
+    val advanced by viewModel.advancedSettings.collectAsStateWithLifecycle()
+    val playerMode = advanced[SettingKey.PLAYER_MODE]
+    var isDashboardCompact by rememberSaveable(playerMode) { mutableStateOf(playerMode == "compact") }
 
-    val nestedScrollConnection = remember {
+    val nestedScrollConnection = remember(playerMode) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
 
                 // Auto-collapse dashboard into compact mini-player when scrolling down the list
-                if (delta < -12f && !isDashboardCompact) {
+                if (playerMode == "auto" && delta < -12f && !isDashboardCompact) {
                     isDashboardCompact = true
                 }
 
@@ -173,8 +178,8 @@ fun RadioApp(
         val isTablet = maxWidth >= 600.dp
         val isCompactScreenHeight = maxHeight < 780.dp
 
-        LaunchedEffect(isCompactScreenHeight) {
-            if (isCompactScreenHeight) {
+        LaunchedEffect(isCompactScreenHeight, playerMode) {
+            if (playerMode == "auto" && isCompactScreenHeight) {
                 isDashboardCompact = true
             }
         }

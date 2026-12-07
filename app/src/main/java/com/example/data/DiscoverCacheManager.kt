@@ -15,6 +15,11 @@ object DiscoverCacheManager {
     private const val PREF_NAME = "discover_cache_prefs"
     private val memoryCache = LruCache<String, List<RadioStation>>(24)
 
+    fun clear(context: Context) {
+        memoryCache.evictAll()
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
     private fun buildCacheKey(providerKey: String, query: String): String {
         return "cache_${providerKey}_${query.lowercase().trim()}"
     }
