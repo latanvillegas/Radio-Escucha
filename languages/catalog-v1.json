@@ -45,9 +45,9 @@
       "language_code": "bn",
       "language_name": "বাংলা",
       "file": "openradio-bn.json",
-      "sha256": "d2ff37b9a98fa0cb06bae7a8de6207f4792bd7de9364842e06ab52580dbc38e9",
-      "bytes": 4172,
-      "strings": 73
+      "sha256": "9218142871bf311fa924408989382186fe10ccbb248185d2f78090ce09166eb9",
+      "bytes": 27500,
+      "strings": 319
     },
     {
       "language_code": "ca",
@@ -109,9 +109,9 @@
       "language_code": "fa",
       "language_name": "فارسی",
       "file": "openradio-fa.json",
-      "sha256": "f2639b1c395653a5041899d8656accc1ec631ffc2461a3f34badff84e3c51595",
-      "bytes": 3367,
-      "strings": 73
+      "sha256": "ed1a392e9fc5b1845e4cd04ca457dac4e83ee63853e41715e3045f474c7aa2b7",
+      "bytes": 21933,
+      "strings": 319
     },
     {
       "language_code": "fi",
@@ -125,9 +125,9 @@
       "language_code": "fil",
       "language_name": "Filipino",
       "file": "openradio-fil.json",
-      "sha256": "928b5caae209143bffcdd19a69cbd0513e4b44bc982905c5f6f5ce4c3632841d",
-      "bytes": 3004,
-      "strings": 73
+      "sha256": "c66682c2886ff4e64ba63e14f2755a36bceb528449740fcc98bb79838fdf5a30",
+      "bytes": 18224,
+      "strings": 319
     },
     {
       "language_code": "fr",
@@ -157,17 +157,17 @@
       "language_code": "he",
       "language_name": "עברית",
       "file": "openradio-he.json",
-      "sha256": "e5ba2b167e960b17be0313e0f07b179e3c42f6a0c20fcc2a275c5167fde04edc",
-      "bytes": 3207,
-      "strings": 73
+      "sha256": "1d84924edfa69aa889bbca2dd46379211daa73fc6314bc02ce7fb791a88ffa84",
+      "bytes": 19805,
+      "strings": 319
     },
     {
       "language_code": "hi",
       "language_name": "हिन्दी",
       "file": "openradio-hi.json",
-      "sha256": "ee8f66e200dbfd66dd5e0b5d762e6b16604cd76782372c5d091024078e2624cd",
-      "bytes": 4121,
-      "strings": 73
+      "sha256": "760eca1b43341219b232457f5fd203ed559bc988423d22921ddee8f94a2fd5c5",
+      "bytes": 26683,
+      "strings": 319
     },
     {
       "language_code": "hr",
@@ -245,9 +245,9 @@
       "language_code": "pa",
       "language_name": "ਪੰਜਾਬੀ",
       "file": "openradio-pa.json",
-      "sha256": "906b62c179ae1107fa71ff939628ffc9e5c60313dd0a177aabb62d4ce814358a",
-      "bytes": 4020,
-      "strings": 73
+      "sha256": "48f2d17d5d47b279902a747b26db4065b2d2399bd92c556095280533f914cd8f",
+      "bytes": 26182,
+      "strings": 319
     },
     {
       "language_code": "pl",
@@ -317,33 +317,33 @@
       "language_code": "sw",
       "language_name": "Kiswahili",
       "file": "openradio-sw.json",
-      "sha256": "43e9dbded7178852f6cbb1eb71fb3498b6ac62917a7d32e360387e1dbae005c0",
-      "bytes": 2953,
-      "strings": 73
+      "sha256": "a9b198b18960e7f5895719f29d2bb2831b7ba97167604411d0b85ae2d4b4049b",
+      "bytes": 17807,
+      "strings": 319
     },
     {
       "language_code": "ta",
       "language_name": "தமிழ்",
       "file": "openradio-ta.json",
-      "sha256": "075c6b7dd14b0bd594d04da2b3787e5097f98ab93e1573005f7080f70a77682b",
-      "bytes": 4461,
-      "strings": 73
+      "sha256": "358a8d2988adaa49ba5b65fa930320c8de5d4404d3d9716257f3d5329354e30f",
+      "bytes": 30755,
+      "strings": 319
     },
     {
       "language_code": "te",
       "language_name": "తెలుగు",
       "file": "openradio-te.json",
-      "sha256": "02436a763e0e3d760a9624d5194d21229a5e18539033bc9f52246b7be7d343fb",
-      "bytes": 4626,
-      "strings": 73
+      "sha256": "666c9841edf4c45a78dfec4e133661562f7fa92bc9357b58ba633a1c3c0e947f",
+      "bytes": 30367,
+      "strings": 319
     },
     {
       "language_code": "th",
       "language_name": "ไทย",
       "file": "openradio-th.json",
-      "sha256": "ef9af0c135716ad7ade72dc1c5a0bbf3fddfc0290d0fbcdf69d976b8d59edb5c",
-      "bytes": 4145,
-      "strings": 73
+      "sha256": "135be5b2f46d01626504f2d6388ed00512a0d339a4a339508e8d897c53b5859a",
+      "bytes": 26674,
+      "strings": 319
     },
     {
       "language_code": "tr",
@@ -365,17 +365,17 @@
       "language_code": "ur",
       "language_name": "اردو",
       "file": "openradio-ur.json",
-      "sha256": "77462428e956da3cb193e12759533d26d35c5611b772ce19f68c0829054e4c02",
-      "bytes": 3528,
-      "strings": 73
+      "sha256": "d2cafbecbe59080dc0140ee542a77f2be494e3910f87dcad122a0cb1bcfa753b",
+      "bytes": 21761,
+      "strings": 319
     },
     {
       "language_code": "vi",
       "language_name": "Tiếng Việt",
       "file": "openradio-vi.json",
-      "sha256": "6fc5acb779f659e520bd2ef6de695397bcab446bc11c30b2158fdcf681512240",
-      "bytes": 3166,
-      "strings": 73
+      "sha256": "49d956c24b9c758a9a66b2ea9c481942189b6cbcb3d3ce936ecfcc3ff0866df7",
+      "bytes": 18969,
+      "strings": 319
     },
     {
       "language_code": "zh-Hans",
