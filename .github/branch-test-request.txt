@@ -1,5 +1,5 @@
-Explicitly authorized Release test APK build.
-Source: e96572eef634bed91afa4983a20826b25be529ac
+Authorized Release test APK rebuild after Media3 compatibility correction.
+Source: 2835b9d48e3527df16ae2fe9e953111536542788
 Variant: Release
 Signing: disposable test key
 Publication: disabled

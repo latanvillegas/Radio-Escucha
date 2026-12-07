@@ -43,21 +43,18 @@ internal fun audioOptions(tracks: Tracks): List<AudioTrackOption> =
 internal fun readDiagnostics(player: Player, lastError: String? = null): PlaybackDiagnostics {
     if (!player.isCommandAvailable(Player.COMMAND_GET_TRACKS)) return PlaybackDiagnostics(lastErrorCode = lastError)
     val options = audioOptions(player.currentTracks)
-    val manual = if (player.isCommandAvailable(Player.COMMAND_GET_TRACK_SELECTION_PARAMETERS)) {
-        player.trackSelectionParameters.overrides.values.firstOrNull { it.mediaTrackGroup.type == C.TRACK_TYPE_AUDIO }?.let { override ->
+    val manual = player.trackSelectionParameters.overrides.values
+        .firstOrNull { it.mediaTrackGroup.type == C.TRACK_TYPE_AUDIO }?.let { override ->
             options.firstOrNull { it.groupId == override.mediaTrackGroup.id && it.index in override.trackIndices }
         }
-    } else null
     return PlaybackDiagnostics(options, manual,
-        options.size > 1 && player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS) &&
-            player.isCommandAvailable(Player.COMMAND_GET_TRACK_SELECTION_PARAMETERS),
+        options.size > 1 && player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS),
         lastError ?: player.playerError?.errorCodeName)
 }
 
 @OptIn(UnstableApi::class)
 internal fun selectAudioTrack(player: Player, option: AudioTrackOption?): Boolean {
-    if (!player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS) ||
-        !player.isCommandAvailable(Player.COMMAND_GET_TRACK_SELECTION_PARAMETERS)) return false
+    if (!player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)) return false
     val builder = player.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_AUDIO)
     if (option != null) {
         if (!player.isCommandAvailable(Player.COMMAND_GET_TRACKS) || audioOptions(player.currentTracks).size < 2) return false
