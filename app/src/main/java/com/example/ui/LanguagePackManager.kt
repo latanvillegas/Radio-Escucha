@@ -21,6 +21,8 @@ import com.example.R
 import com.example.data.LanguagePack
 import com.example.data.LanguagePackCodec
 import com.example.data.LanguagePacks
+import com.example.data.RemoteLanguageCatalog
+import com.example.data.RemoteLanguageEntry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -35,6 +37,8 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Int?>(null) }
     var preview by remember { mutableStateOf<LanguagePack?>(null) }
+    var verified by remember { mutableStateOf(false) }
+    var remoteCatalog by remember { mutableStateOf<List<RemoteLanguageEntry>?>(null) }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var exportCode by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -57,6 +61,7 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runOperation(R.string.language_pack_invalid) {
+            verified = false
             preview = withContext(Dispatchers.IO) { LanguagePacks.preview(context, uri) }
         }
     }
@@ -80,17 +85,20 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.language_pack_description))
                 Text(stringResource(R.string.language_pack_limit), style = MaterialTheme.typography.bodySmall)
-                Button(
-                    onClick = {
-                        runCatching { uriHandler.openUri("https://github.com/latanvillegas/Radio-Escucha/tree/dev/language-packs") }
-                            .onFailure { message = R.string.settings_link_error }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().testTag("language_pack_download")
-                ) {
-                    Text(stringResource(R.string.language_pack_download))
+                Button(onClick = {
+                    runOperation(R.string.language_pack_remote_error) {
+                        remoteCatalog = withContext(Dispatchers.IO) { RemoteLanguageCatalog.fetch() }
+                    }
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("language_pack_remote_catalog")) {
+                    Text(stringResource(R.string.language_pack_remote_catalog))
                 }
-                Text(stringResource(R.string.language_pack_download_desc), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.language_pack_remote_desc), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = {
+                    runCatching { uriHandler.openUri(RemoteLanguageCatalog.PUBLIC_URL) }
+                        .onFailure { message = R.string.settings_link_error }
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("language_pack_download")) {
+                    Text(stringResource(R.string.language_pack_remote_public))
+                }
                 OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("language_pack_import")) {
                     Text(stringResource(R.string.language_pack_import))
@@ -125,6 +133,40 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.ui_cerrar)) } }
     )
 
+    remoteCatalog?.let { catalog ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) remoteCatalog = null },
+            title = { Text(stringResource(R.string.language_pack_remote_catalog)) },
+            text = {
+                Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (catalog.isEmpty()) Text(stringResource(R.string.language_pack_remote_empty))
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
+                    catalog.forEach { entry ->
+                        val installed = state.installed.any { it.code == entry.code }
+                        Text(entry.name + " (" + entry.code + ")", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.language_pack_coverage, entry.strings, LanguagePacks.totalStrings),
+                            style = MaterialTheme.typography.bodySmall)
+                        if (installed) Text(stringResource(R.string.language_pack_remote_installed), style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = {
+                            runOperation(R.string.language_pack_remote_error) {
+                                val candidate = withContext(Dispatchers.IO) { RemoteLanguageCatalog.download(entry) }
+                                verified = true
+                                remoteCatalog = null
+                                preview = candidate
+                            }
+                        }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("remote_pack_" + entry.code)) {
+                            Text(stringResource(if (installed) R.string.language_pack_remote_update else R.string.language_pack_remote_download))
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { remoteCatalog = null }, enabled = !busy) { Text(stringResource(R.string.ui_cerrar)) } }
+        )
+    }
+
     preview?.let { candidate ->
         AlertDialog(
             onDismissRequest = { if (!busy) preview = null },
@@ -136,6 +178,7 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
                     Text(stringResource(if (candidate.rtl) R.string.language_pack_rtl else R.string.language_pack_ltr))
                     if (candidate.author.isNotBlank()) Text(candidate.author)
                     Text(stringResource(R.string.language_pack_fallback))
+                    if (verified) Text(stringResource(R.string.language_pack_remote_verified), color = MaterialTheme.colorScheme.primary)
                     if (state.installed.any { it.code == candidate.code }) Text(stringResource(R.string.language_pack_replace))
                     CompositionLocalProvider(LocalLayoutDirection provides if (candidate.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                         Column(Modifier.fillMaxWidth()) {

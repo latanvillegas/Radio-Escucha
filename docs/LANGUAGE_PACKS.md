@@ -4,7 +4,7 @@ OpenRadio includes Spanish, English, Portuguese, French and Italian. External pa
 
 ## Download a ready-made pack
 
-Browse the [public language catalog](../language-packs/README.md) or choose Download languages in the app. Save the JSON file and import it through the native file picker. Only opening the catalog requires connectivity; no files are downloaded automatically.
+Browse the [public language catalog](../languages/README.md), or open the downloadable catalog from Settings > General > Language packs. Choose an entry to download its JSON directly, check the SHA-256 verification and preview, then install or update. Manual import and template export remain available. Network access is explicit; no automatic downloads, polling or translation services are used. The catalog uses a fixed HTTPS origin with redirects disabled and bounded responses. Installed files are available offline.
 
 ## Create and install a pack
 
@@ -48,3 +48,7 @@ Example (partial translation):
 ## Maintenance
 
 When adding resource strings, update LanguagePackCatalog and its format signature map. The language catalog check in scripts/tests verifies parity against English resources and the built-in locale sets.
+
+## Remote catalog versioning
+
+The v1 public contract is frozen in `languages/openradio-language-template.json`. The remote index `languages/catalog-v1.json` contains canonical BCP 47 code, display name, filename, byte count, SHA-256 and translated-string count. Run `python3 scripts/generate_language_catalog.py` after adding or modifying a compatible pack. Commit the index and pack together. A compatible new language does not require an APK rebuild. New app-only keys fall back to the built-in language; incompatible additions require a new catalog schema. SHA-256 verifies consistency with the HTTPS catalog, not an independent digital signature. The dev branch is the catalog origin for test builds; any production branch migration requires release authorization.

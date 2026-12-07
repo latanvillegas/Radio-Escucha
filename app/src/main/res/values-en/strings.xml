@@ -309,4 +309,13 @@
     <string name="language_pack_limit">Up to 100 packs of 256 KiB each.</string>
     <string name="language_pack_download">Download languages</string>
     <string name="language_pack_download_desc">Open the public catalog, download a JSON file, then import it here.</string>
+    <string name="language_pack_remote_catalog">Downloadable catalog</string>
+    <string name="language_pack_remote_desc">Browse and download packs from the official repository.</string>
+    <string name="language_pack_remote_error">Could not verify or download the catalog. Check your connection and try again.</string>
+    <string name="language_pack_remote_download">Download</string>
+    <string name="language_pack_remote_update">Download update</string>
+    <string name="language_pack_remote_verified">SHA-256 integrity verified.</string>
+    <string name="language_pack_remote_public">Open public catalog</string>
+    <string name="language_pack_remote_installed">Already installed</string>
+    <string name="language_pack_remote_empty">No compatible languages available.</string>
 </resources>

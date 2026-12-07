@@ -1,4 +1,6 @@
 import json
+import hashlib
+import importlib.util
 import pathlib
 import re
 import unittest
@@ -45,10 +47,31 @@ class LanguagePackCatalogTest(unittest.TestCase):
                 pack = json.loads(path.read_text(encoding="utf-8"))
                 self.assertEqual(1, pack["schema_version"])
                 self.assertIn(pack["direction"], ("ltr", "rtl"))
-                self.assertEqual(set(english), set(pack["translations"]))
+                self.assertTrue(set(pack["translations"]) <= set(english))
                 for key, value in pack["translations"].items():
                     self.assertTrue(value.strip(), key)
                     self.assertEqual(sorted(FORMAT.findall(english[key])), sorted(FORMAT.findall(value)), key)
+
+    def test_remote_catalog_matches_actual_payloads_and_frozen_contract(self):
+        directory = ROOT / "languages"
+        spec = importlib.util.spec_from_file_location("generate_language_catalog", ROOT / "scripts/generate_language_catalog.py")
+        generator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(generator)
+        stored = json.loads((directory / "catalog-v1.json").read_text(encoding="utf-8"))
+        self.assertEqual(generator.build_catalog(directory), stored)
+        self.assertGreaterEqual(len(stored["packs"]), 6)
+        current = self.resources("values-en")
+        frozen = json.loads((directory / "openradio-language-template.json").read_text(encoding="utf-8"))["translations"]
+        self.assertTrue(set(frozen) <= set(current))
+        for entry in stored["packs"]:
+            raw = (directory / entry["file"]).read_bytes()
+            self.assertEqual(entry["sha256"], hashlib.sha256(raw).hexdigest())
+            self.assertEqual(entry["bytes"], len(raw))
+            pack = json.loads(raw)
+            self.assertEqual(entry["strings"], len(pack["translations"]))
+            self.assertTrue(set(pack["translations"]) <= set(frozen))
+            for key, value in pack["translations"].items():
+                self.assertEqual(sorted(FORMAT.findall(current[key])), sorted(FORMAT.findall(value)), key)
 
 
 if __name__ == "__main__":

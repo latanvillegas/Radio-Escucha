@@ -314,7 +314,16 @@ internal object LanguagePackCatalog {
         "language_pack_description" to R.string.language_pack_description,
         "language_pack_limit" to R.string.language_pack_limit,
         "language_pack_download" to R.string.language_pack_download,
-        "language_pack_download_desc" to R.string.language_pack_download_desc
+        "language_pack_download_desc" to R.string.language_pack_download_desc,
+        "language_pack_remote_catalog" to R.string.language_pack_remote_catalog,
+        "language_pack_remote_desc" to R.string.language_pack_remote_desc,
+        "language_pack_remote_error" to R.string.language_pack_remote_error,
+        "language_pack_remote_download" to R.string.language_pack_remote_download,
+        "language_pack_remote_update" to R.string.language_pack_remote_update,
+        "language_pack_remote_verified" to R.string.language_pack_remote_verified,
+        "language_pack_remote_public" to R.string.language_pack_remote_public,
+        "language_pack_remote_installed" to R.string.language_pack_remote_installed,
+        "language_pack_remote_empty" to R.string.language_pack_remote_empty
     )
     val namesById = ids.entries.associate { (key, id) -> id to key }
     val formats: Map<String, List<String>> = mapOf(

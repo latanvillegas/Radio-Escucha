@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "packs": [
+    {
+      "language_code": "de",
+      "language_name": "Deutsch",
+      "file": "openradio-de.json",
+      "sha256": "17cc6131256878e883d1bf8cdf06d7dda69f4b62a098976b2178a9a1851760d2",
+      "bytes": 17176,
+      "strings": 310
+    },
+    {
+      "language_code": "en",
+      "language_name": "English",
+      "file": "openradio-en.json",
+      "sha256": "21fbd1d53e5dcf980972506ba3c3eafbdf1c322152dfc86a6b5f81bae3bed968",
+      "bytes": 16017,
+      "strings": 310
+    },
+    {
+      "language_code": "es",
+      "language_name": "Español",
+      "file": "openradio-es.json",
+      "sha256": "ffb59328dfdbf48a143b92bbf27d201ffbcdd53536500cb26651c9c24bd8066f",
+      "bytes": 17176,
+      "strings": 310
+    },
+    {
+      "language_code": "fr",
+      "language_name": "Français",
+      "file": "openradio-fr.json",
+      "sha256": "0bbfd9f481694533f9639fa3aa064ba4be9c29bf68cadb0e16833e25fd9ec2d2",
+      "bytes": 17546,
+      "strings": 310
+    },
+    {
+      "language_code": "it",
+      "language_name": "Italiano",
+      "file": "openradio-it.json",
+      "sha256": "1b3c56dfa5edec40dac8f25453f5669d1f369dcebb2404bbcb742bda6739d1e4",
+      "bytes": 16968,
+      "strings": 310
+    },
+    {
+      "language_code": "pt",
+      "language_name": "Português",
+      "file": "openradio-pt.json",
+      "sha256": "18626d50e68282a61e611c8af65c1494fe5b86663e469cd01bf5ae96f8c5d31c",
+      "bytes": 17271,
+      "strings": 310
+    }
+  ]
+}

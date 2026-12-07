@@ -309,4 +309,13 @@
     <string name="language_pack_limit">Jusqu’à 100 packs de 256 Kio chacun.</string>
     <string name="language_pack_download">Télécharger des langues</string>
     <string name="language_pack_download_desc">Ouvrez le catalogue public, téléchargez un fichier JSON, puis importez-le ici.</string>
+    <string name="language_pack_remote_catalog">Catalogue téléchargeable</string>
+    <string name="language_pack_remote_desc">Consultez et téléchargez les packs du dépôt officiel.</string>
+    <string name="language_pack_remote_error">Impossible de vérifier ou télécharger le catalogue. Vérifiez la connexion et réessayez.</string>
+    <string name="language_pack_remote_download">Télécharger</string>
+    <string name="language_pack_remote_update">Télécharger la mise à jour</string>
+    <string name="language_pack_remote_verified">Intégrité SHA-256 vérifiée.</string>
+    <string name="language_pack_remote_public">Ouvrir le catalogue public</string>
+    <string name="language_pack_remote_installed">Déjà installé</string>
+    <string name="language_pack_remote_empty">Aucune langue compatible disponible.</string>
 </resources>

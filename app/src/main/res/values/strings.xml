@@ -309,4 +309,13 @@
     <string name="language_pack_limit">Hasta 100 paquetes de 256 KiB cada uno.</string>
     <string name="language_pack_download">Descargar idiomas</string>
     <string name="language_pack_download_desc">Abre el catálogo público, descarga un JSON y después impórtalo aquí.</string>
+    <string name="language_pack_remote_catalog">Catálogo descargable</string>
+    <string name="language_pack_remote_desc">Consulta y descarga paquetes del repositorio oficial.</string>
+    <string name="language_pack_remote_error">No se pudo verificar o descargar el catálogo. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="language_pack_remote_download">Descargar</string>
+    <string name="language_pack_remote_update">Descargar actualización</string>
+    <string name="language_pack_remote_verified">Integridad SHA-256 verificada.</string>
+    <string name="language_pack_remote_public">Abrir catálogo público</string>
+    <string name="language_pack_remote_installed">Ya instalado</string>
+    <string name="language_pack_remote_empty">No hay idiomas compatibles disponibles.</string>
 </resources>
