@@ -3,6 +3,8 @@ package com.example.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -138,28 +140,30 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
             onDismissRequest = { if (!busy) remoteCatalog = null },
             title = { Text(stringResource(R.string.language_pack_remote_catalog)) },
             text = {
-                Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                LazyColumn(Modifier.heightIn(max = 440.dp).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (catalog.isEmpty()) Text(stringResource(R.string.language_pack_remote_empty))
-                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
-                    catalog.forEach { entry ->
-                        val installed = state.installed.any { it.code == entry.code }
-                        Text(entry.name + " (" + entry.code + ")", style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.language_pack_coverage, entry.strings, LanguagePacks.totalStrings),
-                            style = MaterialTheme.typography.bodySmall)
-                        if (installed) Text(stringResource(R.string.language_pack_remote_installed), style = MaterialTheme.typography.bodySmall)
-                        Button(onClick = {
-                            runOperation(R.string.language_pack_remote_error) {
-                                val candidate = withContext(Dispatchers.IO) { RemoteLanguageCatalog.download(entry) }
-                                verified = true
-                                remoteCatalog = null
-                                preview = candidate
+                    if (catalog.isEmpty()) item { Text(stringResource(R.string.language_pack_remote_empty)) }
+                    if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    message?.let { status -> item { Text(stringResource(status), style = MaterialTheme.typography.bodySmall) } }
+                    items(catalog, key = { it.code }) { entry ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val installed = state.installed.any { it.code == entry.code }
+                            Text(entry.name + " (" + entry.code + ")", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.language_pack_coverage, entry.strings, LanguagePacks.totalStrings),
+                                style = MaterialTheme.typography.bodySmall)
+                            if (installed) Text(stringResource(R.string.language_pack_remote_installed), style = MaterialTheme.typography.bodySmall)
+                            Button(onClick = {
+                                runOperation(R.string.language_pack_remote_error) {
+                                    val candidate = withContext(Dispatchers.IO) { RemoteLanguageCatalog.download(entry) }
+                                    verified = true
+                                    remoteCatalog = null
+                                    preview = candidate
+                                }
+                            }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("remote_pack_" + entry.code)) {
+                                Text(stringResource(if (installed) R.string.language_pack_remote_update else R.string.language_pack_remote_download))
                             }
-                        }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("remote_pack_" + entry.code)) {
-                            Text(stringResource(if (installed) R.string.language_pack_remote_update else R.string.language_pack_remote_download))
+                            HorizontalDivider()
                         }
-                        HorizontalDivider()
                     }
                 }
             },
