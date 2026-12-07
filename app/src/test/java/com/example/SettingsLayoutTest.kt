@@ -1,0 +1,85 @@
+package com.example
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.example.data.AppFontSize
+import com.example.data.AppIconSize
+import com.example.data.AppLanguage
+import com.example.data.AppTheme
+import com.example.ui.SettingsContent
+import com.example.ui.theme.MyApplicationTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w360dp-h640dp-en-rUS")
+class SettingsLayoutTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun showSettings() {
+        compose.setContent {
+            var language by remember { mutableStateOf(AppLanguage.SYSTEM) }
+            var theme by remember { mutableStateOf(AppTheme.COSMICO) }
+            var font by remember { mutableStateOf(AppFontSize.NORMAL) }
+            var icons by remember { mutableStateOf(AppIconSize.NORMAL) }
+            var animations by remember { mutableStateOf(true) }
+            MyApplicationTheme(appTheme = theme, appFontSize = font, appIconSize = icons) {
+                SettingsContent(
+                    currentLanguage = language,
+                    currentTheme = theme,
+                    currentFontSize = font,
+                    currentIconSize = icons,
+                    animationsEnabled = animations,
+                    onBack = {},
+                    onLanguageChange = { language = it },
+                    onThemeChange = { theme = it },
+                    onFontSizeChange = { font = it },
+                    onIconSizeChange = { icons = it },
+                    onAnimationsChange = { animations = it }
+                )
+            }
+        }
+    }
+
+    @Test
+    fun languageAndThemePickersRetainSelectedValues() {
+        showSettings()
+        compose.onNodeWithTag("settings_language").performClick()
+        compose.onNodeWithTag("option_SYSTEM").assertIsSelected()
+        compose.onNodeWithTag("option_ENGLISH").performClick()
+        compose.onNodeWithTag("settings_language").performClick()
+        compose.onNodeWithTag("option_ENGLISH").assertIsSelected().performClick()
+        compose.onNodeWithTag("settings_theme").performScrollTo().performClick()
+        compose.onNodeWithTag("option_VIVID_VIOLET").performScrollTo().performClick()
+        compose.onNodeWithTag("settings_theme").performScrollTo().performClick()
+        compose.onNodeWithTag("option_VIVID_VIOLET").performScrollTo().assertIsSelected()
+    }
+
+    @Test
+    fun fontIconAndAnimationControlsRemainFunctional() {
+        showSettings()
+        compose.onNodeWithTag("settings_font_size").performScrollTo().performClick()
+        compose.onNodeWithTag("option_MUY_GRANDE").performScrollTo().performClick()
+        compose.onNodeWithTag("settings_font_size").performScrollTo().performClick()
+        compose.onNodeWithTag("option_MUY_GRANDE").performScrollTo().assertIsSelected().performClick()
+        compose.onNodeWithTag("settings_icon_size").performScrollTo().performClick()
+        compose.onNodeWithTag("option_GRANDE").performScrollTo().performClick()
+        compose.onNodeWithTag("settings_icon_size").performScrollTo().performClick()
+        compose.onNodeWithTag("option_GRANDE").performScrollTo().assertIsSelected().performClick()
+        compose.onNodeWithTag("settings_animations").performScrollTo().assertIsOn().performClick().assertIsOff()
+    }
+}

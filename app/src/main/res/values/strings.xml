@@ -190,4 +190,9 @@
     <string name="theme_vivid_lime">Lima Eléctrico 3D</string>
     <string name="theme_vivid_sunset">Atardecer Intenso 3D</string>
     <string name="theme_vivid_violet">Violeta Eléctrico 3D</string>
+    <string name="settings_general">General</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_theme">Tema visual</string>
+    <string name="settings_playback">Reproducción</string>
+    <string name="settings_version">Versión %1$s</string>
 </resources>

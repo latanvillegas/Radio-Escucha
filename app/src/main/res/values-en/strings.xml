@@ -190,4 +190,9 @@
     <string name="theme_vivid_lime">Electric Lime 3D</string>
     <string name="theme_vivid_sunset">Vivid Sunset 3D</string>
     <string name="theme_vivid_violet">Electric Violet 3D</string>
+    <string name="settings_general">General</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Visual theme</string>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_version">Version %1$s</string>
 </resources>
