@@ -95,4 +95,20 @@ class LanguagePacksTest {
             AppLanguagePreferences.set(context, AppLanguage.SYSTEM)
         }
     }
+    @Test
+    fun remoteReceiptIsInvalidatedByManualReplacement() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val hash = "a".repeat(64)
+        try {
+            LanguagePacks.install(context, german(), hash)
+            val installed = LanguagePacks.state.value.installed.first { it.code == "de" }
+            assertTrue(LanguagePacks.matchesRemote(context, installed, hash))
+            assertFalse(LanguagePacks.matchesRemote(context, installed, "b".repeat(64)))
+            assertFalse(LanguagePacks.matchesRemote(context, installed.copy(name = "Deutsch neu"), hash))
+            LanguagePacks.install(context, german())
+            assertFalse(LanguagePacks.matchesRemote(context, german(), hash))
+        } finally {
+            if (LanguagePacks.state.value.installed.any { it.code == "de" }) LanguagePacks.remove(context, "de")
+        }
+    }
 }

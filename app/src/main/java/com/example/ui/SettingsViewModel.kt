@@ -41,6 +41,18 @@ class SettingsViewModel(
     val advancedSettings = advancedPreferences.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AdvancedSettings())
     private val _cacheStatus = MutableStateFlow<Boolean?>(null)
     val cacheStatus = _cacheStatus.asStateFlow()
+    private val _cacheBusy = MutableStateFlow(false)
+    val cacheBusy = _cacheBusy.asStateFlow()
+    private val _storageUsage = MutableStateFlow<com.example.data.SettingsStorageUsage?>(null)
+    val storageUsage = _storageUsage.asStateFlow()
+
+    fun refreshStorage() {
+        viewModelScope.launch {
+            _storageUsage.value = withContext(Dispatchers.IO) {
+                runCatching { com.example.data.SettingsStorageUsage.measure(getApplication<Application>()) }.getOrNull()
+            }
+        }
+    }
 
     fun setAdvanced(key: SettingKey, value: String) {
         viewModelScope.launch { advancedPreferences.set(key, value) }
@@ -54,16 +66,23 @@ class SettingsViewModel(
     }
 
     fun clearCaches() {
+        if (_cacheBusy.value) return
+        _cacheBusy.value = true
         viewModelScope.launch {
             _cacheStatus.value = null
-            _cacheStatus.value = withContext(Dispatchers.IO) {
-                runCatching {
-                    val app = getApplication<Application>()
-                    DiscoverCacheManager.clear(app)
-                    val loader = LogoImageLoader.get(app)
-                    loader.memoryCache?.clear()
-                    loader.diskCache?.clear()
-                }.isSuccess
+            try {
+                _cacheStatus.value = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val app = getApplication<Application>()
+                        DiscoverCacheManager.clear(app)
+                        val loader = LogoImageLoader.get(app)
+                        loader.memoryCache?.clear()
+                        loader.diskCache?.clear()
+                    }.isSuccess
+                }
+                refreshStorage()
+            } finally {
+                _cacheBusy.value = false
             }
         }
     }

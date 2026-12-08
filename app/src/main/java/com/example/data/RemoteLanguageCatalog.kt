@@ -1,5 +1,8 @@
 package com.example.data
 
+import android.content.Context
+import android.util.AtomicFile
+import java.io.File
 import com.squareup.moshi.JsonReader
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -43,6 +46,36 @@ internal object RemoteLanguageCatalog {
 
     fun fetch(): List<RemoteLanguageEntry> = parseCatalog(readRemote(CATALOG_FILE, MAX_CATALOG_BYTES))
 
+    data class CatalogSnapshot(val entries: List<RemoteLanguageEntry>, val offline: Boolean)
+
+    fun fetchWithCache(context: Context): CatalogSnapshot {
+        val cache = AtomicFile(File(context.cacheDir, "remote-language-catalog-v1.json"))
+        val raw = try {
+            readRemote(CATALOG_FILE, MAX_CATALOG_BYTES)
+        } catch (error: java.io.IOException) {
+            val cached = cache.openRead().use { readBounded(it, MAX_CATALOG_BYTES) }
+            return CatalogSnapshot(parseCatalog(cached), true)
+        }
+        val entries = parseCatalog(raw)
+        // Only cache a complete, validated catalog. Never replace it with bad data.
+        runCatching {
+            val stream = cache.startWrite()
+            try {
+                stream.write(raw)
+                cache.finishWrite(stream)
+            } catch (e: Exception) {
+                cache.failWrite(stream)
+                throw e
+            }
+        }
+        return CatalogSnapshot(entries, false)
+    }
+
+    fun publicPackUrl(entry: RemoteLanguageEntry): String {
+        validateEntry(entry)
+        return BASE_URL + entry.file
+    }
+
     fun download(entry: RemoteLanguageEntry): LanguagePack {
         validateEntry(entry)
         return verifyPack(entry, readRemote(entry.file, entry.bytes))
@@ -55,7 +88,7 @@ internal object RemoteLanguageCatalog {
             .header("Cache-Control", "no-cache")
             .get().build()
         return client.newCall(request).execute().use { response ->
-            check(response.isSuccessful) { "HTTP " + response.code }
+            if (!response.isSuccessful) throw java.io.IOException("HTTP " + response.code)
             val body = response.body ?: error("body")
             require(body.contentLength() <= limit) { "size" }
             readBounded(body.byteStream(), limit)

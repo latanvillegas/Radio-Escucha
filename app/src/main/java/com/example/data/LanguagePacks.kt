@@ -168,7 +168,8 @@ object LanguagePacks {
         context.contentResolver.openInputStream(uri)?.use(LanguagePackCodec::read) ?: error("input")
 
     @Synchronized
-    fun install(context: Context, candidate: LanguagePack) {
+    fun install(context: Context, candidate: LanguagePack, verifiedRemoteSha256: String? = null) {
+        require(verifiedRemoteSha256 == null || Regex("[0-9a-f]{64}").matches(verifiedRemoteSha256))
         initialize(context)
         val bytes = LanguagePackCodec.encode(candidate)
         val pack = LanguagePackCodec.parse(bytes.toString(Charsets.UTF_8))
@@ -185,9 +186,25 @@ object LanguagePacks {
             target.failWrite(stream)
             throw e
         }
+        // A receipt is bound to the actual installed content. A manual replacement or
+        // interrupted write can never make an unrelated pack appear up to date.
+        val receiptKey = "remote_receipt_" + pack.code
+        val editor = prefs(context).edit()
+        if (verifiedRemoteSha256 == null) editor.remove(receiptKey)
+        else editor.putString(receiptKey, verifiedRemoteSha256 + ":" + fingerprint(pack))
+        editor.apply()
         _state.value = current.copy(installed = (current.installed.filterNot { it.code == pack.code } + pack)
             .sortedBy { it.name.lowercase(Locale.ROOT) })
     }
+
+    private fun fingerprint(pack: LanguagePack): String {
+        val bytes = LanguagePackCodec.encode(pack.copy(translations = pack.translations.toSortedMap()))
+        return java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 0xff) }
+    }
+
+    fun matchesRemote(context: Context, pack: LanguagePack, sha256: String): Boolean =
+        prefs(context).getString("remote_receipt_" + pack.code, null) == sha256 + ":" + fingerprint(pack)
 
     @Synchronized
     fun activate(context: Context, code: String) {
@@ -211,6 +228,7 @@ object LanguagePacks {
         val target = file(context, code)
         target.delete()
         check(!target.baseFile.exists())
+        prefs(context).edit().remove("remote_receipt_" + code).apply()
         _state.value = _state.value.copy(installed = _state.value.installed.filterNot { it.code == code })
     }
 

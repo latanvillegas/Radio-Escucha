@@ -1,0 +1,143 @@
+package com.example.data
+
+import android.content.Context
+import android.net.Uri
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import com.squareup.moshi.JsonReader
+import kotlinx.coroutines.flow.first
+import okio.Buffer
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
+
+/** A versioned, portable preference-only snapshot. Never includes stations, history or credentials. */
+internal object SettingsBackup {
+    const val MAX_BYTES = 32 * 1024
+    private val advancedKeys = SettingKey.entries.associateBy { it.storageKey.name }
+    private val defaults = linkedMapOf(
+        "app_theme" to AppTheme.COSMICO.name,
+        "font_size" to AppFontSize.NORMAL.name,
+        "icon_size" to AppIconSize.NORMAL.name,
+        "station_animations_enabled" to "true"
+    ) + advancedKeys.mapValues { it.value.defaultValue }
+
+    val groups = linkedMapOf(
+        "general" to setOf(SettingKey.STARTUP.storageKey.name, SettingKey.PLAYER_MODE.storageKey.name),
+        "appearance" to setOf("app_theme", SettingKey.ACCENT.storageKey.name),
+        "accessibility" to setOf("font_size", "icon_size", "station_animations_enabled", SettingKey.DENSITY.storageKey.name),
+        "playback" to setOf(SettingKey.RECONNECT.storageKey.name),
+        "music" to setOf(SettingKey.METADATA.storageKey.name, SettingKey.ARTWORK.storageKey.name, SettingKey.COPY_FORMAT.storageKey.name),
+        "network" to setOf(SettingKey.DATA_SAVER.storageKey.name, SettingKey.WIFI_IMAGES.storageKey.name),
+        "privacy" to setOf(SettingKey.HISTORY.storageKey.name)
+    )
+
+    val profiles = linkedMapOf(
+        "balanced" to defaults.filterKeys { it !in groups.getValue("general") && it !in groups.getValue("privacy") },
+        "battery" to mapOf("app_theme" to AppTheme.AMOLED_PURE.name, "station_animations_enabled" to "false",
+            SettingKey.ARTWORK.storageKey.name to "off", SettingKey.METADATA.storageKey.name to "off"),
+        "data" to mapOf(SettingKey.DATA_SAVER.storageKey.name to "on", SettingKey.WIFI_IMAGES.storageKey.name to "on"),
+        "night" to mapOf("app_theme" to AppTheme.AMOLED_PURE.name, "station_animations_enabled" to "false"),
+        "accessible" to mapOf("font_size" to AppFontSize.MUY_GRANDE.name, "icon_size" to AppIconSize.GRANDE.name,
+            "station_animations_enabled" to "false", SettingKey.DENSITY.storageKey.name to "comfortable")
+    )
+
+    private fun allowed(key: String, value: String): Boolean = when (key) {
+        "app_theme" -> AppTheme.entries.any { it.name == value }
+        "font_size" -> AppFontSize.entries.any { it.name == value }
+        "icon_size" -> AppIconSize.entries.any { it.name == value }
+        "station_animations_enabled" -> value == "true" || value == "false"
+        else -> advancedKeys[key]?.allowed?.contains(value) == true
+    }
+
+    private fun snapshot(preferences: Preferences): Map<String, String> = defaults.mapValues { (key, fallback) ->
+        val stored = if (key == "station_animations_enabled") preferences[booleanPreferencesKey(key)]?.toString()
+        else preferences[stringPreferencesKey(key)]
+        stored?.takeIf { allowed(key, it) } ?: fallback
+    }
+
+    suspend fun current(context: Context): Map<String, String> = snapshot(context.applicationContext.dataStore.data.first())
+
+    /** Capture the previous state and apply changes in the same DataStore transaction. */
+    suspend fun apply(context: Context, values: Map<String, String>): Map<String, String> {
+        require(values.isNotEmpty() && values.all { (key, value) -> allowed(key, value) })
+        var previous: Map<String, String>? = null
+        context.applicationContext.dataStore.edit { preferences ->
+            previous = snapshot(preferences)
+            values.forEach { (key, value) ->
+                if (key == "station_animations_enabled") preferences[booleanPreferencesKey(key)] = value == "true"
+                else preferences[stringPreferencesKey(key)] = value
+            }
+        }
+        return checkNotNull(previous)
+    }
+
+    suspend fun reset(context: Context, group: String): Map<String, String> =
+        apply(context, defaults.filterKeys { it in groups.getValue(group) })
+
+    fun encode(values: Map<String, String>): ByteArray {
+        require(values.keys == defaults.keys && values.all { (key, value) -> allowed(key, value) })
+        return JSONObject().put("schema_version", 1).put("preferences", JSONObject(values))
+            .toString(2).toByteArray(Charsets.UTF_8)
+    }
+
+    fun decode(bytes: ByteArray): Map<String, String> {
+        require(bytes.size in 1..MAX_BYTES)
+        val raw = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
+        JsonReader.of(Buffer().writeUtf8(raw)).use { reader ->
+            val fields = mutableSetOf<String>()
+            var version = 0
+            val values = linkedMapOf<String, String>()
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val field = reader.nextName()
+                require(fields.add(field))
+                when (field) {
+                    "schema_version" -> {
+                        require(reader.peek() == JsonReader.Token.NUMBER)
+                        version = reader.nextInt()
+                    }
+                    "preferences" -> {
+                        reader.beginObject()
+                        while (reader.hasNext()) {
+                            val key = reader.nextName()
+                            require(key in defaults && key !in values && reader.peek() == JsonReader.Token.STRING)
+                            val value = reader.nextString()
+                            require(allowed(key, value))
+                            values[key] = value
+                        }
+                        reader.endObject()
+                    }
+                    else -> error("unknown field")
+                }
+            }
+            reader.endObject()
+            require(version == 1 && values.keys == defaults.keys && reader.peek() == JsonReader.Token.END_DOCUMENT)
+            return values.toMap()
+        }
+    }
+
+    fun read(context: Context, uri: Uri): Map<String, String> {
+        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(4096)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                require(count > 0 && output.size() + count <= MAX_BYTES)
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        } ?: error("input")
+        return decode(bytes)
+    }
+
+    suspend fun write(context: Context, uri: Uri) {
+        val bytes = encode(current(context))
+        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) } ?: error("output")
+    }
+}

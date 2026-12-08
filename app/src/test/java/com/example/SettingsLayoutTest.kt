@@ -10,6 +10,8 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performScrollTo
 import com.example.data.AppFontSize
 import com.example.data.AppIconSize
@@ -77,7 +79,7 @@ class SettingsLayoutTest {
     @Test
     fun fontIconAndAnimationControlsRemainFunctional() {
         showSettings()
-        compose.onNodeWithTag("settings_group_appearance").performScrollTo().performClick()
+        compose.onNodeWithTag("settings_group_accessibility").performScrollTo().performClick()
         compose.onNodeWithTag("settings_font_size").performScrollTo().performClick()
         compose.onNodeWithTag("option_MUY_GRANDE").performScrollTo().performClick()
         compose.onNodeWithTag("settings_font_size").performScrollTo().performClick()
@@ -86,7 +88,13 @@ class SettingsLayoutTest {
         compose.onNodeWithTag("option_GRANDE").performScrollTo().performClick()
         compose.onNodeWithTag("settings_icon_size").performScrollTo().performClick()
         compose.onNodeWithTag("option_GRANDE").performScrollTo().assertIsSelected().performClick()
-        compose.onNodeWithTag("settings_group_playback").performScrollTo().performClick()
         compose.onNodeWithTag("settings_animations").performScrollTo().assertIsOn().performClick().assertIsOff()
+    }
+    @Test
+    fun searchExpandsMatchingSection() {
+        showSettings()
+        compose.onNodeWithTag("settings_search").performTextInput("font")
+        compose.onNodeWithTag("settings_font_size").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings_group_music").assertDoesNotExist()
     }
 }

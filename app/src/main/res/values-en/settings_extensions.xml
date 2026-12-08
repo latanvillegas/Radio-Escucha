@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_search_empty">No settings found</string>
+    <string name="settings_language_search">Search language</string>
+    <string name="settings_language_installed_filter">Installed</string>
+    <string name="settings_language_updates_filter">Updates</string>
+    <string name="settings_catalog_offline">Saved catalog; connection unavailable.</string>
+    <string name="settings_language_current">Up to date</string>
+    <string name="settings_backup">Preferences and backup</string>
+    <string name="settings_backup_scope">Includes appearance and preferences in this center. Excludes languages, stations, history and equalizer.</string>
+    <string name="settings_export_preferences">Export preferences</string>
+    <string name="settings_import_preferences">Import preferences</string>
+    <string name="settings_profiles">Configuration profiles</string>
+    <string name="settings_profiles_desc">Apply a set of preferences without changing startup or privacy.</string>
+    <string name="settings_profile_balanced">Balanced</string>
+    <string name="settings_profile_battery">Battery saving</string>
+    <string name="settings_profile_night">Night</string>
+    <string name="settings_accessibility">Accessibility</string>
+    <string name="settings_reset_category">Reset by category</string>
+    <string name="settings_undo">Undo last change</string>
+    <string name="settings_operation_error">Could not complete the operation.</string>
+    <string name="settings_profiles_confirm">Apply this profile? The corresponding preferences will change.</string>
+    <string name="settings_reset_category_confirm">Reset only this category?</string>
+    <string name="settings_import_confirm">Apply preferences from the file?</string>
+    <string name="settings_changed_count">Changed preferences: %1$d</string>
+    <string name="settings_accessibility_desc">Text size, icons, density and motion</string>
+    <string name="settings_cache_busy">Clearing cache…</string>
+    <string name="settings_storage_usage">Storage used</string>
+    <string name="settings_refresh_storage">Refresh measurement</string>
+    <string name="settings_storage_images">Image cache</string>
+    <string name="settings_storage_discover">Discovery cache</string>
+    <string name="settings_storage_database">Database</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_desc">Open Android notification settings</string>
+    <string name="settings_copy_diagnostics">Copy diagnostics</string>
+    <string name="settings_diagnostics_desc">Local report without stations, addresses or personal data</string>
+    <string name="settings_diagnostics_copied">Diagnostics copied</string>
+    <string name="settings_preference_on">On</string>
+    <string name="settings_preference_off">Off</string>
+</resources>

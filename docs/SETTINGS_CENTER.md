@@ -1,0 +1,11 @@
+# Settings center
+
+This change retains the 17 built-in themes, the five built-in locales and all 50 existing schema-v1 language files. Settings search matches localized section titles and setting descriptions, ignoring case and diacritics; it expands matching sections. Accessibility collects existing size, density and motion controls. Notifications opens the OS settings (app details on API 24–25).
+
+The preference-only backup uses schema version 1, a 32 KiB limit, strict UTF-8 and known keys/values. Import previews changed values before a single DataStore transaction. Profiles apply only their listed values; selective reset uses category defaults. Undo is available during the maintenance dialog session. No station data, history records, equalizer, native language preference or installed language file is included in the backup. The history-recording preference is included; historical records are not.
+
+Storage measurements read actual image-cache, discovery-cache, database and installed-language file sizes. These are app-owned file sizes, not Android's total storage accounting. Diagnostics copied explicitly by the user contain app version, Android API level, connection/playback state, track codec/bitrate and error code, not station URLs or identifiers.
+
+Language catalog search and filters use the existing v1 protocol. A previously validated catalog is cached for offline browsing. Verified remote downloads save a receipt bound to installed content; manual imports invalidate it. Existing installs without a receipt may require one verification download. The remote branch remains dev for compatibility. New UI-only resources are in settings_extensions.xml for the five built-in locales; external schema-v1 packs use the selected built-in fallback for these labels. This avoids breaking earlier clients with unknown catalog keys. A future versioned catalog is needed for translating extension labels into all external languages.
+
+No new dependencies, permissions, launcher changes, application ID changes, database migration or build request. Native build and device tests require separate authorization. Theme previews are palette samples, not a custom-theme editor. Advanced audio and app-specific notification behavior are not changed.

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search">Cerca nelle impostazioni</string>
+    <string name="settings_search_empty">Nessuna impostazione trovata</string>
+    <string name="settings_language_search">Cerca lingua</string>
+    <string name="settings_language_installed_filter">Installate</string>
+    <string name="settings_language_updates_filter">Aggiornamenti</string>
+    <string name="settings_catalog_offline">Catalogo salvato; connessione non disponibile.</string>
+    <string name="settings_language_current">Aggiornato</string>
+    <string name="settings_backup">Preferenze e backup</string>
+    <string name="settings_backup_scope">Include aspetto e preferenze di questo centro. Esclude lingue, stazioni, cronologia ed equalizzatore.</string>
+    <string name="settings_export_preferences">Esporta preferenze</string>
+    <string name="settings_import_preferences">Importa preferenze</string>
+    <string name="settings_profiles">Profili di configurazione</string>
+    <string name="settings_profiles_desc">Applica preferenze senza modificare avvio o privacy.</string>
+    <string name="settings_profile_balanced">Bilanciato</string>
+    <string name="settings_profile_battery">Risparmio batteria</string>
+    <string name="settings_profile_night">Notturno</string>
+    <string name="settings_accessibility">Accessibilità</string>
+    <string name="settings_reset_category">Ripristina per categoria</string>
+    <string name="settings_undo">Annulla ultima modifica</string>
+    <string name="settings_operation_error">Impossibile completare l’operazione.</string>
+    <string name="settings_profiles_confirm">Applicare questo profilo? Le preferenze corrispondenti cambieranno.</string>
+    <string name="settings_reset_category_confirm">Ripristinare solo questa categoria?</string>
+    <string name="settings_import_confirm">Applicare le preferenze del file?</string>
+    <string name="settings_changed_count">Preferenze modificate: %1$d</string>
+    <string name="settings_accessibility_desc">Dimensione testo, icone, densità e movimento</string>
+    <string name="settings_cache_busy">Pulizia cache…</string>
+    <string name="settings_storage_usage">Spazio utilizzato</string>
+    <string name="settings_refresh_storage">Aggiorna misurazione</string>
+    <string name="settings_storage_images">Cache immagini</string>
+    <string name="settings_storage_discover">Cache di scoperta</string>
+    <string name="settings_storage_database">Database</string>
+    <string name="settings_notifications">Notifiche</string>
+    <string name="settings_notifications_desc">Apri impostazioni notifiche di Android</string>
+    <string name="settings_copy_diagnostics">Copia diagnostica</string>
+    <string name="settings_diagnostics_desc">Rapporto locale senza stazioni, indirizzi o dati personali</string>
+    <string name="settings_diagnostics_copied">Diagnostica copiata</string>
+    <string name="settings_preference_on">Attivo</string>
+    <string name="settings_preference_off">Disattivo</string>
+</resources>
