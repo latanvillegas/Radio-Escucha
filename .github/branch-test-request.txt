@@ -1,6 +1,6 @@
-Authorized first integration validation of consolidated Settings.
-Source: c68fb22f8925a77b1c39466dcaa60c8581a0743b
+Authorized Release test APK retry after KSP plugin resolution correction.
+Source: 51831060e6010bfe23a32d2a6ee2cf0bb6d15705
 Variant: Release
-Checks: unit tests, lint, dependency audit, APK assembly and signature verification
+Checks: dependency audit, unit tests, lint, APK assembly, signature and SHA-256
 Signing: disposable test key
 Publication: disabled
