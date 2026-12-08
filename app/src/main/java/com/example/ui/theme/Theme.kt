@@ -453,7 +453,7 @@ internal fun colorSchemeForTheme(appTheme: AppTheme): ColorScheme = when (appThe
 /** Apply the custom palette via the existing Material theme, not a second theme engine. */
 internal fun customColorScheme(palette: CustomThemePalette): ColorScheme {
     fun color(value: String) = Color(0xFF000000 or value.substring(1).toLong(16))
-    fun ink(value: Color) = if (value.luminance() >= 0.179f) Color.Black else Color.White
+    fun ink(value: Color) = if (value.luminance() >= 0.17912878f) Color.Black else Color.White
     val primary = color(palette.primary)
     val secondary = color(palette.secondary)
     val tertiary = color(palette.tertiary)

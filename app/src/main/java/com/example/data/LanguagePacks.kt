@@ -255,6 +255,7 @@ object LanguagePacks {
                 // A bad pack must never crash playback or UI.
             }
         }
+        if (pack != null) SettingsTranslations.text(context, pack.locale, id, args)?.let { return it }
         return if (args.isEmpty()) context.getString(id) else context.getString(id, *args)
     }
 }

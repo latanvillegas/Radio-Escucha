@@ -40,7 +40,7 @@ Example (partial translation):
 - Preserve exact positional format arguments (for example %1$d and %2$s); order may change. Use %% for a literal percent in a formatted string.
 - Only plain text is rendered. JSON is never executed or loaded as Android resources.
 - Files must be UTF-8, at most 256 KiB; at most 100 packs can be installed. Translated values must not exceed 4096 characters.
-- Missing keys fall back to the currently selected built-in language; Android handles its normal system-language fallback.
+- Missing keys fall back to the currently selected built-in language; Android handles its normal system-language fallback. The 60 settings-only extension strings use a bundled translation layer for the active pack's locale before native fallback. This layer does not extend the v1 JSON contract or its 319-key coverage counter.
 - Importing the same canonical language code replaces that pack after confirmation. Files are written atomically inside the private app directory.
 - The layout direction is applied to Compose UI. OS-owned text (permission dialogs, launcher labels, system notification controls), station names, song metadata and third-party content are not translated by the packs.
 - Reset settings disables the active pack and returns to the system language; installed packs, stations, favorites, history and audio profiles remain stored.
@@ -52,3 +52,7 @@ When adding resource strings, update LanguagePackCatalog and its format signatur
 ## Remote catalog versioning
 
 The v1 JSON transport schema is unchanged. The active resource template contains 319 keys, supported by the first app version with direct catalog downloads. The previous 310-key template is preserved in `languages/schema-v1-310-template.json`; older builds with manual import only should use `language-packs/` for compatible downloads. The remote index `languages/catalog-v1.json` contains canonical BCP 47 code, display name, filename, byte count, SHA-256 and translated-string count. Run `python3 scripts/generate_language_catalog.py` after adding or modifying a compatible pack. Commit the index and pack together. A compatible new language does not require an APK rebuild. Missing app keys fall back to the built-in language. Do not publish future keys that the installed catalog-enabled app cannot parse; incompatible additions require a new catalog schema. SHA-256 verifies consistency with the HTTPS catalog, not an independent digital signature. The dev branch is the catalog origin for test builds; any production branch migration requires release authorization.
+
+## Settings extension translations
+
+The built-in translation layer is keyed by the active pack locale and Android resource IDs. It is offline, has no additional network requests, and leaves the public v1 JSON files and SHA-256 receipts unchanged. Full extension coverage is available as draft text in 42 external locales. Aymara, Quechua (Peru) and Guarani have partial coverage (23, 32 and 30 of 60 respectively); missing entries deliberately fall back to the built-in language. The five native locales use their existing localized Android resources. These translations require linguistic review before a production release.

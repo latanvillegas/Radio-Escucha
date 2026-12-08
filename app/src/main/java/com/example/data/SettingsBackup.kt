@@ -49,7 +49,7 @@ internal object SettingsBackup {
     )
 
     val profiles = linkedMapOf(
-        "balanced" to defaults.filterKeys { it !in groups.getValue("general") && it !in groups.getValue("privacy") },
+        "balanced" to (defaults.filterKeys { it !in groups.getValue("general") && it !in groups.getValue("privacy") && it !in appearanceModeKeys } + manualAppearance),
         "battery" to (mapOf("app_theme" to AppTheme.AMOLED_PURE.name, "station_animations_enabled" to "false",
             SettingKey.ARTWORK.storageKey.name to "off", SettingKey.METADATA.storageKey.name to "off") + manualAppearance),
         "data" to mapOf(SettingKey.DATA_SAVER.storageKey.name to "on", SettingKey.WIFI_IMAGES.storageKey.name to "on"),
@@ -66,20 +66,25 @@ internal object SettingsBackup {
         else -> advancedKeys[key]?.accepts(value) == true
     }
 
-    private fun snapshot(preferences: Preferences): Map<String, String> = defaults.mapValues { (key, fallback) ->
-        val stored = if (key == "station_animations_enabled") preferences[booleanPreferencesKey(key)]?.toString()
-        else preferences[stringPreferencesKey(key)]
-        stored?.takeIf { allowed(key, it) } ?: fallback
+    private fun snapshot(preferences: Preferences): Map<String, String> {
+        val values = defaults.mapValues { (key, fallback) ->
+            val stored = if (key == "station_animations_enabled") preferences[booleanPreferencesKey(key)]?.toString()
+            else preferences[stringPreferencesKey(key)]
+            stored?.takeIf { allowed(key, it) } ?: fallback
+        }
+        // A corrupted or partially restored active mode must not make all backup operations fail.
+        return if (compatibleModes(values)) values else values + manualAppearance
     }
 
     suspend fun current(context: Context): Map<String, String> = snapshot(context.applicationContext.dataStore.data.first())
 
     /** Capture the previous state and apply changes in the same DataStore transaction. */
-    suspend fun apply(context: Context, values: Map<String, String>): Map<String, String> {
+    suspend fun apply(context: Context, values: Map<String, String>, expected: Map<String, String>? = null): Map<String, String> {
         require(values.isNotEmpty() && values.all { (key, value) -> allowed(key, value) })
         var previous: Map<String, String>? = null
         context.applicationContext.dataStore.edit { preferences ->
             previous = snapshot(preferences)
+            require(expected == null || expected.all { (key, value) -> checkNotNull(previous)[key] == value }) { "stale preview" }
             require(compatibleModes(checkNotNull(previous) + values))
             values.forEach { (key, value) ->
                 if (key == "station_animations_enabled") preferences[booleanPreferencesKey(key)] = value == "true"
@@ -89,8 +94,11 @@ internal object SettingsBackup {
         return checkNotNull(previous)
     }
 
+    fun categoryDefaults(group: String): Map<String, String> =
+        defaults.filterKeys { it in groups.getValue(group) }
+
     suspend fun reset(context: Context, group: String): Map<String, String> =
-        apply(context, defaults.filterKeys { it in groups.getValue(group) })
+        apply(context, categoryDefaults(group))
 
     fun encode(values: Map<String, String>): ByteArray {
         require(values.keys == defaults.keys && values.all { (key, value) -> allowed(key, value) } && compatibleModes(values))

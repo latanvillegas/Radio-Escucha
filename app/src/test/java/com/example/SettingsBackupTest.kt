@@ -62,4 +62,28 @@ class SettingsBackupTest {
         assertTrue(settingsMatches("francais", "Français"))
         assertFalse(settingsMatches("wifi", "Apariencia"))
     }
+
+    @Test
+    fun stalePreviewIsRejectedAndTargetedUndoPreservesOtherChanges() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val original = SettingsBackup.current(context)
+        val reconnect = SettingKey.RECONNECT.storageKey.name
+        val history = SettingKey.HISTORY.storageKey.name
+        try {
+            SettingsBackup.apply(context, mapOf(reconnect to "on", history to "on"))
+            val preview = SettingsBackup.current(context).filterKeys { it == reconnect }
+            SettingsBackup.apply(context, mapOf(reconnect to "off"))
+            assertTrue(runCatching {
+                SettingsBackup.apply(context, mapOf(reconnect to "on"), expected = preview)
+            }.isFailure)
+            val old = SettingsBackup.apply(context, mapOf(reconnect to "on"), expected = mapOf(reconnect to "off"))
+            SettingsBackup.apply(context, mapOf(history to "off"))
+            SettingsBackup.apply(context, old.filterKeys { it == reconnect }, expected = mapOf(reconnect to "on"))
+            val result = SettingsBackup.current(context)
+            assertEquals("off", result[reconnect])
+            assertEquals("off", result[history])
+        } finally {
+            SettingsBackup.apply(context, original)
+        }
+    }
 }

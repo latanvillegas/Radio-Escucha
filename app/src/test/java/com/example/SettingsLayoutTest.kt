@@ -96,5 +96,23 @@ class SettingsLayoutTest {
         compose.onNodeWithTag("settings_search").performTextInput("font")
         compose.onNodeWithTag("settings_font_size").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("settings_group_music").assertDoesNotExist()
+        compose.onNodeWithTag("settings_icon_size").assertDoesNotExist()
+        compose.onNodeWithTag("settings_animations").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchForSpecificThemeControlDoesNotShowOtherRows() {
+        showSettings()
+        compose.onNodeWithTag("settings_search").performTextInput("HEX")
+        compose.onNodeWithTag("settings_custom_theme").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings_theme").assertDoesNotExist()
+        compose.onNodeWithTag("settings_theme_schedule").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchDoesNotCombineWordsFromUnrelatedRows() {
+        showSettings()
+        compose.onNodeWithTag("settings_search").performTextInput("font animations")
+        compose.onNodeWithTag("settings_group_accessibility").assertDoesNotExist()
     }
 }

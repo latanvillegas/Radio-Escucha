@@ -57,6 +57,9 @@ import com.example.data.AppLanguage
 import com.example.data.AppTheme
 import com.example.ui.theme.Surface3D
 import com.example.ui.theme.colorSchemeForTheme
+import com.example.ui.theme.LocalIconScale
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.collapse
 
 import java.text.Normalizer
 import java.util.Locale
@@ -74,22 +77,27 @@ internal fun settingsMatches(query: String, vararg values: String): Boolean {
 }
 
 @Composable
-internal fun SettingsToggle(icon: ImageVector, @StringRes title: Int, @StringRes description: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SettingsToggle(icon: ImageVector, @StringRes title: Int, @StringRes description: Int, checked: Boolean,
+    modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    val label = stringResource(title)
+    val detail = stringResource(description)
+    if (!settingsRowMatches(title)) return
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp)
+        modifier.fillMaxWidth().heightIn(min = 64.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         PreferenceIcon(icon)
-        PreferenceText(stringResource(title), stringResource(description), Modifier.weight(1f))
+        PreferenceText(label, detail, Modifier.weight(1f))
         Switch(checked, onCheckedChange = null)
     }
 }
 
 @Composable
-internal fun ReadOnlySetting(icon: ImageVector, title: String, value: String) {
+internal fun ReadOnlySetting(icon: ImageVector, title: String, value: String, @StringRes searchId: Int) {
+    if (!settingsRowMatches(searchId)) return
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         PreferenceIcon(icon)
@@ -108,11 +116,12 @@ internal fun audioTrackLabel(option: AudioTrackOption): String {
 }
 
 @Composable
-internal fun SettingsGroup(id: String, icon: ImageVector, title: String, summary: String, initiallyExpanded: Boolean, searchTerms: List<String> = emptyList(), content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(id: String, icon: ImageVector, title: String, summary: String, initiallyExpanded: Boolean, content: @Composable ColumnScope.() -> Unit) {
     val query = LocalSettingsSearch.current
     var expanded by rememberSaveable(id) { mutableStateOf(initiallyExpanded) }
-    if (query.isNotBlank() && !settingsMatches(query, title, summary, *searchTerms.toTypedArray())) return
+    if (query.isNotBlank() && !settingsSectionMatches(id, query)) return
     val visible = expanded || query.isNotBlank()
+    val rowQuery = if (query.isNotBlank() && settingsHeadingMatches(id, query)) "" else query
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -126,6 +135,12 @@ internal fun SettingsGroup(id: String, icon: ImageVector, title: String, summary
                     Modifier.fillMaxWidth().heightIn(min = 72.dp)
                         .clickable(enabled = query.isBlank(), role = Role.Button) { expanded = !expanded }
                         .testTag("settings_group_$id")
+                        .semantics {
+                            if (query.isBlank()) {
+                                if (visible) collapse { expanded = false; true }
+                                else expand { expanded = true; true }
+                            }
+                        }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -139,8 +154,12 @@ internal fun SettingsGroup(id: String, icon: ImageVector, title: String, summary
                     Icon(if (visible) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null)
                 }
                 if (visible) {
-                    SettingsDivider()
-                    content()
+                    CompositionLocalProvider(LocalSettingsSearch provides "", LocalSettingsSection provides id) {
+                        SettingsDivider()
+                    }
+                    CompositionLocalProvider(LocalSettingsSearch provides rowQuery, LocalSettingsSection provides id) {
+                        content()
+                    }
                 }
             }
         }
@@ -149,14 +168,15 @@ internal fun SettingsGroup(id: String, icon: ImageVector, title: String, summary
 
 @Composable
 internal fun PreferenceIcon(icon: ImageVector) {
+    val iconScale = LocalIconScale.current
     Box(
-        modifier = Modifier.size(40.dp).background(
+        modifier = Modifier.size((40 * iconScale).dp).background(
             MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
             RoundedCornerShape(12.dp)
         ),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size((22 * iconScale).dp))
     }
 }
 
@@ -175,8 +195,10 @@ internal fun PreferenceRow(
     value: String,
     modifier: Modifier = Modifier,
     external: Boolean = false,
+    @StringRes searchId: Int,
     onClick: () -> Unit
 ) {
+    if (!settingsRowMatches(searchId)) return
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -194,6 +216,7 @@ internal fun PreferenceRow(
 
 @Composable
 internal fun SettingsDivider() {
+    if (LocalSettingsSearch.current.isNotBlank()) return
     HorizontalDivider(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp),
         color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)

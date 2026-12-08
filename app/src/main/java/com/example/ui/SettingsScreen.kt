@@ -201,59 +201,59 @@ internal fun SettingsContent(
                 if (query.isNotBlank() && !settingsSearchHasResults(query)) {
                     Text(stringResource(R.string.settings_search_empty), Modifier.padding(16.dp))
                 }
-                SettingsGroup("general", Icons.Default.Settings, stringResource(R.string.settings_general), stringResource(R.string.settings_section_general), true, searchTerms = settingsSearchTerms("general")) {
+                SettingsGroup("general", Icons.Default.Settings, stringResource(R.string.settings_general), stringResource(R.string.settings_section_general), true) {
                     PreferenceRow(
                         icon = Icons.Default.Language,
                         title = stringResource(if (externalLanguage == null) R.string.settings_language else R.string.language_pack_builtin),
                         value = stringResource(currentLanguage.labelRes()),
                         modifier = Modifier.testTag("settings_language"),
-                        onClick = { picker = SettingsPicker.LANGUAGE }
+                        searchId = R.string.settings_language, onClick = { picker = SettingsPicker.LANGUAGE }
                     )
                     SettingsDivider()
                     PreferenceRow(Icons.Default.Language, stringResource(R.string.language_pack_manage),
                         externalLanguage?.name ?: stringResource(R.string.language_pack_description),
                         modifier = Modifier.testTag("settings_language_packs"),
-                        onClick = { showLanguagePacks = true })
+                        searchId = R.string.language_pack_manage, onClick = { showLanguagePacks = true })
                     SettingsDivider()
                     SettingsToggle(Icons.Default.PlayCircle, R.string.settings_startup, R.string.settings_startup_desc,
                         advanced.enabled(SettingKey.STARTUP)) { onAdvancedChange(SettingKey.STARTUP, if (it) "on" else "off") }
                     SettingsDivider()
                     PreferenceRow(Icons.Default.ViewCompact, stringResource(R.string.settings_player_mode),
                         stringResource(settingValueLabel(SettingKey.PLAYER_MODE, advanced[SettingKey.PLAYER_MODE])),
-                        onClick = { advancedPicker = SettingKey.PLAYER_MODE })
+                        searchId = R.string.settings_player_mode, onClick = { advancedPicker = SettingKey.PLAYER_MODE })
                 }
-                SettingsGroup("appearance", Icons.Default.Palette, stringResource(R.string.settings_appearance), stringResource(R.string.settings_section_appearance), false, searchTerms = settingsSearchTerms("appearance")) {
+                SettingsGroup("appearance", Icons.Default.Palette, stringResource(R.string.settings_appearance), stringResource(R.string.settings_section_appearance), false) {
                     PreferenceRow(
                         icon = Icons.Default.Palette,
                         title = stringResource(R.string.settings_theme),
                         value = if (customActive) stringResource(R.string.settings_custom_theme) else stringResource(currentTheme.labelRes()),
                         modifier = Modifier.testTag("settings_theme"),
-                        onClick = { picker = SettingsPicker.THEME }
+                        searchId = R.string.settings_theme, onClick = { picker = SettingsPicker.THEME }
                     )
                     SettingsDivider()
                     PreferenceRow(Icons.Default.ColorLens, stringResource(R.string.settings_accent),
                         if (customActive) stringResource(R.string.settings_custom_theme)
                         else stringResource(settingValueLabel(SettingKey.ACCENT, advanced[SettingKey.ACCENT])),
-                        onClick = { advancedPicker = SettingKey.ACCENT })
+                        searchId = R.string.settings_accent, onClick = { advancedPicker = SettingKey.ACCENT })
                     SettingsDivider()
                     PreferenceRow(Icons.Default.Palette, stringResource(R.string.settings_custom_theme),
                         stringResource(if (customActive) R.string.settings_preference_on else R.string.settings_preference_off),
                         modifier = Modifier.testTag("settings_custom_theme"),
-                        onClick = { showCustomTheme = true })
+                        searchId = R.string.settings_custom_theme, onClick = { showCustomTheme = true })
                     SettingsDivider()
                     PreferenceRow(Icons.Default.Schedule, stringResource(R.string.settings_theme_schedule),
                         stringResource(if (scheduleActive) R.string.settings_preference_on else R.string.settings_preference_off),
                         modifier = Modifier.testTag("settings_theme_schedule"),
-                        onClick = { showThemeSchedule = true })
+                        searchId = R.string.settings_theme_schedule, onClick = { showThemeSchedule = true })
 
                 }
-                SettingsGroup("accessibility", Icons.Default.Visibility, stringResource(R.string.settings_accessibility), stringResource(R.string.settings_accessibility_desc), false, searchTerms = settingsSearchTerms("accessibility")) {
+                SettingsGroup("accessibility", Icons.Default.Visibility, stringResource(R.string.settings_accessibility), stringResource(R.string.settings_accessibility_desc), false) {
                     PreferenceRow(
                         icon = Icons.Default.FormatSize,
                         title = stringResource(R.string.ui_tamano_de_fuente),
                         value = stringResource(currentFontSize.labelRes()),
                         modifier = Modifier.testTag("settings_font_size"),
-                        onClick = { picker = SettingsPicker.FONT_SIZE }
+                        searchId = R.string.ui_tamano_de_fuente, onClick = { picker = SettingsPicker.FONT_SIZE }
                     )
                     SettingsDivider()
                     PreferenceRow(
@@ -261,51 +261,31 @@ internal fun SettingsContent(
                         title = stringResource(R.string.ui_tamano_de_iconos),
                         value = stringResource(currentIconSize.labelRes()),
                         modifier = Modifier.testTag("settings_icon_size"),
-                        onClick = { picker = SettingsPicker.ICON_SIZE }
+                        searchId = R.string.ui_tamano_de_iconos, onClick = { picker = SettingsPicker.ICON_SIZE }
                     )
                     SettingsDivider()
                     PreferenceRow(Icons.Default.ViewAgenda, stringResource(R.string.settings_density),
                         stringResource(settingValueLabel(SettingKey.DENSITY, advanced[SettingKey.DENSITY])),
-                        onClick = { advancedPicker = SettingKey.DENSITY })
+                        searchId = R.string.settings_density, onClick = { advancedPicker = SettingKey.DENSITY })
                     SettingsDivider()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 64.dp)
-                            .toggleable(
-                                value = animationsEnabled,
-                                role = Role.Switch,
-                                onValueChange = onAnimationsChange
-                            )
-                            .testTag("settings_animations")
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        PreferenceIcon(Icons.Default.Animation)
-                        PreferenceText(
-                            title = stringResource(R.string.station_animations),
-                            value = stringResource(R.string.station_animations_description),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Switch(checked = animationsEnabled, onCheckedChange = null)
-                    }
+                    SettingsToggle(Icons.Default.Animation, R.string.station_animations, R.string.station_animations_description,
+                        animationsEnabled, modifier = Modifier.testTag("settings_animations"), onChange = onAnimationsChange)
                 }
-                SettingsGroup("playback", Icons.Default.Headphones, stringResource(R.string.settings_playback), stringResource(R.string.settings_section_playback), false, searchTerms = settingsSearchTerms("playback")) {
+                SettingsGroup("playback", Icons.Default.Headphones, stringResource(R.string.settings_playback), stringResource(R.string.settings_section_playback), false) {
                     SettingsToggle(Icons.Default.Sync, R.string.settings_reconnect, R.string.settings_reconnect_desc,
                         advanced.enabled(SettingKey.RECONNECT)) { onAdvancedChange(SettingKey.RECONNECT, if (it) "on" else "off") }
                     SettingsDivider()
                     if (diagnostics.canSelect) {
                         PreferenceRow(Icons.Default.Equalizer, stringResource(R.string.settings_quality),
                             diagnostics.manualTrack?.let { audioTrackLabel(it) } ?: stringResource(R.string.settings_auto),
-                            onClick = { qualityPicker = true })
+                            searchId = R.string.settings_quality, onClick = { qualityPicker = true })
                     } else {
                         ReadOnlySetting(Icons.Default.Equalizer, stringResource(R.string.settings_quality),
-                            stringResource(if (diagnostics.options.size == 1) R.string.settings_single_track else R.string.settings_quality_unavailable))
+                            stringResource(if (diagnostics.options.size == 1) R.string.settings_single_track else R.string.settings_quality_unavailable), searchId = R.string.settings_quality)
                     }
 
                 }
-                SettingsGroup("music", Icons.Default.MusicNote, stringResource(R.string.settings_music_info), stringResource(R.string.settings_section_music), false, searchTerms = settingsSearchTerms("music")) {
+                SettingsGroup("music", Icons.Default.MusicNote, stringResource(R.string.settings_music_info), stringResource(R.string.settings_section_music), false) {
                     SettingsToggle(Icons.Default.MusicNote, R.string.settings_metadata, R.string.settings_metadata_desc,
                         advanced.enabled(SettingKey.METADATA)) { onAdvancedChange(SettingKey.METADATA, if (it) "on" else "off") }
                     SettingsDivider()
@@ -314,9 +294,9 @@ internal fun SettingsContent(
                     SettingsDivider()
                     PreferenceRow(Icons.Default.ContentCopy, stringResource(R.string.settings_copy_format),
                         stringResource(settingValueLabel(SettingKey.COPY_FORMAT, advanced[SettingKey.COPY_FORMAT])),
-                        onClick = { advancedPicker = SettingKey.COPY_FORMAT })
+                        searchId = R.string.settings_copy_format, onClick = { advancedPicker = SettingKey.COPY_FORMAT })
                 }
-                SettingsGroup("network", Icons.Default.Wifi, stringResource(R.string.settings_network_storage), stringResource(R.string.settings_section_network), false, searchTerms = settingsSearchTerms("network")) {
+                SettingsGroup("network", Icons.Default.Wifi, stringResource(R.string.settings_network_storage), stringResource(R.string.settings_section_network), false) {
                     SettingsToggle(Icons.Default.DataSaverOn, R.string.settings_data_saver, R.string.settings_data_saver_desc,
                         advanced.enabled(SettingKey.DATA_SAVER)) { onAdvancedChange(SettingKey.DATA_SAVER, if (it) "on" else "off") }
                     SettingsDivider()
@@ -325,22 +305,22 @@ internal fun SettingsContent(
                     SettingsDivider()
                     PreferenceRow(Icons.Default.CleaningServices, stringResource(R.string.settings_clear_cache),
                         stringResource(if (cacheBusy) R.string.settings_cache_busy else when (cacheStatus) { true -> R.string.settings_cache_cleared; false -> R.string.settings_cache_error; null -> R.string.settings_clear_cache_desc }),
-                        onClick = { if (!cacheBusy) confirmCache = true })
-                    if (cacheBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        searchId = R.string.settings_clear_cache, onClick = { if (!cacheBusy) confirmCache = true })
+                    if (cacheBusy && settingsRowMatches(R.string.settings_clear_cache)) LinearProgressIndicator(Modifier.fillMaxWidth())
                     SettingsDivider()
                     PreferenceRow(Icons.Default.Storage, stringResource(R.string.settings_storage_usage),
-                        stringResource(R.string.settings_refresh_storage), onClick = onRefreshStorage)
+                        stringResource(R.string.settings_refresh_storage), searchId = R.string.settings_storage_usage, onClick = onRefreshStorage)
                     storageUsage?.let { usage ->
                         val format: (Long) -> String = { android.text.format.Formatter.formatFileSize(context, it) }
-                        ReadOnlySetting(Icons.Default.Image, stringResource(R.string.settings_storage_images), format(usage.imageBytes))
-                        ReadOnlySetting(Icons.Default.Search, stringResource(R.string.settings_storage_discover), format(usage.discoverBytes))
-                        ReadOnlySetting(Icons.Default.Storage, stringResource(R.string.settings_storage_database), format(usage.databaseBytes))
-                        ReadOnlySetting(Icons.Default.Language, stringResource(R.string.language_pack_installed), format(usage.languageBytes))
+                        ReadOnlySetting(Icons.Default.Image, stringResource(R.string.settings_storage_images), format(usage.imageBytes), searchId = R.string.settings_storage_images)
+                        ReadOnlySetting(Icons.Default.Search, stringResource(R.string.settings_storage_discover), format(usage.discoverBytes), searchId = R.string.settings_storage_discover)
+                        ReadOnlySetting(Icons.Default.Storage, stringResource(R.string.settings_storage_database), format(usage.databaseBytes), searchId = R.string.settings_storage_database)
+                        ReadOnlySetting(Icons.Default.Language, stringResource(R.string.language_pack_installed), format(usage.languageBytes), searchId = R.string.language_pack_installed)
                     }
                 }
-                SettingsGroup("notifications", Icons.Default.Notifications, stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_desc), false, searchTerms = settingsSearchTerms("notifications")) {
+                SettingsGroup("notifications", Icons.Default.Notifications, stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_desc), false) {
                     PreferenceRow(Icons.Default.Notifications, stringResource(R.string.settings_notifications),
-                        stringResource(R.string.settings_notifications_desc), external = true, onClick = {
+                        stringResource(R.string.settings_notifications_desc), external = true, searchId = R.string.settings_notifications, onClick = {
                             val intent = if (android.os.Build.VERSION.SDK_INT >= 26) {
                                 android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                     .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -353,31 +333,29 @@ internal fun SettingsContent(
                             }
                         })
                 }
-                SettingsGroup("privacy", Icons.Default.PrivacyTip, stringResource(R.string.settings_privacy), stringResource(R.string.settings_section_privacy), false, searchTerms = settingsSearchTerms("privacy")) {
+                SettingsGroup("privacy", Icons.Default.PrivacyTip, stringResource(R.string.settings_privacy), stringResource(R.string.settings_section_privacy), false) {
                     SettingsToggle(Icons.Default.History, R.string.settings_history, R.string.settings_history_desc,
                         advanced.enabled(SettingKey.HISTORY)) { onAdvancedChange(SettingKey.HISTORY, if (it) "on" else "off") }
                     SettingsDivider()
                     ReadOnlySetting(Icons.Default.PrivacyTip, stringResource(R.string.settings_external_services),
-                        stringResource(R.string.settings_external_desc))
+                        stringResource(R.string.settings_external_desc), searchId = R.string.settings_external_services)
                     SettingsDivider()
                     PreferenceRow(Icons.Default.Policy, stringResource(R.string.settings_privacy_policy),
-                        "GitHub", external = true, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha/blob/main/docs/PRIVACY.md") })
+                        "GitHub", external = true, searchId = R.string.settings_privacy_policy, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha/blob/main/docs/PRIVACY.md") })
                 }
-                SettingsGroup("maintenance", Icons.Default.Save, stringResource(R.string.settings_backup), stringResource(R.string.settings_backup_scope), false, searchTerms = settingsSearchTerms("maintenance")) {
-                    PreferenceRow(Icons.Default.Save, stringResource(R.string.settings_backup), stringResource(R.string.settings_backup_scope),
-                        onClick = { showMaintenance = true })
-                    SettingsDivider()
-                    PreferenceRow(Icons.Default.Tune, stringResource(R.string.settings_profiles), stringResource(R.string.settings_profiles_desc),
-                        onClick = { showMaintenance = true })
+                SettingsGroup("maintenance", Icons.Default.Save, stringResource(R.string.settings_backup), stringResource(R.string.settings_backup_scope), false) {
+                    PreferenceRow(Icons.Default.Save,
+                        stringResource(R.string.settings_backup) + " · " + stringResource(R.string.settings_profiles),
+                        stringResource(R.string.settings_backup_scope), searchId = R.string.settings_backup, onClick = { showMaintenance = true })
                 }
-                SettingsGroup("advanced", Icons.Default.Build, stringResource(R.string.settings_advanced), stringResource(R.string.settings_section_advanced), false, searchTerms = settingsSearchTerms("advanced")) {
+                SettingsGroup("advanced", Icons.Default.Build, stringResource(R.string.settings_advanced), stringResource(R.string.settings_section_advanced), false) {
                     ReadOnlySetting(Icons.Default.NetworkCheck, stringResource(R.string.settings_connection),
                         stringResource(when (network) {
                             ConnectivityObserver.Status.Available -> R.string.settings_connected
                             ConnectivityObserver.Status.MobileData -> R.string.settings_mobile
                             ConnectivityObserver.Status.Losing -> R.string.settings_losing
                             else -> R.string.settings_disconnected
-                        }))
+                        }), searchId = R.string.settings_connection)
                     SettingsDivider()
                     ReadOnlySetting(Icons.Default.PlayArrow, stringResource(R.string.settings_playback_state),
                         stringResource(when (playback) {
@@ -386,25 +364,25 @@ internal fun SettingsContent(
                             PlaybackStatus.BUFFERING -> R.string.settings_buffering
                             PlaybackStatus.ERROR -> R.string.settings_error
                             PlaybackStatus.IDLE -> R.string.settings_idle
-                        }))
+                        }), searchId = R.string.settings_playback_state)
                     SettingsDivider()
                     val selected = diagnostics.options.filter { it.selected }
                     ReadOnlySetting(Icons.Default.AudioFile, stringResource(R.string.settings_codec),
-                        selected.mapNotNull { it.codec }.distinct().joinToString(", ").ifBlank { stringResource(R.string.settings_unknown) })
+                        selected.mapNotNull { it.codec }.distinct().joinToString(", ").ifBlank { stringResource(R.string.settings_unknown) }, searchId = R.string.settings_codec)
                     SettingsDivider()
                     ReadOnlySetting(Icons.Default.Speed, stringResource(R.string.settings_available_bitrate),
                         diagnostics.options.mapNotNull { it.bitrate }.distinct().sorted().joinToString(" / ") { "${it / 1000} kb/s" }
-                            .ifBlank { stringResource(R.string.settings_unknown) })
+                            .ifBlank { stringResource(R.string.settings_unknown) }, searchId = R.string.settings_available_bitrate)
                     SettingsDivider()
                     ReadOnlySetting(Icons.Default.Speed, stringResource(R.string.settings_selected_bitrate),
                         if (selected.size == 1) selected.first().bitrate?.let { "${it / 1000} kb/s" } ?: stringResource(R.string.settings_unknown)
-                        else stringResource(if (selected.size > 1) R.string.settings_adaptive else R.string.settings_unknown))
+                        else stringResource(if (selected.size > 1) R.string.settings_adaptive else R.string.settings_unknown), searchId = R.string.settings_selected_bitrate)
                     SettingsDivider()
                     ReadOnlySetting(Icons.Default.ErrorOutline, stringResource(R.string.settings_last_error),
-                        diagnostics.lastErrorCode ?: stringResource(R.string.settings_no_error))
+                        diagnostics.lastErrorCode ?: stringResource(R.string.settings_no_error), searchId = R.string.settings_last_error)
                     SettingsDivider()
                     PreferenceRow(Icons.Default.ContentCopy, stringResource(R.string.settings_copy_diagnostics),
-                        stringResource(R.string.settings_diagnostics_desc), onClick = {
+                        stringResource(R.string.settings_diagnostics_desc), searchId = R.string.settings_copy_diagnostics, onClick = {
                             val report = buildString {
                                 appendLine("OpenRadio " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")")
                                 appendLine("Android " + android.os.Build.VERSION.SDK_INT)
@@ -425,10 +403,10 @@ internal fun SettingsContent(
                         })
                     SettingsDivider()
                     PreferenceRow(Icons.Default.RestartAlt, stringResource(R.string.settings_reset),
-                        stringResource(R.string.settings_reset_desc), onClick = { confirmReset = true })
+                        stringResource(R.string.settings_reset_desc), searchId = R.string.settings_reset, onClick = { confirmReset = true })
                 }
-                SettingsGroup("about", Icons.Default.Info, stringResource(R.string.ui_acerca_de), stringResource(R.string.settings_section_about), false, searchTerms = settingsSearchTerms("about")) {
-                    Row(
+                SettingsGroup("about", Icons.Default.Info, stringResource(R.string.ui_acerca_de), stringResource(R.string.settings_section_about), false) {
+                    if (settingsRowMatches(R.string.settings_version)) Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -442,13 +420,13 @@ internal fun SettingsContent(
                     }
                     SettingsDivider()
                     PreferenceRow(Icons.Default.Code, "GitHub", stringResource(R.string.settings_source),
-                        external = true, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha") })
+                        external = true, searchId = R.string.settings_source, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha") })
                     SettingsDivider()
                     PreferenceRow(Icons.Default.Description, stringResource(R.string.settings_licenses), "MIT",
-                        external = true, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha/blob/main/LICENSE") })
+                        external = true, searchId = R.string.settings_licenses, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha/blob/main/LICENSE") })
                     SettingsDivider()
                     PreferenceRow(Icons.Default.HelpOutline, stringResource(R.string.settings_support), "GitHub Issues",
-                        external = true, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha/issues") })
+                        external = true, searchId = R.string.settings_support, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha/issues") })
                 }
                 }
             }

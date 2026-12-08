@@ -36,13 +36,15 @@ internal fun SettingsMaintenance(onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Int?>(null) }
-    var undo by remember { mutableStateOf<Map<String, String>?>(null) }
+    var undo by remember { mutableStateOf<Pair<Map<String, String>, Map<String, String>>?>(null) }
     var pending by remember { mutableStateOf<Map<String, String>?>(null) }
     var resetGroup by remember { mutableStateOf<String?>(null) }
     var selectedProfile by remember { mutableStateOf<String?>(null) }
     var changes by remember { mutableStateOf<Map<String, Pair<String, String>>>(emptyMap()) }
+    var expected by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     fun preview(values: Map<String, String>, current: Map<String, String>) {
+        expected = current.filterKeys { it in values }
         changes = values.filter { (key, value) -> current[key] != value }
             .mapValues { (key, value) -> current.getValue(key) to value }
     }
@@ -105,7 +107,13 @@ internal fun SettingsMaintenance(onDismiss: () -> Unit) {
                 HorizontalDivider()
                 Text(stringResource(R.string.settings_reset_category), style = MaterialTheme.typography.titleMedium)
                 groupLabels.forEach { (id, label) ->
-                    TextButton(onClick = { resetGroup = id }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = {
+                        runOperation {
+                            val current = withContext(Dispatchers.IO) { SettingsBackup.current(context) }
+                            preview(SettingsBackup.categoryDefaults(id), current)
+                            resetGroup = id
+                        }
+                    }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(label))
                     }
                 }
@@ -113,7 +121,7 @@ internal fun SettingsMaintenance(onDismiss: () -> Unit) {
                     OutlinedButton(onClick = {
                         val previous = undo ?: return@OutlinedButton
                         runOperation {
-                            withContext(Dispatchers.IO) { SettingsBackup.apply(context, previous) }
+                            withContext(Dispatchers.IO) { SettingsBackup.apply(context, previous.first, expected = previous.second) }
                             undo = null
                             message = R.string.done
                         }
@@ -144,7 +152,7 @@ internal fun SettingsMaintenance(onDismiss: () -> Unit) {
                         group != null -> R.string.settings_reset_category_confirm
                         else -> R.string.settings_import_confirm
                     }))
-                    if (candidate != null || profile != null) {
+                    if (candidate != null || profile != null || group != null) {
                         Text(stringResource(R.string.settings_changed_count, changes.size))
                         Column(Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -156,17 +164,24 @@ internal fun SettingsMaintenance(onDismiss: () -> Unit) {
                         }
                     }
                     Text(stringResource(R.string.settings_backup_scope), style = MaterialTheme.typography.bodySmall)
+                    message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     runOperation {
-                        undo = withContext(Dispatchers.IO) {
-                            when {
-                                profile != null -> SettingsBackup.apply(context, SettingsBackup.profiles.getValue(profile))
-                                group != null -> SettingsBackup.reset(context, group)
-                                else -> SettingsBackup.apply(context, checkNotNull(candidate))
+                        val values = when {
+                            profile != null -> SettingsBackup.profiles.getValue(profile)
+                            group != null -> SettingsBackup.categoryDefaults(group)
+                            else -> checkNotNull(candidate)
+                        }
+                        // Only undo preferences actually changed by this operation.
+                        val changed = values.filterKeys { it in changes }
+                        if (changed.isNotEmpty()) {
+                            val previous = withContext(Dispatchers.IO) {
+                                SettingsBackup.apply(context, changed, expected = expected)
                             }
+                            undo = previous.filterKeys { it in changed } to changed
                         }
                         selectedProfile = null; resetGroup = null; pending = null
                         message = R.string.done

@@ -12,7 +12,7 @@ internal data class CustomThemePalette(
     val surface: String
 ) {
     val colors: List<String> get() = listOf(primary, secondary, tertiary, background, surface)
-    val isLight: Boolean get() = luminance(background) >= 0.179
+    val isLight: Boolean get() = luminance(background) >= 0.179128784747792
     fun encode(): String = colors.joinToString("|")
 
     companion object {
@@ -25,7 +25,7 @@ internal data class CustomThemePalette(
             if (colors.size != 5 || colors.any { !hex.matches(it) }) return null
             val palette = CustomThemePalette(colors[0], colors[1], colors[2], colors[3], colors[4])
             // Both backgrounds use the same foreground polarity. Accent roles are also used as text/icons.
-            if ((luminance(palette.surface) >= 0.179) != palette.isLight) return null
+            if ((luminance(palette.surface) >= 0.179128784747792) != palette.isLight) return null
             if (colors.take(3).any { contrast(it, palette.surface) < 4.5 || contrast(it, palette.background) < 4.5 }) return null
             return palette
         }

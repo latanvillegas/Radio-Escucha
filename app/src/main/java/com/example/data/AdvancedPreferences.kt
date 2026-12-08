@@ -3,6 +3,7 @@ package com.example.data
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -65,18 +66,25 @@ private fun appearanceChange(current: AdvancedSettings, key: SettingKey, value: 
 
 class AdvancedPreferences(context: Context) {
     private val app = context.applicationContext
-    val settings: Flow<AdvancedSettings> = app.dataStore.data.map { preferences ->
-        AdvancedSettings(SettingKey.entries.associateWith { key ->
+    private fun read(preferences: Preferences): AdvancedSettings {
+        val values = SettingKey.entries.associateWith { key ->
             preferences[key.storageKey]?.takeIf(key::accepts) ?: key.defaultValue
-        })
+        }
+        val mode = values[SettingKey.APPEARANCE_MODE]
+        val valid = when (mode) {
+            "custom" -> CustomThemePalette.parse(values.getValue(SettingKey.CUSTOM_PALETTE)) != null
+            "schedule" -> ThemeSchedule.parse(values.getValue(SettingKey.THEME_SCHEDULE)) != null
+            else -> true
+        }
+        return AdvancedSettings(if (valid) values else values + (SettingKey.APPEARANCE_MODE to "manual"))
     }
+
+    val settings: Flow<AdvancedSettings> = app.dataStore.data.map(::read)
 
     suspend fun set(key: SettingKey, value: String) {
         require(key.accepts(value))
         app.dataStore.edit { preferences ->
-            val current = AdvancedSettings(SettingKey.entries.associateWith { item ->
-                preferences[item.storageKey]?.takeIf(item::accepts) ?: item.defaultValue
-            })
+            val current = read(preferences)
             appearanceChange(current, key, value).forEach { (item, stored) ->
                 preferences[item.storageKey] = stored
             }
