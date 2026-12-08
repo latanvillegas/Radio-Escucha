@@ -1,6 +1,6 @@
-Authorized Release test APK retry after KSP plugin resolution correction.
-Source: 51831060e6010bfe23a32d2a6ee2cf0bb6d15705
+Authorized Release validation retry after catalog state Lint correction.
+Source: 69c571a97f054b42dd4067ac98e12374e73275ba
 Variant: Release
-Checks: dependency audit, unit tests, lint, APK assembly, signature and SHA-256
+Checks: dependency resolution, unit tests, lint, assembly, signature, SHA-256
 Signing: disposable test key
 Publication: disabled
