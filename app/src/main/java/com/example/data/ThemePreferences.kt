@@ -9,6 +9,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import java.util.Calendar
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -67,14 +72,27 @@ class ThemePreferences(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[STATION_ANIMATIONS_KEY] = enabled }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     val themeFlow: Flow<AppTheme> = context.dataStore.data.map { preferences ->
-        val themeName = preferences[THEME_KEY] ?: AppTheme.COSMICO.name
-        try {
-            AppTheme.valueOf(themeName)
-        } catch (e: Exception) {
-            AppTheme.COSMICO
+        val manual = AppTheme.entries.firstOrNull { it.name == preferences[THEME_KEY] } ?: AppTheme.COSMICO
+        val mode = preferences[SettingKey.APPEARANCE_MODE.storageKey]
+        Triple(manual,
+            if (mode == "custom") CustomThemePalette.parse(preferences[SettingKey.CUSTOM_PALETTE.storageKey].orEmpty()) else null,
+            if (mode == "schedule") ThemeSchedule.parse(preferences[SettingKey.THEME_SCHEDULE.storageKey].orEmpty()) else null)
+    }.distinctUntilChanged().transformLatest { (manual, palette, schedule) ->
+        if (palette != null) {
+            // MainActivity already derives system-bar contrast from the effective built-in theme.
+            emit(if (palette.isLight) AppTheme.PAPER_MODERN else AppTheme.FLAT_COBALT)
+        } else if (schedule == null) {
+            emit(manual)
+        } else {
+            while (true) {
+                val now = Calendar.getInstance()
+                emit(schedule.themeAt(now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)))
+                delay(60_000L - Math.floorMod(System.currentTimeMillis(), 60_000L))
+            }
         }
-    }
+    }.distinctUntilChanged()
 
     val fontSizeFlow: Flow<AppFontSize> = context.dataStore.data.map { preferences ->
         val sizeName = preferences[FONT_SIZE_KEY] ?: AppFontSize.NORMAL.name
@@ -97,6 +115,7 @@ class ThemePreferences(private val context: Context) {
     suspend fun setTheme(theme: AppTheme) {
         context.dataStore.edit { preferences ->
             preferences[THEME_KEY] = theme.name
+            preferences[SettingKey.APPEARANCE_MODE.storageKey] = "manual"
         }
     }
 

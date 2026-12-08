@@ -25,9 +25,22 @@ internal object SettingsBackup {
         "station_animations_enabled" to "true"
     ) + advancedKeys.mapValues { it.value.defaultValue }
 
+    private val appearanceModeKeys = setOf(SettingKey.CUSTOM_PALETTE.storageKey.name,
+        SettingKey.THEME_SCHEDULE.storageKey.name, SettingKey.APPEARANCE_MODE.storageKey.name)
+    private val v1Keys = defaults.keys - appearanceModeKeys
+    private val manualAppearance = mapOf(SettingKey.APPEARANCE_MODE.storageKey.name to "manual")
+    private val migratedAppearance = defaults.filterKeys { it in appearanceModeKeys }
+
+    private fun compatibleModes(values: Map<String, String>): Boolean = when (values[SettingKey.APPEARANCE_MODE.storageKey.name]) {
+        "manual" -> true
+        "custom" -> CustomThemePalette.parse(values[SettingKey.CUSTOM_PALETTE.storageKey.name].orEmpty()) != null
+        "schedule" -> ThemeSchedule.parse(values[SettingKey.THEME_SCHEDULE.storageKey.name].orEmpty()) != null
+        else -> false
+    }
+
     val groups = linkedMapOf(
         "general" to setOf(SettingKey.STARTUP.storageKey.name, SettingKey.PLAYER_MODE.storageKey.name),
-        "appearance" to setOf("app_theme", SettingKey.ACCENT.storageKey.name),
+        "appearance" to (setOf("app_theme", SettingKey.ACCENT.storageKey.name) + appearanceModeKeys),
         "accessibility" to setOf("font_size", "icon_size", "station_animations_enabled", SettingKey.DENSITY.storageKey.name),
         "playback" to setOf(SettingKey.RECONNECT.storageKey.name),
         "music" to setOf(SettingKey.METADATA.storageKey.name, SettingKey.ARTWORK.storageKey.name, SettingKey.COPY_FORMAT.storageKey.name),
@@ -37,10 +50,10 @@ internal object SettingsBackup {
 
     val profiles = linkedMapOf(
         "balanced" to defaults.filterKeys { it !in groups.getValue("general") && it !in groups.getValue("privacy") },
-        "battery" to mapOf("app_theme" to AppTheme.AMOLED_PURE.name, "station_animations_enabled" to "false",
-            SettingKey.ARTWORK.storageKey.name to "off", SettingKey.METADATA.storageKey.name to "off"),
+        "battery" to (mapOf("app_theme" to AppTheme.AMOLED_PURE.name, "station_animations_enabled" to "false",
+            SettingKey.ARTWORK.storageKey.name to "off", SettingKey.METADATA.storageKey.name to "off") + manualAppearance),
         "data" to mapOf(SettingKey.DATA_SAVER.storageKey.name to "on", SettingKey.WIFI_IMAGES.storageKey.name to "on"),
-        "night" to mapOf("app_theme" to AppTheme.AMOLED_PURE.name, "station_animations_enabled" to "false"),
+        "night" to (mapOf("app_theme" to AppTheme.AMOLED_PURE.name, "station_animations_enabled" to "false") + manualAppearance),
         "accessible" to mapOf("font_size" to AppFontSize.MUY_GRANDE.name, "icon_size" to AppIconSize.GRANDE.name,
             "station_animations_enabled" to "false", SettingKey.DENSITY.storageKey.name to "comfortable")
     )
@@ -50,7 +63,7 @@ internal object SettingsBackup {
         "font_size" -> AppFontSize.entries.any { it.name == value }
         "icon_size" -> AppIconSize.entries.any { it.name == value }
         "station_animations_enabled" -> value == "true" || value == "false"
-        else -> advancedKeys[key]?.allowed?.contains(value) == true
+        else -> advancedKeys[key]?.accepts(value) == true
     }
 
     private fun snapshot(preferences: Preferences): Map<String, String> = defaults.mapValues { (key, fallback) ->
@@ -67,6 +80,7 @@ internal object SettingsBackup {
         var previous: Map<String, String>? = null
         context.applicationContext.dataStore.edit { preferences ->
             previous = snapshot(preferences)
+            require(compatibleModes(checkNotNull(previous) + values))
             values.forEach { (key, value) ->
                 if (key == "station_animations_enabled") preferences[booleanPreferencesKey(key)] = value == "true"
                 else preferences[stringPreferencesKey(key)] = value
@@ -79,8 +93,8 @@ internal object SettingsBackup {
         apply(context, defaults.filterKeys { it in groups.getValue(group) })
 
     fun encode(values: Map<String, String>): ByteArray {
-        require(values.keys == defaults.keys && values.all { (key, value) -> allowed(key, value) })
-        return JSONObject().put("schema_version", 1).put("preferences", JSONObject(values))
+        require(values.keys == defaults.keys && values.all { (key, value) -> allowed(key, value) } && compatibleModes(values))
+        return JSONObject().put("schema_version", 2).put("preferences", JSONObject(values))
             .toString(2).toByteArray(Charsets.UTF_8)
     }
 
@@ -116,8 +130,14 @@ internal object SettingsBackup {
                 }
             }
             reader.endObject()
-            require(version == 1 && values.keys == defaults.keys && reader.peek() == JsonReader.Token.END_DOCUMENT)
-            return values.toMap()
+            require(reader.peek() == JsonReader.Token.END_DOCUMENT)
+            val migrated = when (version) {
+                1 -> { require(values.keys == v1Keys); values + migratedAppearance }
+                2 -> { require(values.keys == defaults.keys); values.toMap() }
+                else -> error("unsupported version")
+            }
+            require(compatibleModes(migrated))
+            return migrated
         }
     }
 

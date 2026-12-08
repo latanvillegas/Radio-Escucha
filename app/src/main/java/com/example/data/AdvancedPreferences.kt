@@ -19,7 +19,16 @@ enum class SettingKey(val defaultValue: String, val allowed: Set<String>) {
     COPY_FORMAT("full", setOf("full", "title_artist", "title")),
     DATA_SAVER("off", setOf("off", "on")),
     WIFI_IMAGES("off", setOf("off", "on")),
-    HISTORY("on", setOf("off", "on"));
+    HISTORY("on", setOf("off", "on")),
+    CUSTOM_PALETTE("off", setOf("off")),
+    THEME_SCHEDULE("off", setOf("off")),
+    APPEARANCE_MODE("manual", setOf("manual", "custom", "schedule"));
+
+    fun accepts(value: String): Boolean = when (this) {
+        CUSTOM_PALETTE -> value == "off" || CustomThemePalette.parse(value) != null
+        THEME_SCHEDULE -> value == "off" || ThemeSchedule.parse(value) != null
+        else -> value in allowed
+    }
 
     val storageKey get() = stringPreferencesKey("advanced_" + name.lowercase(java.util.Locale.ROOT))
 }
@@ -28,8 +37,29 @@ data class AdvancedSettings(private val values: Map<SettingKey, String> = emptyM
     operator fun get(key: SettingKey): String = values[key] ?: key.defaultValue
     fun enabled(key: SettingKey): Boolean = get(key) == "on"
     fun with(key: SettingKey, value: String): AdvancedSettings {
-        require(value in key.allowed)
-        return AdvancedSettings(values + (key to value))
+        require(key.accepts(value))
+        return AdvancedSettings(appearanceChange(this, key, value).let { values + it })
+    }
+}
+
+/** Keep saved custom colors and schedules when switching modes. A single transaction selects the active mode. */
+private fun appearanceChange(current: AdvancedSettings, key: SettingKey, value: String): Map<SettingKey, String> {
+    val mode = current[SettingKey.APPEARANCE_MODE]
+    return when (key) {
+        SettingKey.CUSTOM_PALETTE -> if (value != "off")
+            mapOf(key to value, SettingKey.APPEARANCE_MODE to "custom")
+        else if (mode == "custom") mapOf(SettingKey.APPEARANCE_MODE to "manual") else emptyMap()
+        SettingKey.THEME_SCHEDULE -> if (value != "off")
+            mapOf(key to value, SettingKey.APPEARANCE_MODE to "schedule")
+        else if (mode == "schedule") mapOf(SettingKey.APPEARANCE_MODE to "manual") else emptyMap()
+        SettingKey.ACCENT -> if (mode == "custom") mapOf(key to value, SettingKey.APPEARANCE_MODE to "manual")
+        else mapOf(key to value)
+        SettingKey.APPEARANCE_MODE -> {
+            require(value != "custom" || CustomThemePalette.parse(current[SettingKey.CUSTOM_PALETTE]) != null)
+            require(value != "schedule" || ThemeSchedule.parse(current[SettingKey.THEME_SCHEDULE]) != null)
+            mapOf(key to value)
+        }
+        else -> mapOf(key to value)
     }
 }
 
@@ -37,13 +67,20 @@ class AdvancedPreferences(context: Context) {
     private val app = context.applicationContext
     val settings: Flow<AdvancedSettings> = app.dataStore.data.map { preferences ->
         AdvancedSettings(SettingKey.entries.associateWith { key ->
-            preferences[key.storageKey]?.takeIf { it in key.allowed } ?: key.defaultValue
+            preferences[key.storageKey]?.takeIf(key::accepts) ?: key.defaultValue
         })
     }
 
     suspend fun set(key: SettingKey, value: String) {
-        require(value in key.allowed)
-        app.dataStore.edit { it[key.storageKey] = value }
+        require(key.accepts(value))
+        app.dataStore.edit { preferences ->
+            val current = AdvancedSettings(SettingKey.entries.associateWith { item ->
+                preferences[item.storageKey]?.takeIf(item::accepts) ?: item.defaultValue
+            })
+            appearanceChange(current, key, value).forEach { (item, stored) ->
+                preferences[item.storageKey] = stored
+            }
+        }
     }
 
     suspend fun reset() {

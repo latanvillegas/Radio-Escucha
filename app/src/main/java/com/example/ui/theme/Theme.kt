@@ -2,6 +2,8 @@ package com.example.ui.theme
 
 import com.example.data.AdvancedSettings
 import com.example.data.SettingKey
+import com.example.data.CustomThemePalette
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 import androidx.compose.material3.lightColorScheme
@@ -448,6 +450,37 @@ internal fun colorSchemeForTheme(appTheme: AppTheme): ColorScheme = when (appThe
     AppTheme.PAPER_MODERN -> PAPER_MODERNColorScheme
 }
 
+/** Apply the custom palette via the existing Material theme, not a second theme engine. */
+internal fun customColorScheme(palette: CustomThemePalette): ColorScheme {
+    fun color(value: String) = Color(0xFF000000 or value.substring(1).toLong(16))
+    fun ink(value: Color) = if (value.luminance() >= 0.179f) Color.Black else Color.White
+    val primary = color(palette.primary)
+    val secondary = color(palette.secondary)
+    val tertiary = color(palette.tertiary)
+    val background = color(palette.background)
+    val surface = color(palette.surface)
+    val base = if (palette.isLight) lightColorScheme() else darkColorScheme()
+    val primaryContainer = lerp(surface, primary, 0.15f)
+    val secondaryContainer = lerp(surface, secondary, 0.15f)
+    val tertiaryContainer = lerp(surface, tertiary, 0.15f)
+    return base.copy(
+        primary = primary, onPrimary = ink(primary),
+        primaryContainer = primaryContainer, onPrimaryContainer = ink(primaryContainer),
+        secondary = secondary, onSecondary = ink(secondary),
+        secondaryContainer = secondaryContainer, onSecondaryContainer = ink(secondaryContainer),
+        tertiary = tertiary, onTertiary = ink(tertiary),
+        tertiaryContainer = tertiaryContainer, onTertiaryContainer = ink(tertiaryContainer),
+        background = background, onBackground = ink(background),
+        surface = surface, onSurface = ink(surface),
+        surfaceVariant = surface, onSurfaceVariant = ink(surface),
+        outline = lerp(surface, ink(surface), 0.65f), outlineVariant = lerp(surface, ink(surface), 0.35f),
+        surfaceTint = primary, inverseSurface = ink(surface), inverseOnSurface = surface,
+        inversePrimary = surface, surfaceBright = surface, surfaceDim = background,
+        surfaceContainerLowest = background, surfaceContainerLow = surface,
+        surfaceContainer = surface, surfaceContainerHigh = surface, surfaceContainerHighest = surface
+    )
+}
+
 @Composable
 fun MyApplicationTheme(
     appTheme: AppTheme = AppTheme.COSMICO,
@@ -459,6 +492,8 @@ fun MyApplicationTheme(
     allowImageDownloads: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val palette = if (advanced[SettingKey.APPEARANCE_MODE] == "custom")
+        CustomThemePalette.parse(advanced[SettingKey.CUSTOM_PALETTE]) else null
     val original = colorSchemeForTheme(appTheme)
     val accent = when (advanced[SettingKey.ACCENT]) {
         "blue" -> if (appTheme.isPaper) Color(0xFF164CA0) else Color(0xFF69D2FF)
@@ -467,7 +502,7 @@ fun MyApplicationTheme(
         "amber" -> if (appTheme.isPaper) Color(0xFF804600) else Color(0xFFFFD073)
         else -> null
     }
-    val colorScheme = if (accent == null) original else original.copy(
+    val colorScheme = if (palette != null) customColorScheme(palette) else if (accent == null) original else original.copy(
         primary = accent,
         onPrimary = if (accent.luminance() > 0.179f) Color.Black else Color.White
     )
@@ -476,8 +511,8 @@ fun MyApplicationTheme(
 
     CompositionLocalProvider(
         LocalIconScale provides appIconSize.scale,
-        LocalPureBlackTheme provides (appTheme == AppTheme.AMOLED_PURE),
-        LocalFlatTheme provides appTheme.isFlat,
+        LocalPureBlackTheme provides (palette == null && appTheme == AppTheme.AMOLED_PURE),
+        LocalFlatTheme provides (palette != null || appTheme.isFlat),
         LocalAdvancedSettings provides advanced,
         LocalImageDownloadsAllowed provides allowImageDownloads
     ) {

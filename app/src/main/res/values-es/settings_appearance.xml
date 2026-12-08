@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_custom_theme">Tema personalizado</string>
+    <string name="settings_theme_schedule">Programación de temas</string>
+    <string name="settings_palette_primary">Primario</string>
+    <string name="settings_palette_secondary">Secundario</string>
+    <string name="settings_palette_tertiary">Terciario</string>
+    <string name="settings_palette_background">Fondo</string>
+    <string name="settings_palette_surface">Superficie</string>
+    <string name="settings_palette_hex">HEX / RGB</string>
+    <string name="settings_palette_invalid">Usa cinco colores HEX válidos, fondos con la misma luminosidad relativa y contraste mínimo de 4,5:1 entre los acentos y ambos fondos.</string>
+    <string name="settings_palette_preview">Vista previa</string>
+    <string name="settings_palette_light">Paleta clara</string>
+    <string name="settings_palette_dark">Paleta oscura</string>
+    <string name="settings_appearance_mode_desc">Solo se aplica un modo de apariencia a la vez. Los colores y horarios guardados se conservan al cambiar de modo. Seleccionar un tema predefinido vuelve al modo manual.</string>
+    <string name="settings_schedule_day">Tema de día</string>
+    <string name="settings_schedule_night">Tema de noche</string>
+    <string name="settings_schedule_start_day">Inicio del día (HH:mm)</string>
+    <string name="settings_schedule_start_night">Inicio de la noche (HH:mm)</string>
+    <string name="settings_schedule_invalid">Introduce dos horas distintas y válidas en formato de 24 horas.</string>
+    <string name="settings_appearance_disable">Desactivar</string>
+    <string name="settings_schedule_local_time">Usa la hora local del dispositivo. Se aplica al abrir la aplicación y se actualiza durante su uso.</string>
+    <string name="settings_appearance_mode">Modo de apariencia</string>
+    <string name="settings_appearance_manual">Manual</string>
+</resources>

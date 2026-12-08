@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_custom_theme">Custom theme</string>
+    <string name="settings_theme_schedule">Theme schedule</string>
+    <string name="settings_palette_primary">Primary</string>
+    <string name="settings_palette_secondary">Secondary</string>
+    <string name="settings_palette_tertiary">Tertiary</string>
+    <string name="settings_palette_background">Background</string>
+    <string name="settings_palette_surface">Surface</string>
+    <string name="settings_palette_hex">HEX / RGB</string>
+    <string name="settings_palette_invalid">Use five valid HEX colors, backgrounds with the same light/dark polarity and at least 4.5:1 contrast between accents and both backgrounds.</string>
+    <string name="settings_palette_preview">Preview</string>
+    <string name="settings_palette_light">Light palette</string>
+    <string name="settings_palette_dark">Dark palette</string>
+    <string name="settings_appearance_mode_desc">Only one appearance mode is active at a time. Saved colors and schedules are kept when switching modes. Selecting a built-in theme returns to manual mode.</string>
+    <string name="settings_schedule_day">Day theme</string>
+    <string name="settings_schedule_night">Night theme</string>
+    <string name="settings_schedule_start_day">Day starts (HH:mm)</string>
+    <string name="settings_schedule_start_night">Night starts (HH:mm)</string>
+    <string name="settings_schedule_invalid">Enter two different valid times in 24-hour format.</string>
+    <string name="settings_appearance_disable">Disable</string>
+    <string name="settings_schedule_local_time">Uses the device local time. Applies when the app opens and updates while it is in use.</string>
+    <string name="settings_appearance_mode">Appearance mode</string>
+    <string name="settings_appearance_manual">Manual</string>
+</resources>

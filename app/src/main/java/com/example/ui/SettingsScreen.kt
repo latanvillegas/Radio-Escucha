@@ -138,6 +138,12 @@ internal fun SettingsContent(
     var picker by rememberSaveable { mutableStateOf<SettingsPicker?>(null) }
     var showLanguagePacks by rememberSaveable { mutableStateOf(false) }
     var showMaintenance by rememberSaveable { mutableStateOf(false) }
+    var showCustomTheme by rememberSaveable { mutableStateOf(false) }
+    var showThemeSchedule by rememberSaveable { mutableStateOf(false) }
+    val customPalette = advanced[SettingKey.CUSTOM_PALETTE]
+    val themeSchedule = advanced[SettingKey.THEME_SCHEDULE]
+    val customActive = advanced[SettingKey.APPEARANCE_MODE] == "custom"
+    val scheduleActive = advanced[SettingKey.APPEARANCE_MODE] == "schedule"
     val externalLanguage = LocalLanguagePack.current
     var advancedPicker by rememberSaveable { mutableStateOf<SettingKey?>(null) }
     var qualityPicker by rememberSaveable { mutableStateOf(false) }
@@ -220,14 +226,25 @@ internal fun SettingsContent(
                     PreferenceRow(
                         icon = Icons.Default.Palette,
                         title = stringResource(R.string.settings_theme),
-                        value = stringResource(currentTheme.labelRes()),
+                        value = if (customActive) stringResource(R.string.settings_custom_theme) else stringResource(currentTheme.labelRes()),
                         modifier = Modifier.testTag("settings_theme"),
                         onClick = { picker = SettingsPicker.THEME }
                     )
                     SettingsDivider()
                     PreferenceRow(Icons.Default.ColorLens, stringResource(R.string.settings_accent),
-                        stringResource(settingValueLabel(SettingKey.ACCENT, advanced[SettingKey.ACCENT])),
+                        if (customActive) stringResource(R.string.settings_custom_theme)
+                        else stringResource(settingValueLabel(SettingKey.ACCENT, advanced[SettingKey.ACCENT])),
                         onClick = { advancedPicker = SettingKey.ACCENT })
+                    SettingsDivider()
+                    PreferenceRow(Icons.Default.Palette, stringResource(R.string.settings_custom_theme),
+                        stringResource(if (customActive) R.string.settings_preference_on else R.string.settings_preference_off),
+                        modifier = Modifier.testTag("settings_custom_theme"),
+                        onClick = { showCustomTheme = true })
+                    SettingsDivider()
+                    PreferenceRow(Icons.Default.Schedule, stringResource(R.string.settings_theme_schedule),
+                        stringResource(if (scheduleActive) R.string.settings_preference_on else R.string.settings_preference_off),
+                        modifier = Modifier.testTag("settings_theme_schedule"),
+                        onClick = { showThemeSchedule = true })
 
                 }
                 SettingsGroup("accessibility", Icons.Default.Visibility, stringResource(R.string.settings_accessibility), stringResource(R.string.settings_accessibility_desc), false, searchTerms = settingsSearchTerms("accessibility")) {
@@ -499,6 +516,12 @@ internal fun SettingsContent(
 
     if (showLanguagePacks) LanguagePackManager(onDismiss = { showLanguagePacks = false })
     if (showMaintenance) SettingsMaintenance(onDismiss = { showMaintenance = false })
+    if (showCustomTheme) CustomThemeDialog(customPalette, customActive, currentTheme.isPaper,
+        onSave = { onAdvancedChange(SettingKey.CUSTOM_PALETTE, it); showCustomTheme = false },
+        onDismiss = { showCustomTheme = false })
+    if (showThemeSchedule) ThemeScheduleDialog(themeSchedule, scheduleActive,
+        onSave = { onAdvancedChange(SettingKey.THEME_SCHEDULE, it); showThemeSchedule = false },
+        onDismiss = { showThemeSchedule = false })
 
     when (picker) {
         SettingsPicker.LANGUAGE -> PreferencePicker(
@@ -516,7 +539,7 @@ internal fun SettingsContent(
             label = { stringResource(it.labelRes()) },
             preview = { ThemeSwatch(it) },
             onDismiss = { picker = null },
-            onSelect = { picker = null; if (it != currentTheme) onThemeChange(it) }
+            onSelect = { picker = null; if (it != currentTheme || customActive || scheduleActive) onThemeChange(it) }
         )
         SettingsPicker.FONT_SIZE -> PreferencePicker(
             title = stringResource(R.string.ui_tamano_de_fuente),
@@ -543,6 +566,9 @@ internal fun settingTitle(key: SettingKey): Int = when (key) {
     SettingKey.PLAYER_MODE -> R.string.settings_player_mode
     SettingKey.DENSITY -> R.string.settings_density
     SettingKey.ACCENT -> R.string.settings_accent
+    SettingKey.CUSTOM_PALETTE -> R.string.settings_custom_theme
+    SettingKey.THEME_SCHEDULE -> R.string.settings_theme_schedule
+    SettingKey.APPEARANCE_MODE -> R.string.settings_appearance_mode
     SettingKey.COPY_FORMAT -> R.string.settings_copy_format
     else -> R.string.ui_ajustes
 }
@@ -555,6 +581,9 @@ internal fun settingValueLabel(key: SettingKey, value: String): Int = when (valu
     "normal" -> R.string.size_normal
     "comfortable" -> R.string.settings_comfortable
     "theme" -> R.string.settings_theme_default
+    "manual" -> R.string.settings_appearance_manual
+    "custom" -> R.string.settings_custom_theme
+    "schedule" -> R.string.settings_theme_schedule
     "blue" -> R.string.settings_blue
     "green" -> R.string.settings_green
     "violet" -> R.string.settings_violet

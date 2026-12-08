@@ -1,0 +1,183 @@
+package com.example.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.data.AppTheme
+import com.example.data.CustomThemePalette
+import com.example.data.ThemeSchedule
+import com.example.ui.theme.customColorScheme
+import kotlin.math.roundToInt
+
+private val paletteRoles = listOf(
+    R.string.settings_palette_primary, R.string.settings_palette_secondary,
+    R.string.settings_palette_tertiary, R.string.settings_palette_background,
+    R.string.settings_palette_surface
+)
+
+@Composable
+internal fun CustomThemeDialog(current: String, isActive: Boolean, isLight: Boolean, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    val initial = CustomThemePalette.parse(current) ?: if (isLight) CustomThemePalette.lightDefault else CustomThemePalette.darkDefault
+    var draft by rememberSaveable { mutableStateOf(initial.encode()) }
+    var role by rememberSaveable { mutableStateOf(0) }
+    val colors = draft.split('|')
+    val selected = colors[role]
+    val canonical = CustomThemePalette.canonicalHex(selected)
+    val palette = CustomThemePalette.parse(colors.joinToString("|") { CustomThemePalette.canonicalHex(it) ?: it })
+    fun change(value: String) {
+        draft = colors.toMutableList().also { it[role] = value }.joinToString("|")
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_custom_theme)) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.settings_appearance_mode_desc), style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { draft = CustomThemePalette.darkDefault.encode() }) {
+                        Text(stringResource(R.string.settings_palette_dark))
+                    }
+                    OutlinedButton(onClick = { draft = CustomThemePalette.lightDefault.encode() }) {
+                        Text(stringResource(R.string.settings_palette_light))
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    paletteRoles.forEachIndexed { index, label ->
+                        FilterChip(selected = role == index, onClick = { role = index },
+                            label = { Text(stringResource(label)) })
+                    }
+                }
+                OutlinedTextField(
+                    value = selected,
+                    onValueChange = { if (it.length <= 7 && '|' !in it) change(it) },
+                    label = { Text(stringResource(R.string.settings_palette_hex)) },
+                    singleLine = true, isError = canonical == null,
+                    modifier = Modifier.fillMaxWidth().testTag("settings_palette_hex")
+                )
+                val rgb = (canonical ?: "#000000").substring(1).toInt(16)
+                val channels = intArrayOf((rgb shr 16) and 255, (rgb shr 8) and 255, rgb and 255)
+                listOf("R", "G", "B").forEachIndexed { index, name ->
+                    Text("$name: ${channels[index]}", style = MaterialTheme.typography.bodyMedium)
+                    Slider(value = channels[index].toFloat(), onValueChange = {
+                        val values = channels.copyOf()
+                        values[index] = it.roundToInt().coerceIn(0, 255)
+                        change(CustomThemePalette.rgb(values[0], values[1], values[2]))
+                    }, valueRange = 0f..255f, modifier = Modifier.testTag("settings_palette_rgb_$name").semantics { contentDescription = name })
+                }
+                canonical?.let {
+                    Box(Modifier.fillMaxWidth().height(36.dp)
+                        .background(Color(0xFF000000 or it.substring(1).toLong(16)), RoundedCornerShape(8.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)))
+                }
+                if (palette != null) {
+                    val scheme = customColorScheme(palette)
+                    Column(Modifier.fillMaxWidth().background(scheme.background, RoundedCornerShape(8.dp)).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.settings_palette_preview), color = scheme.onBackground)
+                        Surface(color = scheme.surface, contentColor = scheme.onSurface,
+                            shape = RoundedCornerShape(8.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text(stringResource(R.string.settings_palette_surface))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(scheme.primary, scheme.secondary, scheme.tertiary).forEach { color ->
+                                        Box(Modifier.weight(1f).height(28.dp).background(color, RoundedCornerShape(4.dp)))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Text(stringResource(R.string.settings_palette_invalid), color = MaterialTheme.colorScheme.error)
+                }
+                if (isActive) OutlinedButton(onClick = { onSave("off") }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.settings_appearance_disable))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = palette != null, onClick = { palette?.let { onSave(it.encode()) } }) {
+                Text(stringResource(R.string.settings_confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } }
+    )
+}
+
+@Composable
+private fun ScheduledThemePicker(label: String, selected: AppTheme, onSelect: (AppTheme) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Text(label, style = MaterialTheme.typography.bodyMedium)
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(selected.labelRes()), Modifier.weight(1f))
+            ThemeSwatch(selected)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            modifier = Modifier.heightIn(max = 320.dp)) {
+            AppTheme.entries.forEach { theme ->
+                DropdownMenuItem(text = { Text(stringResource(theme.labelRes())) },
+                    leadingIcon = { ThemeSwatch(theme) },
+                    onClick = { expanded = false; onSelect(theme) })
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ThemeScheduleDialog(current: String, isActive: Boolean, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    val initial = ThemeSchedule.parse(current) ?: ThemeSchedule.default
+    var dayStart by rememberSaveable { mutableStateOf(ThemeSchedule.formatTime(initial.dayStart)) }
+    var nightStart by rememberSaveable { mutableStateOf(ThemeSchedule.formatTime(initial.nightStart)) }
+    var dayTheme by rememberSaveable { mutableStateOf(initial.dayTheme) }
+    var nightTheme by rememberSaveable { mutableStateOf(initial.nightTheme) }
+    val day = ThemeSchedule.parseTime(dayStart)
+    val night = ThemeSchedule.parseTime(nightStart)
+    val valid = day != null && night != null && day != night
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_theme_schedule)) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.settings_appearance_mode_desc), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.settings_schedule_local_time), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(dayStart, { if (it.length <= 5) dayStart = it },
+                    label = { Text(stringResource(R.string.settings_schedule_start_day)) },
+                    singleLine = true, isError = day == null || day == night,
+                    modifier = Modifier.fillMaxWidth().testTag("settings_schedule_day_start"))
+                ScheduledThemePicker(stringResource(R.string.settings_schedule_day), dayTheme) { dayTheme = it }
+                OutlinedTextField(nightStart, { if (it.length <= 5) nightStart = it },
+                    label = { Text(stringResource(R.string.settings_schedule_start_night)) },
+                    singleLine = true, isError = night == null || day == night,
+                    modifier = Modifier.fillMaxWidth().testTag("settings_schedule_night_start"))
+                ScheduledThemePicker(stringResource(R.string.settings_schedule_night), nightTheme) { nightTheme = it }
+                if (!valid) Text(stringResource(R.string.settings_schedule_invalid), color = MaterialTheme.colorScheme.error)
+                if (isActive) OutlinedButton(onClick = { onSave("off") }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.settings_appearance_disable))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = valid, onClick = {
+                if (day != null && night != null && day != night) onSave(ThemeSchedule(day, night, dayTheme, nightTheme).encode())
+            }) { Text(stringResource(R.string.settings_confirm)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } }
+    )
+}

@@ -6,7 +6,11 @@ import com.example.R
 // Index section labels and actual setting descriptions, not hard-coded English keywords.
 private val settingsSearchResources = mapOf(
     "general" to listOf(R.string.settings_general, R.string.settings_section_general, R.string.settings_language, R.string.language_pack_builtin, R.string.language_pack_manage, R.string.language_pack_description, R.string.settings_startup, R.string.settings_startup_desc, R.string.settings_player_mode),
-    "appearance" to listOf(R.string.settings_appearance, R.string.settings_section_appearance, R.string.settings_theme, R.string.settings_accent),
+    "appearance" to listOf(R.string.settings_appearance, R.string.settings_section_appearance, R.string.settings_theme, R.string.settings_accent, R.string.settings_custom_theme,
+        R.string.settings_theme_schedule, R.string.settings_palette_hex, R.string.settings_palette_primary,
+        R.string.settings_palette_secondary, R.string.settings_palette_tertiary, R.string.settings_palette_background,
+        R.string.settings_palette_surface, R.string.settings_schedule_day, R.string.settings_schedule_night,
+        R.string.settings_schedule_start_day, R.string.settings_schedule_start_night),
     "accessibility" to listOf(R.string.settings_accessibility, R.string.settings_accessibility_desc, R.string.ui_tamano_de_fuente, R.string.ui_tamano_de_iconos, R.string.settings_density, R.string.station_animations, R.string.station_animations_description),
     "playback" to listOf(R.string.settings_playback, R.string.settings_section_playback, R.string.settings_reconnect, R.string.settings_reconnect_desc, R.string.settings_quality, R.string.settings_auto, R.string.settings_single_track, R.string.settings_quality_unavailable, R.string.settings_quality),
     "music" to listOf(R.string.settings_music_info, R.string.settings_section_music, R.string.settings_metadata, R.string.settings_metadata_desc, R.string.settings_artwork, R.string.settings_artwork_desc, R.string.settings_copy_format),

@@ -211,7 +211,18 @@ private fun preferenceValue(key: String, value: String): String = when (key) {
         "off", "false" -> stringResource(R.string.settings_preference_off)
         else -> {
             val setting = com.example.data.SettingKey.entries.firstOrNull { it.storageKey.name == key }
-            if (setting == null) value else stringResource(settingValueLabel(setting, value))
+            when (setting) {
+                com.example.data.SettingKey.CUSTOM_PALETTE ->
+                    com.example.data.CustomThemePalette.parse(value)?.colors?.joinToString(" · ") ?: value
+                com.example.data.SettingKey.THEME_SCHEDULE -> {
+                    val schedule = com.example.data.ThemeSchedule.parse(value)
+                    if (schedule == null) value else
+                        "${com.example.data.ThemeSchedule.formatTime(schedule.dayStart)} ${stringResource(schedule.dayTheme.labelRes())} · " +
+                        "${com.example.data.ThemeSchedule.formatTime(schedule.nightStart)} ${stringResource(schedule.nightTheme.labelRes())}"
+                }
+                null -> value
+                else -> stringResource(settingValueLabel(setting, value))
+            }
         }
     }
 }

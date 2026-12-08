@@ -1,0 +1,121 @@
+package com.example
+
+import android.content.Context
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.AdvancedPreferences
+import com.example.data.AppTheme
+import com.example.data.CustomThemePalette
+import com.example.data.SettingKey
+import com.example.data.SettingsBackup
+import com.example.data.ThemePreferences
+import com.example.data.ThemeSchedule
+import com.example.ui.theme.customColorScheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class SettingsAppearanceTest {
+    @Test
+    fun palettesValidateAndProvideReadableMaterialRoles() {
+        assertEquals("#AB12FF", CustomThemePalette.canonicalHex("ab12ff"))
+        assertEquals("#00FF80", CustomThemePalette.rgb(0, 255, 128))
+        assertNull(CustomThemePalette.canonicalHex("#FFABCDEF"))
+        assertTrue(runCatching { CustomThemePalette.rgb(-1, 0, 0) }.isFailure)
+        for (palette in listOf(CustomThemePalette.darkDefault, CustomThemePalette.lightDefault)) {
+            assertEquals(palette, CustomThemePalette.parse(palette.encode()))
+            val scheme = customColorScheme(palette)
+            fun contrast(a: Color, b: Color): Float =
+                (maxOf(a.luminance(), b.luminance()) + 0.05f) /
+                    (minOf(a.luminance(), b.luminance()) + 0.05f)
+            val pairs = listOf(scheme.primary to scheme.onPrimary, scheme.secondary to scheme.onSecondary,
+                scheme.tertiary to scheme.onTertiary, scheme.background to scheme.onBackground,
+                scheme.surface to scheme.onSurface, scheme.primaryContainer to scheme.onPrimaryContainer,
+                scheme.inverseSurface to scheme.inversePrimary, scheme.primary to scheme.surface)
+            assertTrue(pairs.all { (a, b) -> contrast(a, b) >= 4.5f })
+        }
+        val dark = CustomThemePalette.darkDefault
+        assertNull(CustomThemePalette.parse(dark.copy(primary = dark.surface).encode()))
+        assertNull(CustomThemePalette.parse(dark.copy(background = "#FFFFFF").encode()))
+        assertNull(CustomThemePalette.parse(dark.encode() + "|#000000"))
+        assertEquals(17, AppTheme.entries.size)
+    }
+
+    @Test
+    fun scheduleUsesInclusiveStartAndSupportsMidnight() {
+        val schedule = ThemeSchedule(420, 1140, AppTheme.PAPER_MODERN, AppTheme.AMOLED_PURE)
+        assertEquals(AppTheme.AMOLED_PURE, schedule.themeAt(419))
+        assertEquals(AppTheme.PAPER_MODERN, schedule.themeAt(420))
+        assertEquals(AppTheme.PAPER_MODERN, schedule.themeAt(1139))
+        assertEquals(AppTheme.AMOLED_PURE, schedule.themeAt(1140))
+        val wrapped = schedule.copy(dayStart = 1200, nightStart = 360)
+        assertEquals(AppTheme.PAPER_MODERN, wrapped.themeAt(1439))
+        assertEquals(AppTheme.PAPER_MODERN, wrapped.themeAt(0))
+        assertEquals(AppTheme.AMOLED_PURE, wrapped.themeAt(360))
+        assertEquals(wrapped, ThemeSchedule.parse(wrapped.encode()))
+        assertNull(ThemeSchedule.parseTime("24:00"))
+        assertNull(ThemeSchedule.parseTime("12:60"))
+        assertNull(ThemeSchedule.parse("08:00|08:00|COSMICO|AMOLED"))
+        assertNull(ThemeSchedule.parse("08:00|20:00|INVALID|AMOLED"))
+    }
+
+    @Test
+    fun switchingAppearanceModesKeepsSavedConfigurationAndLegacyBackupMigrates() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = AdvancedPreferences(context)
+        val themes = ThemePreferences(context)
+        val original = SettingsBackup.current(context)
+        try {
+            themes.setTheme(AppTheme.COSMICO)
+            val palette = CustomThemePalette.lightDefault.encode()
+            val schedule = ThemeSchedule(420, 1140, AppTheme.AMOLED_PURE, AppTheme.AMOLED_PURE).encode()
+            preferences.set(SettingKey.CUSTOM_PALETTE, palette)
+            assertEquals("custom", preferences.settings.first()[SettingKey.APPEARANCE_MODE])
+            assertEquals(AppTheme.PAPER_MODERN, themes.themeFlow.first())
+            preferences.set(SettingKey.THEME_SCHEDULE, schedule)
+            assertEquals("schedule", preferences.settings.first()[SettingKey.APPEARANCE_MODE])
+            assertEquals(palette, preferences.settings.first()[SettingKey.CUSTOM_PALETTE])
+            assertEquals(AppTheme.AMOLED_PURE, themes.themeFlow.first())
+            preferences.set(SettingKey.THEME_SCHEDULE, "off")
+            assertEquals("manual", preferences.settings.first()[SettingKey.APPEARANCE_MODE])
+            assertEquals(schedule, preferences.settings.first()[SettingKey.THEME_SCHEDULE])
+            assertEquals(AppTheme.COSMICO, themes.themeFlow.first())
+            preferences.set(SettingKey.APPEARANCE_MODE, "custom")
+            val current = SettingsBackup.current(context)
+            assertEquals(current, SettingsBackup.decode(SettingsBackup.encode(current)))
+            val modeKey = SettingKey.APPEARANCE_MODE.storageKey.name
+            val paletteKey = SettingKey.CUSTOM_PALETTE.storageKey.name
+            val scheduleKey = SettingKey.THEME_SCHEDULE.storageKey.name
+            assertTrue(runCatching { SettingsBackup.encode(current + (paletteKey to "off")) }.isFailure)
+            val legacy = current - setOf(modeKey, paletteKey, scheduleKey)
+            val v1 = JSONObject().put("schema_version", 1).put("preferences", JSONObject(legacy))
+            val migrated = SettingsBackup.decode(v1.toString().toByteArray())
+            assertEquals(legacy, migrated - setOf(modeKey, paletteKey, scheduleKey))
+            assertEquals("manual", migrated[modeKey])
+            assertEquals("off", migrated[paletteKey])
+            assertEquals("off", migrated[scheduleKey])
+            val before = SettingsBackup.apply(context, SettingsBackup.profiles.getValue("battery"))
+            assertEquals("manual", preferences.settings.first()[SettingKey.APPEARANCE_MODE])
+            assertEquals(palette, preferences.settings.first()[SettingKey.CUSTOM_PALETTE])
+            assertEquals(schedule, preferences.settings.first()[SettingKey.THEME_SCHEDULE])
+            SettingsBackup.apply(context, before)
+            assertEquals("custom", preferences.settings.first()[SettingKey.APPEARANCE_MODE])
+            themes.setTheme(AppTheme.AMOLED)
+            assertEquals("manual", preferences.settings.first()[SettingKey.APPEARANCE_MODE])
+            assertEquals(palette, preferences.settings.first()[SettingKey.CUSTOM_PALETTE])
+            SettingsBackup.reset(context, "appearance")
+            assertEquals("off", preferences.settings.first()[SettingKey.CUSTOM_PALETTE])
+            assertEquals("off", preferences.settings.first()[SettingKey.THEME_SCHEDULE])
+        } finally {
+            SettingsBackup.apply(context, original)
+        }
+    }
+}
