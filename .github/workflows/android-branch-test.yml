@@ -43,7 +43,30 @@ jobs:
           set -euo pipefail
           umask 077
           keytool -genkeypair -keystore "$RUNNER_TEMP/openradio-dev-test.p12" -storetype PKCS12 -storepass android -keypass android -alias devtest -keyalg RSA -keysize 2048 -validity 30 -dname "CN=OpenRadio Dev Test,O=Development,C=PE"
-      - name: Test, lint and assemble release
+      - name: Run Android unit tests and lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testDebugUnitTest :app:lintRelease --continue --build-cache --parallel --no-daemon
+      - name: Report unit test totals
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          reports = sorted(pathlib.Path("app/build/test-results/testDebugUnitTest").glob("TEST-*.xml"))
+          if not reports:
+              print("No Android unit test XML reports generated.")
+          else:
+              totals = dict.fromkeys(("tests", "failures", "errors", "skipped"), 0)
+              for report in reports:
+                  suite = ET.parse(report).getroot()
+                  for key in totals:
+                      totals[key] += int(suite.get(key, "0"))
+              print("Android unit test totals:", totals)
+          PY
+      - name: Assemble Release
         shell: bash
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/openradio-dev-test.p12
@@ -52,7 +75,7 @@ jobs:
           ANDROID_KEY_PASSWORD: android
         run: |
           set -euo pipefail
-          ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --build-cache --parallel --no-daemon
+          ./gradlew :app:assembleRelease --build-cache --parallel --no-daemon
       - name: Report full Android Lint diagnostics
         if: always()
         shell: bash

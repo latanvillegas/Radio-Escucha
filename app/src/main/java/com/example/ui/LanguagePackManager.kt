@@ -145,15 +145,8 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
 
     remoteCatalog?.let { snapshot ->
         val installed = remember(state.installed) { state.installed.associateBy { it.code } }
-        // Hash the actual installed packs off the UI thread; refresh on pack changes.
-        val currentHashes by produceState<Map<String, Boolean>>(emptyMap(), snapshot, state.installed) {
-            value = withContext(Dispatchers.IO) {
-                snapshot.entries.associate { entry ->
-                    entry.code to (installed[entry.code]?.let {
-                        LanguagePacks.matchesRemote(context, it, entry.sha256)
-                    } == true)
-                }
-            }
+        val currentHashes = rememberCatalogHashes(snapshot.entries, installed) { pack, sha ->
+            LanguagePacks.matchesRemote(context, pack, sha)
         }
         val visible = snapshot.entries.filter { entry ->
             val localName = java.util.Locale.forLanguageTag(entry.code).getDisplayLanguage()
@@ -294,4 +287,28 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
             dismissButton = { TextButton(onClick = { removing = null }, enabled = !busy) { Text(stringResource(R.string.ui_cancelar)) } }
         )
     }
+}
+
+
+/** Invalidate old receipts immediately when the catalog or installed packs change.
+ * The keyed effect cancels obsolete work, and only the current result is published.
+ */
+@Composable
+internal fun rememberCatalogHashes(
+    entries: List<RemoteLanguageEntry>,
+    installed: Map<String, LanguagePack>,
+    matches: (LanguagePack, String) -> Boolean
+): Map<String, Boolean> {
+    var hashes by remember(entries, installed) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    val verify by rememberUpdatedState(matches)
+    LaunchedEffect(entries, installed) {
+        val checker = verify
+        val verified = withContext(Dispatchers.IO) {
+            entries.associate { entry ->
+                entry.code to (installed[entry.code]?.let { checker(it, entry.sha256) } == true)
+            }
+        }
+        hashes = verified
+    }
+    return hashes
 }

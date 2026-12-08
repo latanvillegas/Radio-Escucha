@@ -39,6 +39,9 @@ def check_dependency_graph(graph: str) -> list[str]:
     errors = []
     coordinate = re.compile(r"\b([A-Za-z0-9_.-]+):([A-Za-z0-9_.-]+):([A-Za-z0-9_.+-]+)")
     for line_number, line in enumerate(graph.splitlines(), start=1):
+        # Gradle's dependencies task can exit successfully with unresolved nodes.
+        if re.search(r"\bFAILED\s*(?:\(.*\))?$", line):
+            errors.append(f"Unresolved runtime dependency at line {line_number}: {line.strip()}")
         for match in coordinate.finditer(line):
             group = match.group(1)
             if any(group == blocked or group.startswith(blocked + ".")

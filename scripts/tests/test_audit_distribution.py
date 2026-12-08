@@ -22,6 +22,10 @@ class DistributionAuditTest(unittest.TestCase):
         graph = "+--- androidx.media3:media3-exoplayer:1.3.1\n"
         self.assertEqual([], check_dependency_graph(graph))
 
+    def test_rejects_unresolved_runtime_dependencies(self):
+        graph = "+--- androidx.example:missing:1.0 FAILED\n"
+        self.assertTrue(check_dependency_graph(graph))
+
     def test_current_project_network_policy(self):
         self.assertEqual([], check_project(ROOT))
 
