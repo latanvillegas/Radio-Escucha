@@ -2,7 +2,6 @@ package com.example
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,8 +11,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.example.data.LanguagePack
 import com.example.data.RemoteLanguageEntry
 import com.example.ui.rememberCatalogHashes
-import java.util.concurrent.atomic.AtomicReference
-import org.junit.Assert.assertEquals
+import kotlinx.coroutines.Dispatchers
 import com.example.ui.LocalLanguagePack
 import com.example.ui.stringResource
 import com.example.ui.theme.MyApplicationTheme
@@ -53,25 +51,38 @@ class LanguagePackUiTest {
         val entry = RemoteLanguageEntry("de", "Deutsch", "openradio-de.json", "a".repeat(64), 100, 1)
         val catalog = mutableStateOf(listOf(entry))
         val installed = mutableStateOf(mapOf(original.code to original))
-        val observed = AtomicReference<Map<String, Boolean>>(emptyMap())
+        val revision = mutableStateOf(0L)
+        var receiptMatches = true
         compose.setContent {
-            val hashes = rememberCatalogHashes(catalog.value, installed.value) { pack, sha ->
-                pack == original && sha == entry.sha256
+            // The test checker is synchronous and has no I/O. Production keeps Dispatchers.IO.
+            val hashes = rememberCatalogHashes(catalog.value, installed.value,
+                receiptRevision = revision.value, dispatcher = Dispatchers.Unconfined) { pack, sha ->
+                receiptMatches && pack == original && sha == entry.sha256
             }
-            SideEffect { observed.set(hashes) }
+            MyApplicationTheme {
+                Text(when (hashes["de"]) {
+                    true -> "current"
+                    false -> "outdated"
+                    null -> "checking"
+                })
+            }
         }
-        compose.waitUntil(10_000) { observed.get()["de"] == true }
+        compose.onNodeWithText("current").assertIsDisplayed()
         compose.runOnIdle { catalog.value = listOf(entry.copy(sha256 = "b".repeat(64))) }
-        compose.waitUntil(10_000) { observed.get()["de"] == false }
+        compose.onNodeWithText("outdated").assertIsDisplayed()
         compose.runOnIdle { catalog.value = listOf(entry) }
-        compose.waitUntil(10_000) { observed.get()["de"] == true }
+        compose.onNodeWithText("current").assertIsDisplayed()
         compose.runOnIdle { installed.value = mapOf("de" to original.copy(name = "Deutsch neu")) }
-        compose.waitUntil(10_000) { observed.get()["de"] == false }
+        compose.onNodeWithText("outdated").assertIsDisplayed()
         compose.runOnIdle { installed.value = mapOf(original.code to original) }
-        compose.waitUntil(10_000) { observed.get()["de"] == true }
+        compose.onNodeWithText("current").assertIsDisplayed()
+        // Same pack and same catalog, but a manual reinstall invalidated its receipt.
+        compose.runOnIdle { receiptMatches = false; revision.value++ }
+        compose.onNodeWithText("outdated").assertIsDisplayed()
+        compose.runOnIdle { receiptMatches = true; revision.value++ }
+        compose.onNodeWithText("current").assertIsDisplayed()
         compose.runOnIdle { installed.value = emptyMap() }
-        compose.waitUntil(10_000) { observed.get()["de"] == false }
-        assertEquals(mapOf("de" to false), observed.get())
+        compose.onNodeWithText("outdated").assertIsDisplayed()
     }
 
 }

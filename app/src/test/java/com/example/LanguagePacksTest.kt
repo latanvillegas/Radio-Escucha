@@ -105,8 +105,10 @@ class LanguagePacksTest {
             assertTrue(LanguagePacks.matchesRemote(context, installed, hash))
             assertFalse(LanguagePacks.matchesRemote(context, installed, "b".repeat(64)))
             assertFalse(LanguagePacks.matchesRemote(context, installed.copy(name = "Deutsch neu"), hash))
+            val revision = LanguagePacks.state.value.receiptRevision
             LanguagePacks.install(context, german())
             assertFalse(LanguagePacks.matchesRemote(context, german(), hash))
+            assertEquals(revision + 1, LanguagePacks.state.value.receiptRevision)
         } finally {
             if (LanguagePacks.state.value.installed.any { it.code == "de" }) LanguagePacks.remove(context, "de")
         }

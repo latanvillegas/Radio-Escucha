@@ -30,6 +30,7 @@ import com.example.data.LanguagePacks
 import com.example.data.RemoteLanguageCatalog
 import com.example.data.RemoteLanguageEntry
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -145,7 +146,7 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
 
     remoteCatalog?.let { snapshot ->
         val installed = remember(state.installed) { state.installed.associateBy { it.code } }
-        val currentHashes = rememberCatalogHashes(snapshot.entries, installed) { pack, sha ->
+        val currentHashes = rememberCatalogHashes(snapshot.entries, installed, state.receiptRevision) { pack, sha ->
             LanguagePacks.matchesRemote(context, pack, sha)
         }
         val visible = snapshot.entries.filter { entry ->
@@ -297,18 +298,23 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
 internal fun rememberCatalogHashes(
     entries: List<RemoteLanguageEntry>,
     installed: Map<String, LanguagePack>,
+    receiptRevision: Long = 0L,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
     matches: (LanguagePack, String) -> Boolean
 ): Map<String, Boolean> {
-    var hashes by remember(entries, installed) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    // Keep the state object tied to this exact verification generation.
+    val hashes = remember(entries, installed, receiptRevision, dispatcher) {
+        mutableStateOf<Map<String, Boolean>>(emptyMap())
+    }
     val verify by rememberUpdatedState(matches)
-    LaunchedEffect(entries, installed) {
+    LaunchedEffect(entries, installed, receiptRevision, dispatcher) {
         val checker = verify
-        val verified = withContext(Dispatchers.IO) {
+        val verified = withContext(dispatcher) {
             entries.associate { entry ->
                 entry.code to (installed[entry.code]?.let { checker(it, entry.sha256) } == true)
             }
         }
-        hashes = verified
+        hashes.value = verified
     }
-    return hashes
+    return hashes.value
 }

@@ -34,7 +34,8 @@ data class LanguagePack(
 
 data class LanguagePackState(
     val installed: List<LanguagePack> = emptyList(),
-    val activeCode: String? = null
+    val activeCode: String? = null,
+    val receiptRevision: Long = 0L
 ) {
     val active: LanguagePack? get() = installed.firstOrNull { it.code == activeCode }
 }
@@ -193,8 +194,11 @@ object LanguagePacks {
         if (verifiedRemoteSha256 == null) editor.remove(receiptKey)
         else editor.putString(receiptKey, verifiedRemoteSha256 + ":" + fingerprint(pack))
         editor.apply()
-        _state.value = current.copy(installed = (current.installed.filterNot { it.code == pack.code } + pack)
-            .sortedBy { it.name.lowercase(Locale.ROOT) })
+        _state.value = current.copy(
+            installed = (current.installed.filterNot { it.code == pack.code } + pack)
+                .sortedBy { it.name.lowercase(Locale.ROOT) },
+            receiptRevision = current.receiptRevision + 1
+        )
     }
 
     private fun fingerprint(pack: LanguagePack): String {
@@ -229,7 +233,10 @@ object LanguagePacks {
         target.delete()
         check(!target.baseFile.exists())
         prefs(context).edit().remove("remote_receipt_" + code).apply()
-        _state.value = _state.value.copy(installed = _state.value.installed.filterNot { it.code == code })
+        _state.value = _state.value.let { current ->
+            current.copy(installed = current.installed.filterNot { it.code == code },
+                receiptRevision = current.receiptRevision + 1)
+        }
     }
 
     fun template(context: Context): ByteArray {
