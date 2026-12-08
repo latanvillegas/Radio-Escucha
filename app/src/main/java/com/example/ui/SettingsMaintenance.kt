@@ -178,8 +178,17 @@ internal fun SettingsMaintenance(onDismiss: () -> Unit) {
                         // Only undo preferences actually changed by this operation.
                         val changed = values.filterKeys { it in changes }
                         if (changed.isNotEmpty()) {
-                            val previous = withContext(Dispatchers.IO) {
-                                SettingsBackup.apply(context, changed, expected = expected)
+                            val previous = try {
+                                withContext(Dispatchers.IO) {
+                                    SettingsBackup.apply(context, changed, expected = expected)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                // Refresh the preview, but require a fresh user confirmation before writing.
+                                val current = withContext(Dispatchers.IO) { SettingsBackup.current(context) }
+                                preview(values, current)
+                                throw failure
                             }
                             undo = previous.filterKeys { it in changed } to changed
                         }

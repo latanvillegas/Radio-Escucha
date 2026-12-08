@@ -140,13 +140,20 @@ private fun PaletteLibraryControls(
     onBusyChange: (Boolean) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var stored by rememberSaveable { mutableStateOf(library) }
+    var stored by remember { mutableStateOf(library) }
     var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    // DataStore is authoritative after recreation, import or a conflicting write.
+    LaunchedEffect(library) {
+        stored = library
+        if (PaletteLibrary.decode(library).orEmpty().none { it.name == selectedName }) {
+            selectedName = null
+        }
+    }
     val entries = remember(stored) { PaletteLibrary.decode(stored).orEmpty() }
     val selected = entries.firstOrNull { it.name == selectedName }
     val validNew = PaletteLibrary.available(name, entries)
