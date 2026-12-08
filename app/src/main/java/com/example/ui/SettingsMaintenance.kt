@@ -229,6 +229,10 @@ private fun preferenceValue(key: String, value: String): String = when (key) {
             when (setting) {
                 com.example.data.SettingKey.CUSTOM_PALETTE ->
                     com.example.data.CustomThemePalette.parse(value)?.colors?.joinToString(" · ") ?: value
+                com.example.data.SettingKey.PALETTE_LIBRARY ->
+                    com.example.data.PaletteLibrary.decode(value).orEmpty().joinToString("\n") {
+                        it.name + ": " + it.palette.colors.joinToString(" · ")
+                    }.ifBlank { "—" }
                 com.example.data.SettingKey.THEME_SCHEDULE -> {
                     val schedule = com.example.data.ThemeSchedule.parse(value)
                     if (schedule == null) value else

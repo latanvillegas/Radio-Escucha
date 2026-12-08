@@ -17,7 +17,7 @@ private val settingsSearchIndex = mapOf(
     "appearance" to SearchSection(listOf(R.string.settings_appearance, R.string.settings_section_appearance), listOf(
         listOf(R.string.settings_theme),
         listOf(R.string.settings_accent, R.string.settings_blue, R.string.settings_green, R.string.settings_violet, R.string.settings_amber, R.string.settings_theme_default),
-        listOf(R.string.settings_custom_theme, R.string.settings_palette_hex, R.string.settings_palette_primary, R.string.settings_palette_secondary, R.string.settings_palette_tertiary, R.string.settings_palette_background, R.string.settings_palette_surface, R.string.settings_palette_preview, R.string.settings_palette_light, R.string.settings_palette_dark),
+        listOf(R.string.settings_custom_theme, R.string.settings_palette_library, R.string.settings_palette_name, R.string.settings_palette_hex, R.string.settings_palette_primary, R.string.settings_palette_secondary, R.string.settings_palette_tertiary, R.string.settings_palette_background, R.string.settings_palette_surface, R.string.settings_palette_preview, R.string.settings_palette_light, R.string.settings_palette_dark),
         listOf(R.string.settings_theme_schedule, R.string.settings_schedule_day, R.string.settings_schedule_night, R.string.settings_schedule_start_day, R.string.settings_schedule_start_night, R.string.settings_schedule_local_time)
     )),
     "accessibility" to SearchSection(listOf(R.string.settings_accessibility, R.string.settings_accessibility_desc), listOf(

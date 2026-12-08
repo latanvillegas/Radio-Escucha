@@ -21,6 +21,10 @@ import com.example.R
 import com.example.data.AppTheme
 import com.example.data.CustomThemePalette
 import com.example.data.ThemeSchedule
+import com.example.data.PaletteLibrary
+import com.example.data.NamedPalette
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import com.example.ui.theme.customColorScheme
 import kotlin.math.roundToInt
 
@@ -31,10 +35,15 @@ private val paletteRoles = listOf(
 )
 
 @Composable
-internal fun CustomThemeDialog(current: String, isActive: Boolean, isLight: Boolean, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun CustomThemeDialog(
+    current: String, isActive: Boolean, isLight: Boolean,
+    library: String, onLibraryChange: suspend (String, String) -> Unit,
+    onSave: (String) -> Unit, onDismiss: () -> Unit
+) {
     val initial = CustomThemePalette.parse(current) ?: if (isLight) CustomThemePalette.lightDefault else CustomThemePalette.darkDefault
     var draft by rememberSaveable { mutableStateOf(initial.encode()) }
     var role by rememberSaveable { mutableStateOf(0) }
+    var libraryBusy by remember { mutableStateOf(false) }
     val colors = draft.split('|')
     val selected = colors[role]
     val canonical = CustomThemePalette.canonicalHex(selected)
@@ -43,12 +52,15 @@ internal fun CustomThemeDialog(current: String, isActive: Boolean, isLight: Bool
         draft = colors.toMutableList().also { it[role] = value }.joinToString("|")
     }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!libraryBusy) onDismiss() },
         title = { Text(stringResource(R.string.settings_custom_theme)) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.settings_appearance_mode_desc), style = MaterialTheme.typography.bodySmall)
+                PaletteLibraryControls(library, palette, onLibraryChange,
+                    onLoad = { draft = it.encode() }, onBusyChange = { libraryBusy = it })
+                HorizontalDivider()
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { draft = CustomThemePalette.darkDefault.encode() }) {
                         Text(stringResource(R.string.settings_palette_dark))
@@ -105,18 +117,127 @@ internal fun CustomThemeDialog(current: String, isActive: Boolean, isLight: Bool
                 } else {
                     Text(stringResource(R.string.settings_palette_invalid), color = MaterialTheme.colorScheme.error)
                 }
-                if (isActive) OutlinedButton(onClick = { onSave("off") }, modifier = Modifier.fillMaxWidth()) {
+                if (isActive) OutlinedButton(onClick = { onSave("off") }, enabled = !libraryBusy, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.settings_appearance_disable))
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = palette != null, onClick = { palette?.let { onSave(it.encode()) } }) {
+            TextButton(enabled = palette != null && !libraryBusy, onClick = { palette?.let { onSave(it.encode()) } }) {
                 Text(stringResource(R.string.settings_confirm))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !libraryBusy) { Text(stringResource(R.string.ui_cancelar)) } }
     )
+}
+
+@Composable
+private fun PaletteLibraryControls(
+    library: String,
+    palette: CustomThemePalette?,
+    onChange: suspend (String, String) -> Unit,
+    onLoad: (CustomThemePalette) -> Unit,
+    onBusyChange: (Boolean) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var stored by rememberSaveable { mutableStateOf(library) }
+    var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val entries = remember(stored) { PaletteLibrary.decode(stored).orEmpty() }
+    val selected = entries.firstOrNull { it.name == selectedName }
+    val validNew = PaletteLibrary.available(name, entries)
+    val validRename = selected != null && PaletteLibrary.available(name, entries, selected.name) &&
+        PaletteLibrary.canonicalName(name) != selected.name
+    fun persist(updated: List<NamedPalette>, nextSelection: String?) {
+        if (busy) return
+        val expected = stored
+        val encoded = PaletteLibrary.encode(updated)
+        busy = true
+        failed = false
+        onBusyChange(true)
+        scope.launch {
+            try {
+                onChange(expected, encoded)
+                stored = encoded
+                selectedName = nextSelection
+                name = nextSelection.orEmpty()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failed = true
+            } finally {
+                busy = false
+                onBusyChange(false)
+            }
+        }
+    }
+    Text(stringResource(R.string.settings_palette_library) + " (${entries.size}/${PaletteLibrary.MAX_ENTRIES})",
+        style = MaterialTheme.typography.titleMedium)
+    if (entries.isNotEmpty()) {
+        Box(Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { expanded = true }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().testTag("settings_palette_select")) {
+                Text(selected?.name ?: stringResource(R.string.ui_seleccionar))
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+                modifier = Modifier.heightIn(max = 240.dp)) {
+                entries.forEach { entry ->
+                    DropdownMenuItem(text = { Text(entry.name) }, onClick = {
+                        selectedName = entry.name
+                        name = entry.name
+                        onLoad(entry.palette)
+                        expanded = false
+                    }, modifier = Modifier.testTag("settings_palette_entry_" + entry.name))
+                }
+            }
+        }
+    }
+    OutlinedTextField(value = name,
+        onValueChange = { if (it.length <= PaletteLibrary.MAX_NAME_LENGTH) name = it },
+        label = { Text(stringResource(R.string.settings_palette_name)) },
+        singleLine = true, enabled = !busy,
+        isError = name.isNotBlank() && !validNew && !validRename && name != selected?.name,
+        modifier = Modifier.fillMaxWidth().testTag("settings_palette_name"))
+    if (name.isNotBlank() && !validNew && !validRename && name != selected?.name) {
+        Text(stringResource(R.string.settings_palette_name_invalid), color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall)
+    }
+    OutlinedButton(enabled = !busy && palette != null && validNew && entries.size < PaletteLibrary.MAX_ENTRIES,
+        onClick = {
+            val current = palette ?: return@OutlinedButton
+            val newName = PaletteLibrary.canonicalName(name) ?: return@OutlinedButton
+            persist(PaletteLibrary.add(entries, newName, current), newName)
+        }, modifier = Modifier.fillMaxWidth().testTag("settings_palette_save")) {
+        Text(stringResource(R.string.ui_guardar))
+    }
+    if (selected != null) {
+        OutlinedButton(enabled = !busy && validRename, onClick = {
+            val newName = PaletteLibrary.canonicalName(name) ?: return@OutlinedButton
+            persist(PaletteLibrary.rename(entries, selected.name, newName), newName)
+        }, modifier = Modifier.fillMaxWidth().testTag("settings_palette_rename")) {
+            Text(stringResource(R.string.settings_palette_rename))
+        }
+        TextButton(enabled = !busy, onClick = { removing = selected.name },
+            modifier = Modifier.fillMaxWidth().testTag("settings_palette_delete")) {
+            Text(stringResource(R.string.settings_palette_delete))
+        }
+    }
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (failed) Text(stringResource(R.string.settings_operation_error), color = MaterialTheme.colorScheme.error)
+    removing?.let { target ->
+        AlertDialog(onDismissRequest = { removing = null },
+            title = { Text(stringResource(R.string.settings_palette_delete)) },
+            text = { Text(target) },
+            confirmButton = { TextButton(onClick = {
+                removing = null
+                if (entries.any { it.name == target }) persist(PaletteLibrary.remove(entries, target), null)
+            }) { Text(stringResource(R.string.settings_confirm)) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.ui_cancelar)) } })
+    }
 }
 
 @Composable

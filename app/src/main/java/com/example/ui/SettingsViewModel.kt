@@ -58,6 +58,12 @@ class SettingsViewModel(
         viewModelScope.launch { advancedPreferences.set(key, value) }
     }
 
+    internal suspend fun savePaletteLibrary(expected: String, updated: String) {
+        val key = SettingKey.PALETTE_LIBRARY.storageKey.name
+        com.example.data.SettingsBackup.apply(getApplication<Application>(),
+            mapOf(key to updated), expected = mapOf(key to expected))
+    }
+
     fun resetPreferences(onComplete: () -> Unit) {
         viewModelScope.launch {
             advancedPreferences.reset()

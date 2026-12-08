@@ -23,11 +23,13 @@ enum class SettingKey(val defaultValue: String, val allowed: Set<String>) {
     HISTORY("on", setOf("off", "on")),
     CUSTOM_PALETTE("off", setOf("off")),
     THEME_SCHEDULE("off", setOf("off")),
-    APPEARANCE_MODE("manual", setOf("manual", "custom", "schedule"));
+    APPEARANCE_MODE("manual", setOf("manual", "custom", "schedule")),
+    PALETTE_LIBRARY("", setOf(""));
 
     fun accepts(value: String): Boolean = when (this) {
         CUSTOM_PALETTE -> value == "off" || CustomThemePalette.parse(value) != null
         THEME_SCHEDULE -> value == "off" || ThemeSchedule.parse(value) != null
+        PALETTE_LIBRARY -> PaletteLibrary.decode(value) != null
         else -> value in allowed
     }
 

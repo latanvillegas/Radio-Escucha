@@ -27,7 +27,9 @@ internal object SettingsBackup {
 
     private val appearanceModeKeys = setOf(SettingKey.CUSTOM_PALETTE.storageKey.name,
         SettingKey.THEME_SCHEDULE.storageKey.name, SettingKey.APPEARANCE_MODE.storageKey.name)
-    private val v1Keys = defaults.keys - appearanceModeKeys
+    private val libraryKey = SettingKey.PALETTE_LIBRARY.storageKey.name
+    private val v2Keys = defaults.keys - libraryKey
+    private val v1Keys = v2Keys - appearanceModeKeys
     private val manualAppearance = mapOf(SettingKey.APPEARANCE_MODE.storageKey.name to "manual")
     private val migratedAppearance = defaults.filterKeys { it in appearanceModeKeys }
 
@@ -40,7 +42,7 @@ internal object SettingsBackup {
 
     val groups = linkedMapOf(
         "general" to setOf(SettingKey.STARTUP.storageKey.name, SettingKey.PLAYER_MODE.storageKey.name),
-        "appearance" to (setOf("app_theme", SettingKey.ACCENT.storageKey.name) + appearanceModeKeys),
+        "appearance" to (setOf("app_theme", SettingKey.ACCENT.storageKey.name, libraryKey) + appearanceModeKeys),
         "accessibility" to setOf("font_size", "icon_size", "station_animations_enabled", SettingKey.DENSITY.storageKey.name),
         "playback" to setOf(SettingKey.RECONNECT.storageKey.name),
         "music" to setOf(SettingKey.METADATA.storageKey.name, SettingKey.ARTWORK.storageKey.name, SettingKey.COPY_FORMAT.storageKey.name),
@@ -49,7 +51,7 @@ internal object SettingsBackup {
     )
 
     val profiles = linkedMapOf(
-        "balanced" to (defaults.filterKeys { it !in groups.getValue("general") && it !in groups.getValue("privacy") && it !in appearanceModeKeys } + manualAppearance),
+        "balanced" to (defaults.filterKeys { it !in groups.getValue("general") && it !in groups.getValue("privacy") && it !in appearanceModeKeys && it != libraryKey } + manualAppearance),
         "battery" to (mapOf("app_theme" to AppTheme.AMOLED_PURE.name, "station_animations_enabled" to "false",
             SettingKey.ARTWORK.storageKey.name to "off", SettingKey.METADATA.storageKey.name to "off") + manualAppearance),
         "data" to mapOf(SettingKey.DATA_SAVER.storageKey.name to "on", SettingKey.WIFI_IMAGES.storageKey.name to "on"),
@@ -102,8 +104,8 @@ internal object SettingsBackup {
 
     fun encode(values: Map<String, String>): ByteArray {
         require(values.keys == defaults.keys && values.all { (key, value) -> allowed(key, value) } && compatibleModes(values))
-        return JSONObject().put("schema_version", 2).put("preferences", JSONObject(values))
-            .toString(2).toByteArray(Charsets.UTF_8)
+        return JSONObject().put("schema_version", 3).put("preferences", JSONObject(values))
+            .toString(2).toByteArray(Charsets.UTF_8).also { require(it.size <= MAX_BYTES) }
     }
 
     fun decode(bytes: ByteArray): Map<String, String> {
@@ -140,8 +142,10 @@ internal object SettingsBackup {
             reader.endObject()
             require(reader.peek() == JsonReader.Token.END_DOCUMENT)
             val migrated = when (version) {
+                // Older backups never contained a named library; leave the existing one untouched.
                 1 -> { require(values.keys == v1Keys); values + migratedAppearance }
-                2 -> { require(values.keys == defaults.keys); values.toMap() }
+                2 -> { require(values.keys == v2Keys); values.toMap() }
+                3 -> { require(values.keys == defaults.keys); values.toMap() }
                 else -> error("unsupported version")
             }
             require(compatibleModes(migrated))

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_palette_library">Palettes enregistrées</string>
+    <string name="settings_palette_name">Nom de la palette</string>
+    <string name="settings_palette_rename">Renommer la palette</string>
+    <string name="settings_palette_delete">Supprimer la palette</string>
+    <string name="settings_palette_name_invalid">Utilisez un nom unique de 1 à 48 caractères.</string>
+</resources>

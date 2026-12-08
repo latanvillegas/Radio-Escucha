@@ -68,13 +68,19 @@ internal object SettingsTranslations {
         R.string.settings_appearance_disable,
         R.string.settings_schedule_local_time,
         R.string.settings_appearance_mode,
-        R.string.settings_appearance_manual
+        R.string.settings_appearance_manual,
+        R.string.settings_palette_library,
+        R.string.settings_palette_name,
+        R.string.settings_palette_rename,
+        R.string.settings_palette_delete,
+        R.string.settings_palette_name_invalid
     )
     private val indices = ids.withIndex().associate { it.value to it.index }
     private val native = setOf("es", "en", "fr", "it", "pt")
 
     internal val bundled: Map<String, List<String>> by lazy {
-        settingsTranslationsA + settingsTranslationsB + settingsTranslationsC + settingsTranslationsD
+        (settingsTranslationsA + settingsTranslationsB + settingsTranslationsC + settingsTranslationsD)
+            .mapValues { (tag, values) -> values + paletteLibraryTranslations.getValue(tag) }
     }
 
     internal fun translationTag(locale: Locale): String {

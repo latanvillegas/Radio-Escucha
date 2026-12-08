@@ -92,6 +92,7 @@ fun SettingsScreen(
         onAnimationsChange = viewModel::setStationAnimationsEnabled,
         advanced = advanced,
         onAdvancedChange = viewModel::setAdvanced,
+        onPaletteLibraryChange = viewModel::savePaletteLibrary,
         diagnostics = diagnostics,
         network = network,
         playback = playback,
@@ -123,6 +124,7 @@ internal fun SettingsContent(
     onAnimationsChange: (Boolean) -> Unit,
     advanced: AdvancedSettings = AdvancedSettings(),
     onAdvancedChange: (SettingKey, String) -> Unit = { _, _ -> },
+    onPaletteLibraryChange: suspend (String, String) -> Unit = { _, _ -> error("Palette persistence unavailable") },
     diagnostics: PlaybackDiagnostics = PlaybackDiagnostics(),
     network: ConnectivityObserver.Status = ConnectivityObserver.Status.Unavailable,
     playback: PlaybackStatus = PlaybackStatus.IDLE,
@@ -495,6 +497,8 @@ internal fun SettingsContent(
     if (showLanguagePacks) LanguagePackManager(onDismiss = { showLanguagePacks = false })
     if (showMaintenance) SettingsMaintenance(onDismiss = { showMaintenance = false })
     if (showCustomTheme) CustomThemeDialog(customPalette, customActive, currentTheme.isPaper,
+        library = advanced[SettingKey.PALETTE_LIBRARY],
+        onLibraryChange = onPaletteLibraryChange,
         onSave = { onAdvancedChange(SettingKey.CUSTOM_PALETTE, it); showCustomTheme = false },
         onDismiss = { showCustomTheme = false })
     if (showThemeSchedule) ThemeScheduleDialog(themeSchedule, scheduleActive,
@@ -545,6 +549,7 @@ internal fun settingTitle(key: SettingKey): Int = when (key) {
     SettingKey.DENSITY -> R.string.settings_density
     SettingKey.ACCENT -> R.string.settings_accent
     SettingKey.CUSTOM_PALETTE -> R.string.settings_custom_theme
+    SettingKey.PALETTE_LIBRARY -> R.string.settings_palette_library
     SettingKey.THEME_SCHEDULE -> R.string.settings_theme_schedule
     SettingKey.APPEARANCE_MODE -> R.string.settings_appearance_mode
     SettingKey.COPY_FORMAT -> R.string.settings_copy_format

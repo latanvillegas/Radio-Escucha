@@ -19,11 +19,9 @@ class SettingsTranslationsTest {
     @Test
     fun extensionCoverageAndFormatAreExplicit() {
         val translations = SettingsTranslations.bundled
-        assertEquals(60, SettingsTranslations.stringCount)
+        assertEquals(65, SettingsTranslations.stringCount)
         assertEquals(45, translations.size)
-        val incomplete = translations.filterValues { row -> row.any { it.isBlank() } }
-        assertEquals(setOf("ay", "qu-PE", "gn"), incomplete.keys)
-        assertTrue(translations.values.all { it.size == 60 })
+        assertTrue(translations.values.all { it.size == 65 && it.none(String::isBlank) })
         assertEquals(319, LanguagePackCatalog.ids.size)
         assertTrue(R.string.settings_custom_theme !in LanguagePackCatalog.namesById)
         for ((tag, row) in translations) {
@@ -43,7 +41,10 @@ class SettingsTranslationsTest {
         assertEquals("Tema personalizado", LanguagePacks.text(context, spanish, R.string.settings_custom_theme))
         val aymara = german.copy(code = "ay", name = "Aymar aru")
         assertEquals("Mayjt'ayañanaka thaqhaña", LanguagePacks.text(context, aymara, R.string.settings_search))
-        assertEquals(context.getString(R.string.settings_palette_invalid), LanguagePacks.text(context, aymara, R.string.settings_palette_invalid))
+        assertTrue(LanguagePacks.text(context, aymara, R.string.settings_palette_invalid).startsWith("Phisqa"))
+        assertEquals("Imat sami paletanaka", LanguagePacks.text(context, aymara, R.string.settings_palette_library))
+        assertEquals(context.getString(R.string.settings_palette_invalid),
+            LanguagePacks.text(context, german.copy(code = "eo"), R.string.settings_palette_invalid))
         assertEquals("zh-Hant", SettingsTranslations.translationTag(Locale.forLanguageTag("zh-TW")))
         assertEquals("zh-Hans", SettingsTranslations.translationTag(Locale.forLanguageTag("zh-CN")))
     }

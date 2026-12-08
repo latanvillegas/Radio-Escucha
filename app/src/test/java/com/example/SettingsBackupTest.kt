@@ -26,7 +26,7 @@ class SettingsBackupTest {
         val raw = SettingsBackup.encode(original)
         assertEquals(original, SettingsBackup.decode(raw))
         val text = raw.toString(Charsets.UTF_8)
-        assertTrue(runCatching { SettingsBackup.decode(text.replace("\"schema_version\": 2", "\"schema_version\": 3").toByteArray()) }.isFailure)
+        assertTrue(runCatching { SettingsBackup.decode(text.replace("\"schema_version\": 3", "\"schema_version\": 4").toByteArray()) }.isFailure)
         assertTrue(runCatching { SettingsBackup.decode(text.replace("\"app_theme\"", "\"unknown\"").toByteArray()) }.isFailure)
         assertTrue(runCatching { SettingsBackup.decode(text.replace("\"app_theme\": \"" + original.getValue("app_theme") + "\"", "\"app_theme\": \"INVALID\"").toByteArray()) }.isFailure)
         assertTrue(runCatching { SettingsBackup.decode(ByteArray(SettingsBackup.MAX_BYTES + 1)) }.isFailure)

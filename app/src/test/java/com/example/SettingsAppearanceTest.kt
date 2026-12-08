@@ -95,13 +95,15 @@ class SettingsAppearanceTest {
             val paletteKey = SettingKey.CUSTOM_PALETTE.storageKey.name
             val scheduleKey = SettingKey.THEME_SCHEDULE.storageKey.name
             assertTrue(runCatching { SettingsBackup.encode(current + (paletteKey to "off")) }.isFailure)
-            val legacy = current - setOf(modeKey, paletteKey, scheduleKey)
+            val libraryKey = SettingKey.PALETTE_LIBRARY.storageKey.name
+            val legacy = current - setOf(modeKey, paletteKey, scheduleKey, libraryKey)
             val v1 = JSONObject().put("schema_version", 1).put("preferences", JSONObject(legacy))
             val migrated = SettingsBackup.decode(v1.toString().toByteArray())
             assertEquals(legacy, migrated - setOf(modeKey, paletteKey, scheduleKey))
             assertEquals("manual", migrated[modeKey])
             assertEquals("off", migrated[paletteKey])
             assertEquals("off", migrated[scheduleKey])
+            assertFalse(migrated.containsKey(libraryKey))
             val beforeBalanced = SettingsBackup.apply(context, SettingsBackup.profiles.getValue("balanced"))
             assertEquals(palette, preferences.settings.first()[SettingKey.CUSTOM_PALETTE])
             assertEquals(schedule, preferences.settings.first()[SettingKey.THEME_SCHEDULE])
