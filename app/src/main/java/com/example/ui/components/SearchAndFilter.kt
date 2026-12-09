@@ -86,8 +86,10 @@ fun SearchSuggestionsDropdown(
                     if (suggestion.type == RadioViewModel.SuggestionType.STATION) {
                         StationLogo(
                             stationName = suggestion.title,
-                            stationUrl = "",
-                            faviconUrl = "",
+                            stationUrl = suggestion.station?.url.orEmpty(),
+                            faviconUrl = suggestion.station?.faviconUrl.orEmpty(),
+                            stationSource = suggestion.station?.source,
+                            stationSourceId = suggestion.station?.sourceId,
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(CircleShape)

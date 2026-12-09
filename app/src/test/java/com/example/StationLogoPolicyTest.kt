@@ -51,6 +51,14 @@ class StationLogoPolicyTest {
             LogoImageLoader.buildCandidateUrls("https://broadcaster.org/index.html", allowPublicFallbacks = true))
     }
 
+    @Test fun explicitStationWebsiteCanUseOwnFaviconWithoutExternalLookup() {
+        val candidates = LogoImageLoader.buildCandidateUrls("https://broadcaster.org/index.html",
+            allowStationWebsite = true)
+        assertEquals(listOf("https://broadcaster.org/favicon.ico"), candidates)
+        assertTrue(LogoImageLoader.buildCandidateUrls("", "https://broadcaster.org/live",
+            allowStationWebsite = true).isEmpty())
+    }
+
     @Test fun explicitUrlsAndBoundedInlineImagesOnly() {
         assertTrue(LogoImageLoader.buildCandidateUrls("ftp://example.org/logo.png").isEmpty())
         assertTrue(LogoImageLoader.buildCandidateUrls("https://user:pass@example.org/logo.png").isEmpty())

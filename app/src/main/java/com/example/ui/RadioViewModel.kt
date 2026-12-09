@@ -115,7 +115,8 @@ class RadioViewModel(
         val title: String,
         val subtitle: String,
         val query: String,
-        val type: SuggestionType
+        val type: SuggestionType,
+        val station: RadioStation? = null
     )
 
     private val advancedPreferences = AdvancedPreferences(application)
@@ -1278,7 +1279,7 @@ class RadioViewModel(
                 .forEach {
                     val locInfo = listOf(it.province, it.region, it.country).filter { p -> p.isNotBlank() }.distinct().joinToString(", ")
                     val sub = if (locInfo.isNotBlank()) "${it.genre} • $locInfo" else it.genre
-                    suggestions.add(SearchSuggestion(it.name, sub, it.name, SuggestionType.STATION))
+                    suggestions.add(SearchSuggestion(it.name, sub, it.name, SuggestionType.STATION, station = it))
                 }
 
             StationSearch.locationChoices(query, list).take(4).forEach { location ->

@@ -84,7 +84,7 @@ fun StationLogo(
     val publicFallbacks = allowLookup && StationLogoMatch.publicCatalog(identity)
     val candidateUrls = remember(faviconUrl, stationUrl, allowImages, trackArtworkUrl, publicFallbacks) {
         if (allowImages) (LogoImageLoader.buildCandidateUrls(trackArtworkUrl.orEmpty()) +
-            LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl, publicFallbacks)).distinct() else emptyList()
+            LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl, publicFallbacks, allowStationWebsite = true)).distinct() else emptyList()
     }
     var candidateIndex by remember(candidateUrls, identity) { mutableIntStateOf(0) }
     var recoveredUrl by remember(candidateUrls, identity, allowLookup) { mutableStateOf<String?>(null) }

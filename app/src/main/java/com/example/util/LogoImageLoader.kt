@@ -208,7 +208,8 @@ object LogoImageLoader {
     /** Direct explicit image first; narrowly scoped recovery for known public catalog assets. */
     @Suppress("UNUSED_PARAMETER")
     fun buildCandidateUrls(rawFaviconUrl: String, stationUrl: String = "",
-                           allowPublicFallbacks: Boolean = false): List<String> {
+                           allowPublicFallbacks: Boolean = false,
+                           allowStationWebsite: Boolean = false): List<String> {
         val sanitized = sanitizeLogoUrl(rawFaviconUrl)
         if (sanitized.isEmpty()) return emptyList()
         if (sanitized.startsWith("data:image/", ignoreCase = true)) {
@@ -227,6 +228,10 @@ object LogoImageLoader {
         val isPage = path.isBlank() || path == "/" || WEBSITE_HTML_EXTENSIONS.any { path.endsWith(it) }
         if (isPage && uri.rawQuery == null) {
             // Explicit catalog website only, never a domain inferred from a stream URL.
+            if (allowStationWebsite && !publicFallback && safePublicHost(host) && host !in sharedHosts &&
+                uri.rawFragment == null && (uri.port == -1 || uri.port == 443)) {
+                return listOf("https://$host/favicon.ico")
+            }
             if (!publicFallback || host in sharedHosts) return if (allowPublicFallbacks && path.isNotBlank() && path != "/") listOf(sanitized) else emptyList()
             return listOf("https://$host/favicon.ico", "https://www.google.com/s2/favicons?domain=$host&sz=256")
         }
@@ -253,7 +258,7 @@ object LogoImageLoader {
 
     suspend fun notificationLogo(context: Context, rawUrl: String,
                                  allowPublicFallbacks: Boolean = false): ByteArray? {
-        for (url in buildCandidateUrls(rawUrl, allowPublicFallbacks = allowPublicFallbacks)) {
+        for (url in buildCandidateUrls(rawUrl, allowPublicFallbacks = allowPublicFallbacks, allowStationWebsite = true)) {
             val result = get(context).execute(request(context, url)) as? coil.request.SuccessResult ?: continue
             val drawable = result.drawable
             val width = drawable.intrinsicWidth.coerceAtLeast(1)
