@@ -60,17 +60,20 @@ internal object MusicMetadata {
         .replace('’', '\'').replace('‘', '\'').replace('–', '-').replace('—', '-')
         .replace(Regex("\\s*-\\s*"), "-")
 
-    /** A title alone is never enough; ambiguous editions do not supply album/cover metadata. */
+    /** Respect catalog relevance among matching recordings; a release is not proof of the broadcast edition. */
     fun select(track: MusicTrack, results: List<ITunesSongResult>): ITunesSongResult? {
         val artist = catalogKey(track.artist)
         if (artist.isBlank() || catalogKey(track.title).isBlank()) return null
         val matches = results.filter { catalogKey(it.trackName) == catalogKey(track.title) && catalogKey(it.artistName) == artist }
             .filter { track.album.isNullOrBlank() || catalogKey(it.collectionName) == catalogKey(track.album) }
         val withAlbum = matches.filter { !it.collectionName.isNullOrBlank() }
-        val albums = withAlbum.map { catalogKey(it.collectionName) }.distinct()
-        if (withAlbum.isEmpty() || albums.size != 1) return null
-        val artwork = withAlbum.mapNotNull { it.artworkUrl100?.takeIf(String::isNotBlank) }.distinct()
-        return withAlbum.first().copy(artworkUrl100 = artwork.singleOrNull())
+        val selected = withAlbum.firstOrNull() ?: return null
+        // Restore main's relevance ordering after matching title and artist. Other releases
+        // of the same song must not erase a useful album. Keep its own cover, not another edition's.
+        val artwork = withAlbum.filter { catalogKey(it.collectionName) == catalogKey(selected.collectionName) }
+            .mapNotNull { it.artworkUrl100?.takeIf(String::isNotBlank) }.distinct()
+        return selected.copy(artworkUrl100 = selected.artworkUrl100?.takeIf(String::isNotBlank)
+            ?: artwork.singleOrNull())
     }
 
     fun merge(track: MusicTrack, match: ITunesSongResult, allowArtwork: Boolean): MusicTrack {

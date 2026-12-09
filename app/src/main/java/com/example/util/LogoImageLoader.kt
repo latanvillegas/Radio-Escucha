@@ -185,15 +185,20 @@ object LogoImageLoader {
         }
     }
 
-    // Public catalog image hosts from the working main loader. Never forward user-entered URLs,
-    // query-bearing URLs, credentials, or stream URLs to a third-party image service.
-    private val publicImageHosts = setOf("static.mytuner.mobi", "static2.mytuner.mobi",
+    // Shared infrastructure is not an individual station's homepage.
+    private val sharedHosts = setOf("static.mytuner.mobi", "static2.mytuner.mobi",
         "www.estacionesfm.com", "estacionesfm.com", "cdn.radoxo.com", "cdn.instant.audio",
         "images.zeno.fm", "proxy.zeno.fm", "upload.wikimedia.org", "e.rpp-noticias.io",
-        "cr00.epimg.net", "emisorasperu.com", "www.emisorasperu.com")
-    private val sharedHosts = publicImageHosts + setOf("wsrv.nl", "www.google.com", "zeno.fm",
-        "stream.zeno.fm", "a1.sndcdn.com", "radio-browser.info")
-    private val imagePath = Regex("(?i)^/[a-z0-9_./-]{1,512}\\.(png|jpe?g|webp|svg|gif|ico|bmp|avif|jfif)$")
+        "cr00.epimg.net", "emisorasperu.com", "www.emisorasperu.com", "wsrv.nl", "www.google.com",
+        "zeno.fm", "stream.zeno.fm", "a1.sndcdn.com", "radio-browser.info")
+    private val publicImageParams = setOf("w", "h", "width", "height", "size", "quality", "q",
+        "format", "fit", "crop", "resize", "v", "ver", "version", "cb", "t", "dpr", "fm", "auto")
+    private fun publicImageQuery(query: String?): Boolean =
+        query == null || (query.length <= 512 && query.split('&').all { part ->
+            val key = part.substringBefore('=').lowercase(java.util.Locale.ROOT)
+            val value = part.substringAfter('=', "")
+            key in publicImageParams && value.matches(Regex("[a-zA-Z0-9_.-]{1,32}"))
+        })
     private fun safePublicHost(host: String): Boolean =
         host.length <= 253 && host.contains('.') && host.matches(Regex("[a-z0-9.-]+")) &&
             !host.matches(Regex("[0-9.]+")) &&
@@ -218,16 +223,17 @@ object LogoImageLoader {
             sanitized.length > 8192) return emptyList()
         val host = uri.host.lowercase(java.util.Locale.ROOT)
         val publicFallback = allowPublicFallbacks && safePublicHost(host) &&
-            uri.rawQuery == null && uri.rawFragment == null && (uri.port == -1 || uri.port == 443)
-        if (path.isBlank() || path == "/" || WEBSITE_HTML_EXTENSIONS.any { path.endsWith(it) }) {
-            // Only an explicitly supplied homepage, never a host inferred from the audio stream.
-            if (!publicFallback || host in sharedHosts || (path.isNotBlank() && path != "/")) return emptyList()
+            publicImageQuery(uri.rawQuery) && uri.rawFragment == null && (uri.port == -1 || uri.port == 443)
+        val isPage = path.isBlank() || path == "/" || WEBSITE_HTML_EXTENSIONS.any { path.endsWith(it) }
+        if (isPage && uri.rawQuery == null) {
+            // Explicit catalog website only, never a domain inferred from a stream URL.
+            if (!publicFallback || host in sharedHosts) return if (allowPublicFallbacks && path.isNotBlank() && path != "/") listOf(sanitized) else emptyList()
             return listOf("https://$host/favicon.ico", "https://www.google.com/s2/favicons?domain=$host&sz=256")
         }
-        if (!publicFallback || host !in publicImageHosts ||
-            !imagePath.matches(uri.rawPath.orEmpty()) || uri.rawPath.split('/').any { it == ".." || it == "." }) {
-            return listOf(sanitized)
-        }
+        // An explicitly supplied public catalog logo can be extensionless, URL-encoded,
+        // or use a CDN outside the previous fixed allowlist. Preserve the direct request.
+        if (!publicFallback || host in setOf("wsrv.nl", "www.google.com") ||
+            uri.rawPath.orEmpty().split('/').any { it == ".." || it == "." }) return listOf(sanitized)
         val encoded = java.net.URLEncoder.encode(sanitized, "UTF-8")
         return listOf(sanitized, "https://wsrv.nl/?url=$encoded&w=256&h=256&fit=contain&output=png")
     }

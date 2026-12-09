@@ -49,12 +49,15 @@ class MusicMetadataTest {
             MusicMetadata.merge(original.copy(artwork = "https://radio.example/cover.png"), verified, true))
     }
 
-    @Test fun lookupNeedsBothFieldsAndRejectsAmbiguousAlbumOrEdition() {
+    @Test fun lookupNeedsBothFieldsAndUsesRelevantMatchingAlbum() {
         assertNull(MusicMetadata.select(original.copy(artist = null), listOf(verified)))
         assertNull(MusicMetadata.select(original.copy(title = "Canción [Live]"), listOf(verified)))
-        assertNull(MusicMetadata.select(original.copy(album = null), listOf(verified, verified.copy(collectionName = "Other"))))
+        val other = verified.copy(collectionName = "Other", artworkUrl100 = "https://example.org/other.jpg")
+        assertEquals(verified, MusicMetadata.select(original.copy(album = null), listOf(verified, other)))
+        assertEquals(other, MusicMetadata.select(original.copy(album = null), listOf(other, verified)))
+        assertEquals(verified, MusicMetadata.select(original, listOf(other, verified)))
         val sameAlbum = verified.copy(artworkUrl100 = "https://example.org/other.jpg")
-        assertNull(MusicMetadata.select(original, listOf(verified, sameAlbum))?.artworkUrl100)
+        assertEquals(verified.artworkUrl100, MusicMetadata.select(original, listOf(verified, sameAlbum))?.artworkUrl100)
         assertNull(MusicMetadata.merge(original, verified, false).artwork)
     }
 

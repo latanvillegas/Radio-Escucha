@@ -81,7 +81,7 @@ fun StationLogo(
         StationLogoIdentity(stationName, stationUrl, stationSource, stationSourceId)
     }
     val allowLookup = allowImages && LocalAdvancedSettings.current.allowExternalLookup(context)
-    val publicFallbacks = allowLookup && StationLogoMatch.eligible(identity)
+    val publicFallbacks = allowLookup && StationLogoMatch.publicCatalog(identity)
     val candidateUrls = remember(faviconUrl, stationUrl, allowImages, trackArtworkUrl, publicFallbacks) {
         if (allowImages) (LogoImageLoader.buildCandidateUrls(trackArtworkUrl.orEmpty()) +
             LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl, publicFallbacks)).distinct() else emptyList()

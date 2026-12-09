@@ -817,7 +817,7 @@ class PlaybackService : MediaLibraryService() {
                 if (!advancedPreferences.settings.first().allowImages(this@PlaybackService)) return@launch
                 val bytes = withContext(Dispatchers.IO) {
                     val publicFallbacks = advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService) &&
-                        StationLogoMatch.eligible(identity)
+                        StationLogoMatch.publicCatalog(identity)
                     val original = LogoImageLoader.notificationLogo(this@PlaybackService, logo, publicFallbacks)
                     if (original != null) original
                     else if (advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService) &&

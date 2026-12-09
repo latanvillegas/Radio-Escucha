@@ -19,25 +19,31 @@ internal object StationLogoMatch {
         val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return null
         if (uri.scheme?.lowercase(java.util.Locale.ROOT) !in setOf("https", "http") ||
             uri.host.isNullOrBlank() || uri.userInfo != null || uri.rawQuery != null || uri.rawFragment != null ||
-            uri.rawPath.isNullOrBlank() || uri.rawPath == "/") return null
-        return value.trim()
+            uri.host.any(Char::isISOControl)) return null
+        // Normalize only scheme/default port and empty root paths; retain the full mount.
+        val port = uri.port.takeUnless { it == -1 || (uri.scheme.equals("http", true) && it == 80) ||
+            (uri.scheme.equals("https", true) && it == 443) }
+        return uri.host.lowercase(java.util.Locale.ROOT) + (port?.let { ":$it" } ?: "") +
+            uri.rawPath.orEmpty().ifEmpty { "/" }
     }
 
+    fun publicCatalog(identity: StationLogoIdentity): Boolean =
+        identity.source in publicSources && !identity.sourceId.isNullOrBlank()
+
     fun eligible(identity: StationLogoIdentity): Boolean =
-        identity.source != null && identity.source in publicSources && !identity.sourceId.isNullOrBlank() &&
-            identity.name.isNotBlank() && identity.name.length <= 180 &&
+        publicCatalog(identity) && identity.name.isNotBlank() && identity.name.length <= 180 &&
             !identity.name.any(Char::isISOControl) && safeStream(identity.stream) != null
 
     fun choose(identity: StationLogoIdentity, stations: List<RadioBrowserStationDto>): String? {
         if (!eligible(identity)) return null
         val name = MusicMetadata.key(identity.name)
-        val exact = stations.filter {
-            MusicMetadata.key(it.name) == name &&
-                ((identity.source == "RadioBrowser" && it.stationuuid == identity.sourceId) ||
-                    listOf(it.url, it.urlResolved).any { url -> safeStream(url) == identity.stream.trim() })
+        val sameId = stations.filter { identity.source == "RadioBrowser" && it.stationuuid == identity.sourceId }
+        val exact = sameId.ifEmpty {
+            val stream = safeStream(identity.stream)
+            stations.filter { MusicMetadata.key(it.name) == name &&
+                listOf(it.url, it.urlResolved).any { url -> safeStream(url) == stream } }
         }
-        if (exact.isEmpty() || exact.any { it.stationuuid.isBlank() } ||
-            exact.map { it.stationuuid }.distinct().size != 1) return null
+        // Duplicate directory entries can agree on a logo. Only conflicting logos are ambiguous.
         return exact.mapNotNull { LogoImageLoader.buildCandidateUrls(it.favicon).singleOrNull() }
             .filter { it.startsWith("https://", ignoreCase = true) }.distinct().singleOrNull()
     }

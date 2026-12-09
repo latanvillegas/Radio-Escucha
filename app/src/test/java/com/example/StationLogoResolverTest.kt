@@ -18,7 +18,19 @@ class StationLogoResolverTest {
         assertEquals(radio.favicon, StationLogoMatch.choose(identity, listOf(radio)))
         assertNull(StationLogoMatch.choose(identity, listOf(radio.copy(url = "https://shared.example/dos"))))
         assertNull(StationLogoMatch.choose(identity, listOf(radio.copy(name = "Radio Dos"))))
-        assertNull(StationLogoMatch.choose(identity, listOf(radio, radio.copy(stationuuid = "uuid-two"))))
+        assertEquals(radio.favicon, StationLogoMatch.choose(identity, listOf(radio, radio.copy(stationuuid = "uuid-two"))))
+        assertNull(StationLogoMatch.choose(identity, listOf(radio, radio.copy(stationuuid = "uuid-two",
+            favicon = "https://other.example/logo.png"))))
+    }
+
+    @Test fun publicLogoFallbackDoesNotDependOnStreamMountOrToken() {
+        val root = identity.copy(stream = "https://radio.example/")
+        assertTrue(StationLogoMatch.eligible(root))
+        assertEquals(radio.favicon, StationLogoMatch.choose(root, listOf(radio.copy(url = "http://radio.example"))))
+        val token = identity.copy(stream = "https://radio.example/stream?token=secret")
+        assertTrue(StationLogoMatch.publicCatalog(token))
+        assertFalse(StationLogoMatch.eligible(token))
+        assertFalse(StationLogoMatch.publicCatalog(identity.copy(source = "local")))
     }
 
     @Test fun sameDirectoryIdCanRecoverMovedStream() {

@@ -36,6 +36,21 @@ class StationLogoPolicyTest {
             LogoImageLoader.buildCandidateUrls("https://radio.example.org/", allowPublicFallbacks = true))
     }
 
+    @Test fun publicCatalogLogoRecoverySupportsOtherHostsAndImageFormats() {
+        for (url in listOf("https://broadcaster.org/assets/logo",
+            "https://cdn.broadcaster.org/logo%20radio.png?width=256&v=2",
+            "https://cdn.broadcaster.org/Logo%20Radio.svg")) {
+            val candidates = LogoImageLoader.buildCandidateUrls(url, allowPublicFallbacks = true)
+            assertEquals(url, candidates.first())
+            assertTrue(candidates.last().startsWith("https://wsrv.nl/?url="))
+        }
+        val privateUrl = "https://cdn.broadcaster.org/logo?access_token=secret"
+        assertEquals(listOf(privateUrl), LogoImageLoader.buildCandidateUrls(privateUrl, allowPublicFallbacks = true))
+        assertEquals(listOf("https://broadcaster.org/favicon.ico",
+            "https://www.google.com/s2/favicons?domain=broadcaster.org&sz=256"),
+            LogoImageLoader.buildCandidateUrls("https://broadcaster.org/index.html", allowPublicFallbacks = true))
+    }
+
     @Test fun explicitUrlsAndBoundedInlineImagesOnly() {
         assertTrue(LogoImageLoader.buildCandidateUrls("ftp://example.org/logo.png").isEmpty())
         assertTrue(LogoImageLoader.buildCandidateUrls("https://user:pass@example.org/logo.png").isEmpty())

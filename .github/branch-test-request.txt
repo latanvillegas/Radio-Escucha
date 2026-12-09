@@ -1,3 +1,3 @@
-Request: regression recovery against main; test metadata replay and public logo compatibility
-Source: 0b0d34f42aa80b19d4b1ad275a9bcb1bba77f141
+Request: recover album and station logo coverage without altering working title/artist
+Source: 06b94382aaa5f6ab2744ca9f948d143f9f712ea3
 Scope: dev only; Python audit, Android unit tests, lint, minified Release test APK, disposable signature, SHA-256; no publishing.
