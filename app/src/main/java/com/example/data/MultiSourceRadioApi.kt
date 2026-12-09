@@ -291,19 +291,22 @@ object MultiSourceRadioClients {
             .create(ITunesSearchApiService::class.java)
     }
 
-    private data class MusicLookup(val match: ITunesSongResult?, val storedAt: Long)
+    private data class MusicLookup(val result: CatalogMusicResult?, val storedAt: Long)
     private val songMetadataCache = android.util.LruCache<String, MusicLookup>(48)
 
-    internal suspend fun lookupSongCached(track: MusicTrack): ITunesSongResult? {
-        val artist = track.artist?.takeIf { it.isNotBlank() } ?: return null
+    internal suspend fun lookupSongCached(track: MusicTrack): CatalogMusicResult? {
+        val artist = track.artist?.takeIf { it.isNotBlank() }.orEmpty()
+        if (track.title.isBlank()) return null
         val key = StationIdentity.digest(MusicMetadata.key(track.title), MusicMetadata.key(artist), MusicMetadata.key(track.album))
         val now = android.os.SystemClock.elapsedRealtime()
         songMetadataCache.get(key)?.takeIf {
-            now - it.storedAt in 0L..(if (it.match == null) 5 * 60_000L else 60 * 60_000L)
-        }?.let { return it.match }
+            now - it.storedAt in 0L..(if (it.result == null) 60_000L else 60 * 60_000L)
+        }?.let { return it.result }
+        var rankedAlbum: String? = null
         val apple = try {
             val term = "$artist ${track.title}".replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ").trim()
             val response = iTunesSearchService.searchSong(term = term, limit = 25)
+            rankedAlbum = MusicMetadata.rankedAlbum(track, response.results.orEmpty())
             MusicMetadata.select(track, response.results.orEmpty())
                 ?: MusicMetadata.confirmAlbumHint(track, response.results.orEmpty())
                 ?: MusicMetadata.albumHint(track)?.let { hint ->
@@ -316,9 +319,13 @@ object MultiSourceRadioClients {
         } catch (_: Exception) {
             null
         }
-        val match = apple ?: if (track.album.isNullOrBlank()) MusicBrainzMetadata.lookup(track) else null
-        songMetadataCache.put(key, MusicLookup(match, android.os.SystemClock.elapsedRealtime()))
-        return match
+        // Prefer an existing validated result, then the useful ranked album candidate.
+        // MusicBrainz remains available when iTunes cannot supply an album.
+        val match = apple ?: if (rankedAlbum == null && track.album.isNullOrBlank() && artist.isNotBlank())
+            MusicBrainzMetadata.lookup(track) else null
+        val result = if (match != null || rankedAlbum != null) CatalogMusicResult(match, rankedAlbum) else null
+        songMetadataCache.put(key, MusicLookup(result, android.os.SystemClock.elapsedRealtime()))
+        return result
     }
 
     val fmStreamService: FmStreamApiService by lazy {

@@ -99,6 +99,37 @@ class MusicMetadataTest {
         assertNull(MusicMetadata.merge(original, verified, false).artwork)
     }
 
+    @Test fun albumOnlyFallbackNeverReplacesTitleArtistOrArtwork() {
+        val raw = MusicTrack("Mátame", "María Conchita Alonso")
+        val wrong = ITunesSongResult("Another song", raw.artist, "Wrong album", "https://example.org/wrong.jpg")
+        val match = ITunesSongResult("Matame", "Maria Conchita Alonso feat. Guest", "Catalog album", "https://example.org/cover.jpg")
+        val album = MusicMetadata.rankedAlbum(raw, listOf(wrong, match))
+        assertEquals("Catalog album", album)
+        val result = com.example.data.CatalogMusicResult(null, album)
+        assertEquals(raw.copy(album = album), result.applyTo(raw, true))
+        assertEquals(raw.copy(album = "Stream album"), result.applyTo(raw.copy(album = "Stream album"), true))
+        assertNull(MusicMetadata.rankedAlbum(raw, listOf(wrong, match.copy(artistName = "Other artist"))))
+        assertEquals("Catalog album", MusicMetadata.rankedAlbum(raw.copy(artist = null), listOf(match)))
+    }
+
+    @Test fun repeatedIncompleteMetadataRetainsAlbumUntilRealTrackChange() {
+        val state = MusicMetadataState()
+        val raw = original.copy(album = null)
+        assertTrue(state.accept(TrackEvent.Track(raw)))
+        assertTrue(state.enrich(state.generation, verified, true))
+        assertTrue(state.accept(TrackEvent.Track(raw.copy(artist = null))))
+        assertEquals(original.album, state.visible?.album)
+        state.applyResolved(state.generation, raw.copy(artist = null), true)
+        assertEquals(original.album, state.visible?.album)
+        assertTrue(state.accept(TrackEvent.Track(raw)))
+        assertEquals(original.album, state.visible?.album)
+        assertTrue(state.accept(TrackEvent.Track(raw.copy(artist = "Different artist"))))
+        assertNull(state.visible?.album)
+        state.accept(TrackEvent.Track(original))
+        state.accept(TrackEvent.Track(MusicTrack("Different song", original.artist)))
+        assertNull(state.visible?.album)
+    }
+
     @Test fun newSongClearsAlbumAndArtworkAndOldResponseCannotReturn() {
         val state = MusicMetadataState()
         assertTrue(state.accept(TrackEvent.Track(original)))

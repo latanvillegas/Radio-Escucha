@@ -7,6 +7,14 @@ import java.util.Locale
 internal data class MusicTrack(val title: String, val artist: String? = null,
     val album: String? = null, val artwork: String? = null)
 
+/** A catalog album fallback is deliberately separate from a validated song/cover match. */
+internal data class CatalogMusicResult(val match: ITunesSongResult?, val album: String? = null) {
+    fun applyTo(track: MusicTrack, allowArtwork: Boolean): MusicTrack {
+        val enriched = match?.let { MusicMetadata.merge(track, it, allowArtwork) } ?: track
+        return enriched.copy(album = enriched.album ?: album)
+    }
+}
+
 internal sealed interface TrackEvent {
     object Ignore : TrackEvent
     object Clear : TrackEvent
@@ -102,6 +110,30 @@ internal object MusicMetadata {
             ?: artwork.singleOrNull())
     }
 
+    // Recover the ranked album-only result when differences in punctuation, featured
+    // artist notation or missing performer prevent the existing strict match.
+    // Never use this path to change the observed title, artist or artwork.
+    private fun looseCatalogKey(value: String?): String = key(value).replace(Regex("[^\\p{L}\\p{N}]+"), "")
+
+    fun rankedAlbum(track: MusicTrack, results: List<ITunesSongResult>): String? {
+        if (!track.album.isNullOrBlank()) return null
+        val title = looseCatalogKey(track.title)
+        val artist = looseCatalogKey(track.artist)
+        if (title.isBlank()) return null
+        return results.firstNotNullOfOrNull { result ->
+            val candidateTitle = looseCatalogKey(result.trackName)
+            val candidateArtist = looseCatalogKey(result.artistName)
+            val sameArtist = artist.isBlank() || artist == candidateArtist ||
+                listOfNotNull(track.artist, result.artistName).any { value ->
+                    val primary = value.split(Regex("(?i)\\s+(?:feat\\.?|ft\\.?|featuring|with)\\s+"), limit = 2).first()
+                    val primaryKey = looseCatalogKey(primary)
+                    primaryKey.isNotBlank() && (primaryKey == artist || primaryKey == candidateArtist) &&
+                        (looseCatalogKey(value) != primaryKey)
+                }
+            if (candidateTitle == title && sameArtist) clean(result.collectionName) else null
+        }
+    }
+
     fun merge(track: MusicTrack, match: ITunesSongResult, allowArtwork: Boolean): MusicTrack {
         val validated = select(track, listOf(match)) ?: return track
         return track.copy(album = track.album ?: validated.collectionName,
@@ -136,8 +168,16 @@ internal class MusicMetadataState {
             } else incoming
             if (next == previous) false else {
                 generation++
+                // An incomplete repeat must not remove an album already associated with
+                // the same title and a compatible artist. Other fields retain existing behavior.
+                val shown = visible
+                val sameAlbumIdentity = shown != null &&
+                    MusicMetadata.key(shown.title) == MusicMetadata.key(next.title) &&
+                    (shown.artist.isNullOrBlank() || next.artist.isNullOrBlank() ||
+                        MusicMetadata.key(shown.artist) == MusicMetadata.key(next.artist))
                 original = next
-                visible = next
+                visible = if (sameAlbumIdentity && next.album == null)
+                    next.copy(album = shown?.album) else next
                 true
             }
         }
@@ -183,7 +223,8 @@ internal class MusicMetadataState {
         if (expected != generation || MusicMetadata.key(raw.title) != MusicMetadata.key(resolved.title) ||
             (raw.artist != null && MusicMetadata.key(raw.artist) != MusicMetadata.key(resolved.artist)) ||
             (raw.album != null && MusicMetadata.key(raw.album) != MusicMetadata.key(resolved.album))) return false
-        val updated = raw.copy(artist = raw.artist ?: resolved.artist, album = raw.album ?: resolved.album,
+        val updated = raw.copy(artist = raw.artist ?: resolved.artist,
+            album = raw.album ?: resolved.album ?: visible?.album,
             artwork = raw.artwork ?: resolved.artwork?.takeIf { allowArtwork })
         if (visible == updated) return false
         visible = updated

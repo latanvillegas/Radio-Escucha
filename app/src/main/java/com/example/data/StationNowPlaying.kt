@@ -262,7 +262,7 @@ internal object StationNowPlaying {
                     continue
                 }
                 if (match != null) {
-                    val resolved = MusicMetadata.merge(initial, match, allowArtwork)
+                    val resolved = match.applyTo(initial, allowArtwork)
                     publish(resolved)
                     lastResolved = resolved
                 }
@@ -281,10 +281,10 @@ internal object StationNowPlaying {
             if (!permitted()) return original
             if (snapshot != null) track = StationNowPlayingPolicy.merge(track, snapshot.track)
         }
-        if (track.artist != null && (track.album == null || (allowArtwork && track.artwork == null))) {
+        if (track.album == null || (track.artist != null && allowArtwork && track.artwork == null)) {
             val match = MultiSourceRadioClients.lookupSongCached(track)
             if (!permitted()) return original
-            if (match != null) track = MusicMetadata.merge(track, match, allowArtwork)
+            if (match != null) track = match.applyTo(track, allowArtwork)
         }
         return track
     }

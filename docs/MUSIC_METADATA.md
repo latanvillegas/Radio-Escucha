@@ -35,3 +35,7 @@ The iTunes response's relevance order now selects the first matching title/artis
 ## dev album regression recovery
 
 After raw ICY has supplied a title, later aggregate Media3 callbacks can fill a missing album for the same observed recording, without replacing title/artist. Original albums remain authoritative; old enrichment generations are invalidated. Explicit album labels are extracted without changing the displayed title. For legacy bracket or dash-separated album suffixes, catalog lookup may use a second, shorter search only when the full title fails, and accepts a suffix as an album only when title, artist and release agree. No logo, layout, transport or notification formatting changes. Android and physical-device regression validation required.
+
+## Album-only coverage and retention
+
+Retain the visible album across incomplete repeated observations of the same title with compatible artist identity; a different song or known conflicting artist still clears it. An enrichment result missing the album does not erase it. iTunes ranked album-only fallback accepts equivalent title typography and common featured-artist suffixes, or a title-only search when no artist is supplied. It does not change title, artist or artwork. Existing validated matching is unchanged. Negative catalog cache entries expire after one minute. Album results may refer to another release of the recording, particularly for title-only searches. Both playback surfaces consume the existing shared state; no change to UI, playback, logos or notification formatting.
