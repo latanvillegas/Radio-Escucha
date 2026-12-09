@@ -268,6 +268,7 @@ class RadioViewModel(
     private var searchJob: Job? = null
     private var suggestionJob: Job? = null
     private var artworkFetchJob: Job? = null
+    private var localStationNowPlayingJob: Job? = null
     private val localMusic = MusicMetadataState()
     private var localRawTitleReceived = false
     private var localLookupAllowed = true
@@ -337,6 +338,7 @@ class RadioViewModel(
             controllerFuture = MediaController.Builder(application, sessionToken).buildAsync()
             controllerFuture?.addListener({
                 try {
+                    stopLocalStationNowPlaying()
                     mediaController = controllerFuture?.get()
                     setupPlayerListener(mediaController)
                     if (pauseOnControllerReady && !appVisible) {
@@ -405,10 +407,12 @@ class RadioViewModel(
                         }
                     }
                 }
+                if (mediaController == null) refreshLocalStationNowPlaying()
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (!playWhenReady) {
+                    if (mediaController == null) stopLocalStationNowPlaying()
                     reconnectJob?.cancel()
                     resumeAfterNetworkLoss = false
                 }
@@ -427,15 +431,22 @@ class RadioViewModel(
                         else -> PlaybackStatus.PAUSED
                     }
                 }
+                if (mediaController == null) refreshLocalStationNowPlaying()
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 _diagnostics.value = PlaybackDiagnostics()
-                if (mediaItem == null) return
+                if (mediaItem == null) {
+                    if (mediaController == null) resetLocalTrack()
+                    return
+                }
                 if (mediaController == null) selectAudioTrack(player, null)
                 _diagnostics.value = readDiagnostics(player)
                 if (playbackSelectionJob?.isActive == true && mediaItem.mediaId != selectedMediaId) return
-                if (mediaItem.mediaId == selectedMediaId && _currentStation.value != null) return
+                if (mediaItem.mediaId == selectedMediaId && _currentStation.value != null) {
+                    if (mediaController == null) refreshLocalStationNowPlaying()
+                    return
+                }
                 val extras = mediaItem.mediaMetadata.extras
                 val matched = PlaybackRequestPolicy.catalogStation(mediaItem.mediaId, stations.value)
                 val originalUrl = extras?.getString("station_original_url")
@@ -508,6 +519,7 @@ class RadioViewModel(
 
             override fun onPlayerError(error: PlaybackException) {
                 if (selectedMediaId != null && player.currentMediaItem?.mediaId != selectedMediaId) return
+                if (mediaController == null) stopLocalStationNowPlaying()
                 _diagnostics.value = readDiagnostics(player, error.errorCodeName)
                 val station = _currentStation.value
                 val currentNet = networkStatus.value
@@ -542,6 +554,8 @@ class RadioViewModel(
 
     private fun resetLocalTrack() {
         artworkFetchJob?.cancel()
+        localStationNowPlayingJob?.cancel()
+        localStationNowPlayingJob = null
         localMusic.reset()
         localRawTitleReceived = false
         publishLocalTrack()
@@ -564,9 +578,11 @@ class RadioViewModel(
         localLookupAllowed = lookup
         localImagesAllowed = images
         artworkFetchJob?.cancel()
+        stopLocalStationNowPlaying()
         localMusic.discardEnrichment()
         publishLocalTrack()
         if (lookup) fetchTrackMetadataFromItunes()
+        refreshLocalStationNowPlaying()
     }
 
     private fun handleIncomingStreamMetadata(rawTitle: String?, rawArtist: String?, rawAlbum: String?, rawArtworkUri: String?) {
@@ -577,8 +593,52 @@ class RadioViewModel(
             station.name, station.genre, station.faviconUrl)
         if (!localMusic.accept(event)) return
         artworkFetchJob?.cancel()
+        refreshLocalStationNowPlaying()
         publishLocalTrack()
         fetchTrackMetadataFromItunes()
+    }
+
+    private fun stopLocalStationNowPlaying() {
+        localStationNowPlayingJob?.cancel()
+        localStationNowPlayingJob = null
+        if (localMusic.applyStationSnapshot(localMusic.generation, null, false) && mediaController == null) {
+            publishLocalTrack()
+        }
+    }
+
+    private fun refreshLocalStationNowPlaying() {
+        val context = getApplication<Application>()
+        val station = _currentStation.value
+        val player = localPlayer
+        val mediaId = selectedMediaId
+        if (mediaController != null || station == null || player?.isPlaying != true ||
+            !player.playWhenReady || mediaId == null || player.currentMediaItem?.mediaId != mediaId ||
+            !localLookupAllowed || !advancedSettings.value.allowExternalLookup(context) ||
+            localMusic.original != null) {
+            stopLocalStationNowPlaying()
+            return
+        }
+        val identity = StationLogoIdentity(station.name, station.url, station.source, station.sourceId)
+        if (com.example.data.StationNowPlayingPolicy.endpoint(identity) == null) {
+            stopLocalStationNowPlaying()
+            return
+        }
+        if (localStationNowPlayingJob?.isActive == true) return
+        val generation = localMusic.generation
+        val allowArtwork = localImagesAllowed
+        fun current(): Boolean = mediaController == null && localPlayer === player &&
+            player.isPlaying && player.playWhenReady && selectedMediaId == mediaId &&
+            player.currentMediaItem?.mediaId == mediaId && localMusic.generation == generation &&
+            localMusic.original == null && localLookupAllowed &&
+            advancedSettings.value.allowExternalLookup(context)
+        localStationNowPlayingJob = viewModelScope.launch {
+            StationNowPlaying.followWithoutStreamTitle(identity, allowArtwork,
+                permitted = { current() && advancedPreferences.settings.first().allowExternalLookup(context) },
+                publish = { track ->
+                    if (current() && localMusic.applyStationSnapshot(generation, track,
+                            advancedSettings.value.allowImages(context))) publishLocalTrack()
+                })
+        }
     }
 
     private fun fetchTrackMetadataFromItunes() {
@@ -1235,6 +1295,7 @@ class RadioViewModel(
         locationJob?.cancel()
         suggestionJob?.cancel()
         artworkFetchJob?.cancel()
+        localStationNowPlayingJob?.cancel()
         super.onCleared()
     }
 }

@@ -60,6 +60,63 @@ class StationNowPlayingTest {
         assertTrue(StationNowPlayingPolicy.publicAddress(InetAddress.getByName("8.8.8.8")))
     }
 
+    @Test fun verifiedFeedCanPopulateAllFieldsWithoutStreamTitle() {
+        val state = MusicMetadataState()
+        val snapshot = checkNotNull(StationNowPlayingPolicy.parse(endpoint, station, json(), 1100))
+        assertTrue(state.applyStationSnapshot(state.generation, snapshot.track, false))
+        assertEquals(MusicTrack("Song","Artist","Album"), state.visible)
+        assertNull(state.original)
+        assertFalse(state.accept(TrackEvent.Ignore))
+        assertFalse(state.accept(TrackEvent.Clear))
+        assertEquals(snapshot.track, state.visible)
+    }
+
+    @Test fun newFeedSongReplacesOldFeedAndExpiryClearsIt() {
+        val state = MusicMetadataState()
+        val generation = state.generation
+        assertTrue(state.applyStationSnapshot(generation, MusicTrack("First","Artist","Old"), false))
+        assertTrue(state.applyStationSnapshot(generation, MusicTrack("Second","Artist"), false))
+        assertNull(state.visible?.album)
+        assertTrue(state.applyStationSnapshot(generation, null, false))
+        assertNull(state.visible)
+    }
+
+    @Test fun authoritativeStreamImmediatelyWinsEvenWithSameTitle() {
+        val state = MusicMetadataState()
+        val generation = state.generation
+        assertTrue(state.applyStationSnapshot(generation, MusicTrack("Song","Feed artist","Feed album"), false))
+        val stream = MusicTrack("Song","Stream artist")
+        assertTrue(state.accept(TrackEvent.Track(stream)))
+        assertEquals(stream, state.visible)
+        assertFalse(state.applyStationSnapshot(generation, MusicTrack("Late","Artist"), false))
+        assertFalse(state.applyStationSnapshot(state.generation, null, false))
+        assertEquals(stream, state.visible)
+    }
+
+    @Test fun invalidationAndImagePolicyApplyToFeedOnlyTrack() {
+        val state = MusicMetadataState()
+        val generation = state.generation
+        val track = MusicTrack("Song","Artist",artwork = "https://example.org/cover.png")
+        assertTrue(state.applyStationSnapshot(generation, track, false))
+        assertNull(state.visible?.artwork)
+        assertTrue(state.discardEnrichment())
+        assertNull(state.visible)
+        assertFalse(state.applyStationSnapshot(generation, track, true))
+        val current = state.generation
+        assertFalse(state.applyStationSnapshot(current, MusicTrack("Song"), false))
+        assertTrue(state.applyStationSnapshot(current, track, true))
+        state.reset()
+        assertFalse(state.applyStationSnapshot(current, track, true))
+        assertNull(state.visible)
+    }
+
+    @Test fun refreshIntervalNeverExceedsRemainingSongLifetime() {
+        val snapshot = checkNotNull(StationNowPlayingPolicy.parse(endpoint, station, json(), 1100))
+        assertEquals(30_000L, snapshot.nextPollDelay(1_100_000L))
+        assertEquals(250L, snapshot.nextPollDelay(1_179_750L))
+        assertEquals(0L, snapshot.remainingMillis(1_180_000L))
+    }
+
     @Test fun obsoleteOrConflictingResultsCannotBePublished() {
         val state = MusicMetadataState()
         state.accept(TrackEvent.Track(MusicTrack("Song")))

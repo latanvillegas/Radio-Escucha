@@ -128,6 +128,21 @@ internal class MusicMetadataState {
         return true
     }
 
+    /**
+     * A verified station feed is a temporary source, not a stream observation.
+     * In particular, catalog results must never make a later stream title appear stale.
+     */
+    fun applyStationSnapshot(expected: Long, snapshot: MusicTrack?, allowArtwork: Boolean): Boolean {
+        if (expected != generation || original != null) return false
+        val updated = snapshot?.let {
+            if (it.title.isBlank() || it.artist.isNullOrBlank()) return false
+            it.copy(artwork = it.artwork?.takeIf { allowArtwork })
+        }
+        if (visible == updated) return false
+        visible = updated
+        return true
+    }
+
     fun discardEnrichment(): Boolean {
         generation++
         if (visible == original) return false

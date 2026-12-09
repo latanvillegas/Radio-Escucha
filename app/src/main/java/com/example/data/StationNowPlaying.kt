@@ -3,7 +3,11 @@ package com.example.data
 import android.os.SystemClock
 import android.util.LruCache
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Call
@@ -52,7 +56,13 @@ internal object StationNowPlayingPolicy {
         return left.host.equals(right.host, true) && left.rawPath == right.rawPath
     }
 
-    data class Snapshot(val track: MusicTrack, val expiresAt: Long)
+    data class Snapshot(val track: MusicTrack, val expiresAt: Long) {
+        fun remainingMillis(nowMillis: Long): Long =
+            (expiresAt * 1000L - nowMillis).coerceIn(0L, 3_600_000L)
+
+        fun nextPollDelay(nowMillis: Long): Long =
+            remainingMillis(nowMillis).coerceIn(1L, 30_000L)
+    }
 
     fun parse(endpoint: Endpoint, station: StationLogoIdentity, json: JSONObject, nowSeconds: Long): Snapshot? {
         if (!json.optBoolean("is_online", false)) return null
@@ -179,6 +189,85 @@ internal object StationNowPlaying {
             }
             cache.put(key, Cached(snapshot, SystemClock.elapsedRealtime() + wait))
             snapshot
+        }
+    }
+
+    /**
+     * Called by exactly one active playback owner on Main. No audio capture or mic.
+     * The owner's generation and playing/policy checks gate every publication.
+     * A web feed cannot prove what is audible, so the stream always takes priority.
+     */
+    suspend fun followWithoutStreamTitle(
+        station: StationLogoIdentity,
+        allowArtwork: Boolean,
+        permitted: suspend () -> Boolean,
+        publish: (MusicTrack?) -> Unit
+    ) {
+        if (StationNowPlayingPolicy.endpoint(station) == null) return
+        // Give ICY/Media3 a chance to provide an authoritative title first.
+        delay(5_000L)
+        var lastSnapshot: StationNowPlayingPolicy.Snapshot? = null
+        var lastResolved: MusicTrack? = null
+        while (permitted()) {
+            val now = System.currentTimeMillis()
+            val remaining = lastSnapshot?.remainingMillis(now)
+            if (remaining == 0L) {
+                publish(null)
+                lastSnapshot = null
+                lastResolved = null
+            }
+            // A previously shown song must not outlive its deadline during a refresh.
+            val budget = lastSnapshot?.remainingMillis(System.currentTimeMillis())
+                ?.coerceIn(1L, 4_500L) ?: 4_500L
+            val snapshot = try {
+                withTimeoutOrNull(budget) { withContext(Dispatchers.IO) { lookup(station) } }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (!permitted()) return
+            if (snapshot == null || snapshot.remainingMillis(System.currentTimeMillis()) == 0L) {
+                publish(null)
+                lastSnapshot = null
+                lastResolved = null
+                delay(30_000L)
+                continue
+            }
+
+            val reused = snapshot == lastSnapshot && lastResolved != null
+            val initial = if (reused) checkNotNull(lastResolved) else snapshot.track
+            publish(initial)
+            lastSnapshot = snapshot
+            lastResolved = initial
+
+            if (!reused && (initial.album == null || (allowArtwork && initial.artwork == null))) {
+                val remainingForCatalog = snapshot.remainingMillis(System.currentTimeMillis())
+                val match = if (remainingForCatalog > 0L) try {
+                    withTimeoutOrNull(minOf(4_000L, remainingForCatalog)) {
+                        withContext(Dispatchers.IO) { MultiSourceRadioClients.lookupSongCached(initial) }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                } else null
+                if (!permitted()) return
+                if (snapshot.remainingMillis(System.currentTimeMillis()) == 0L) {
+                    publish(null)
+                    lastSnapshot = null
+                    lastResolved = null
+                    // Respect the endpoint's existing per-mount cache/cooldown.
+                    delay(1_000L)
+                    continue
+                }
+                if (match != null) {
+                    val resolved = MusicMetadata.merge(initial, match, allowArtwork)
+                    publish(resolved)
+                    lastResolved = resolved
+                }
+            }
+            delay(snapshot.nextPollDelay(System.currentTimeMillis()))
         }
     }
 

@@ -96,6 +96,7 @@ class PlaybackService : MediaLibraryService() {
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var serviceSleepTimerJob: Job? = null
     private var metadataEnrichJob: Job? = null
+    private var stationNowPlayingJob: Job? = null
     private var stationArtworkJob: Job? = null
     private var reconnectJob: Job? = null
     private val selectionGeneration = PlaybackRequestGeneration()
@@ -295,6 +296,7 @@ class PlaybackService : MediaLibraryService() {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
                     metadataEnrichJob?.cancel()
+                    stopStationNowPlaying()
                     music.reset()
                     rawTitleReceived = false
                     rebuildAndPublishNotificationMetadata()
@@ -305,16 +307,23 @@ class PlaybackService : MediaLibraryService() {
                     pendingNetworkRecovery = false
                     RadioAudioDspEngine.bindAudioSession(player.audioSessionId)
                 }
+                refreshStationNowPlaying()
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                refreshStationNowPlaying()
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (!playWhenReady) {
+                    stopStationNowPlaying()
                     reconnectJob?.cancel()
                     pendingNetworkRecovery = false
                 }
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                stopStationNowPlaying()
                 if (!settings.enabled(SettingKey.RECONNECT) || !player.playWhenReady || player.currentMediaItem == null) return
                 reconnectJob?.cancel()
                 if (!connection.online) {
@@ -340,6 +349,8 @@ class PlaybackService : MediaLibraryService() {
                 selectAudioTrack(player, null)
                 stationGeneration++
                 metadataEnrichJob?.cancel()
+                stationNowPlayingJob?.cancel()
+                stationNowPlayingJob = null
                 stationArtworkJob?.cancel()
                 music.reset()
                 rawTitleReceived = false
@@ -377,6 +388,7 @@ class PlaybackService : MediaLibraryService() {
                 currentArtworkBytes = generateFallbackStationLogoBytes(currentStationName)
                 rebuildAndPublishNotificationMetadata()
                 loadStationFaviconAsync()
+                refreshStationNowPlaying()
             }
 
             override fun onMetadata(metadata: Metadata) {
@@ -702,8 +714,45 @@ class PlaybackService : MediaLibraryService() {
             currentStationName, currentStationGenre, currentStationFavicon)
         if (!music.accept(event)) return
         metadataEnrichJob?.cancel()
+        refreshStationNowPlaying()
         rebuildAndPublishNotificationMetadata()
         enrichSongFromItunesInService()
+    }
+
+    private fun stopStationNowPlaying() {
+        stationNowPlayingJob?.cancel()
+        stationNowPlayingJob = null
+        if (music.applyStationSnapshot(music.generation, null, false)) {
+            rebuildAndPublishNotificationMetadata()
+        }
+    }
+
+    private fun refreshStationNowPlaying() {
+        val identity = currentLogoIdentity
+        val player = exoPlayer
+        if (player?.isPlaying != true || !player.playWhenReady || !lookupAllowed ||
+            !settings.allowExternalLookup(this) || music.original != null ||
+            com.example.data.StationNowPlayingPolicy.endpoint(identity) == null) {
+            stopStationNowPlaying()
+            return
+        }
+        if (stationNowPlayingJob?.isActive == true) return
+        val station = stationGeneration
+        val generation = music.generation
+        val allowArtwork = imagesAllowed
+        fun current(): Boolean = stationGeneration == station && music.generation == generation &&
+            music.original == null && currentLogoIdentity == identity && exoPlayer === player &&
+            player.isPlaying && player.playWhenReady && lookupAllowed && settings.allowExternalLookup(this)
+        stationNowPlayingJob = serviceScope.launch {
+            StationNowPlaying.followWithoutStreamTitle(identity, allowArtwork,
+                permitted = { current() && advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService) },
+                publish = { track ->
+                    if (current() && music.applyStationSnapshot(generation, track,
+                            settings.allowImages(this@PlaybackService))) {
+                        rebuildAndPublishNotificationMetadata()
+                    }
+                })
+        }
     }
 
     private fun enrichSongFromItunesInService() {
@@ -742,8 +791,10 @@ class PlaybackService : MediaLibraryService() {
         imagesAllowed = canImages
         if (lookupChanged || imageChanged) {
             metadataEnrichJob?.cancel()
+            stopStationNowPlaying()
             music.discardEnrichment()
             if (lookupAllowed) enrichSongFromItunesInService()
+            refreshStationNowPlaying()
         }
         if (imageChanged || lookupChanged) {
             stationArtworkJob?.cancel()
@@ -1039,6 +1090,7 @@ class PlaybackService : MediaLibraryService() {
         cancelServiceSelection()
         serviceSleepTimerJob?.cancel()
         metadataEnrichJob?.cancel()
+        stationNowPlayingJob?.cancel()
         stationArtworkJob?.cancel()
         reconnectJob?.cancel()
         RadioAudioDspEngine.release()
