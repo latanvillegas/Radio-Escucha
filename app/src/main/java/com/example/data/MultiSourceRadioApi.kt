@@ -303,10 +303,13 @@ object MultiSourceRadioClients {
             now - it.storedAt in 0L..(if (it.result == null) 60_000L else 60 * 60_000L)
         }?.let { return it.result }
         var rankedAlbum: String? = null
+        var broadAlbum: String? = null
+        val term = "$artist ${track.title}".replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ")
+            .trim().lowercase(java.util.Locale.ROOT)
         val apple = try {
-            val term = "$artist ${track.title}".replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ").trim()
             val response = iTunesSearchService.searchSong(term = term, limit = 25)
             rankedAlbum = MusicMetadata.rankedAlbum(track, response.results.orEmpty())
+            broadAlbum = MusicMetadata.mainRankedAlbum(track, response.results.orEmpty())
             MusicMetadata.select(track, response.results.orEmpty())
                 ?: MusicMetadata.confirmAlbumHint(track, response.results.orEmpty())
                 ?: MusicMetadata.albumHint(track)?.let { hint ->
@@ -319,12 +322,23 @@ object MultiSourceRadioClients {
         } catch (_: Exception) {
             null
         }
-        // Prefer an existing validated result, then the useful ranked album candidate.
-        // MusicBrainz remains available when iTunes cannot supply an album.
+        // Keep strict/compatible matches first. If they fail, recover the exact
+        // main lookup (same term, limit=1) instead of requiring identical catalog strings.
+        if (apple == null && rankedAlbum == null && track.album.isNullOrBlank() && term.length >= 3) {
+            val legacy = try {
+                iTunesSearchService.searchSong(term = term, limit = 1).results.orEmpty()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
+            rankedAlbum = MusicMetadata.mainRankedAlbum(track, legacy) ?: broadAlbum
+        }
         val match = apple ?: if (rankedAlbum == null && track.album.isNullOrBlank() && artist.isNotBlank())
             MusicBrainzMetadata.lookup(track) else null
         val result = if (match != null || rankedAlbum != null) CatalogMusicResult(match, rankedAlbum) else null
-        songMetadataCache.put(key, MusicLookup(result, android.os.SystemClock.elapsedRealtime()))
+        // Main only cached successful responses; don't keep failed lookups as a block.
+        if (result != null) songMetadataCache.put(key, MusicLookup(result, android.os.SystemClock.elapsedRealtime()))
         return result
     }
 

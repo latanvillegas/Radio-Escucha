@@ -112,6 +112,24 @@ class MusicMetadataTest {
         assertEquals("Catalog album", MusicMetadata.rankedAlbum(raw.copy(artist = null), listOf(match)))
     }
 
+    @Test fun mainRankedFallbackRecoversAlbumWithoutExactCatalogStrings() {
+        val raw = MusicTrack("Mátame (versión radio)", "María Conchita Alonso")
+        val result = ITunesSongResult("Matame", "Maria Conchita Alonso", "Ranked album", "https://example.org/cover.jpg")
+        assertNull(MusicMetadata.select(raw, listOf(result)))
+        assertNull(MusicMetadata.rankedAlbum(raw, listOf(result)))
+        val album = MusicMetadata.mainRankedAlbum(raw, listOf(result))
+        assertEquals("Ranked album", album)
+        val fallback = com.example.data.CatalogMusicResult(null, album)
+        assertEquals(raw.copy(album = album), fallback.applyTo(raw, true))
+        assertEquals(raw.copy(album = "Stream album"), fallback.applyTo(raw.copy(album = "Stream album"), true))
+        val state = MusicMetadataState()
+        state.accept(TrackEvent.Track(raw))
+        assertTrue(state.applyResolved(state.generation, fallback.applyTo(raw, true), true))
+        assertEquals("Ranked album", state.visible?.album)
+        assertEquals(raw.title, state.visible?.title)
+        assertEquals(raw.artist, state.visible?.artist)
+    }
+
     @Test fun repeatedIncompleteMetadataRetainsAlbumUntilRealTrackChange() {
         val state = MusicMetadataState()
         val raw = original.copy(album = null)

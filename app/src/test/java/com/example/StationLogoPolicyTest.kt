@@ -68,7 +68,10 @@ class StationLogoPolicyTest {
         assertEquals(listOf(url), LogoImageLoader.buildCandidateUrls(url))
         assertEquals(listOf(url), LogoImageLoader.buildDiscoverCandidateUrls(url, "local", true))
         assertEquals(listOf(url), LogoImageLoader.buildDiscoverCandidateUrls(url, "RadioBrowser", false))
-        assertTrue(LogoImageLoader.buildDiscoverCandidateUrls("$url?token=secret", "RadioBrowser", true).size == 1)
+        val privateQuery = LogoImageLoader.buildDiscoverCandidateUrls("$url?token=secret", "RadioBrowser", true)
+        assertEquals("$url?token=secret", privateQuery.first())
+        assertTrue(privateQuery.drop(1).none { it.contains("secret") || it.contains("wsrv.nl") })
+        assertTrue(privateQuery.any { it.contains("google.com/s2") })
     }
 
     @Test fun discoverSupportsPublicSnapshotsAndSomaFmWithoutInventingChannelLogo() {
@@ -81,6 +84,14 @@ class StationLogoPolicyTest {
         assertTrue(candidates.none { it.contains("google.com/s2") })
         val cdn = "https://static2.mytuner.mobi/logo.png"
         assertEquals(2, LogoImageLoader.buildDiscoverCandidateUrls(cdn, "RadioBrowser", true).size)
+    }
+
+    @Test fun discoverDoesNotBlockDomainFallbackForImageSubdomainsOrUnknownQuery() {
+        val url = "https://images.broadcaster.org/logo.png?rev=123"
+        val candidates = LogoImageLoader.buildDiscoverCandidateUrls(url, "RadioBrowser", true)
+        assertEquals(url, candidates.first())
+        assertTrue(candidates.contains("https://images.broadcaster.org/favicon.ico"))
+        assertTrue(candidates.contains("https://www.google.com/s2/favicons?domain=images.broadcaster.org&sz=256"))
     }
 
     @Test fun discoverUsesDirectoryHomepageOnlyWhenExplicitAndPublic() {

@@ -277,7 +277,14 @@ internal object StationNowPlaying {
         if (!permitted()) return original
         var track = original
         if (track.artist == null || track.album == null) {
-            val snapshot = lookup(station)
+            // A station endpoint failure must not prevent the independent iTunes lookup.
+            val snapshot = try {
+                lookup(station)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
             if (!permitted()) return original
             if (snapshot != null) track = StationNowPlayingPolicy.merge(track, snapshot.track)
         }

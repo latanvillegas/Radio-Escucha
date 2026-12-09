@@ -272,17 +272,20 @@ object LogoImageLoader {
         val uri = runCatching { URI(sanitized) }.getOrNull() ?: return candidates.toList()
         val host = uri.host?.lowercase(java.util.Locale.ROOT) ?: return candidates.toList()
         if (!uri.scheme.equals("https", true) || uri.userInfo != null || !safePublicHost(host) ||
-            uri.rawFragment != null || !publicImageQuery(uri.rawQuery) ||
             (uri.port != -1 && uri.port != 443) || sanitized.length > 8192) return candidates.toList()
+        // An unfamiliar query parameter must not prevent a domain-only fallback.
+        // The query/fragment is never sent to Google and is still excluded from the proxy
+        // unless the existing public image query policy accepts it.
 
         // Keep image candidates ahead of domain branding, as in main. Avoid common
         // shared/CDN hosts and SomaFM channel branding; their icons are not station-specific.
-        val shared = host in sharedHosts || host.startsWith("cdn.") || host.startsWith("static.") ||
-            host.startsWith("images.") || host.startsWith("media.") ||
-            host.endsWith(".wikimedia.org") || host.endsWith(".wikia.nocities.org") ||
-            host.endsWith(".cloudfront.net") || host.endsWith(".sndcdn.com") ||
-            host == "somafm.com" || host.endsWith(".somafm.com")
+        // Do not classify a station's own static./media./images. subdomain as
+        // shared infrastructure merely because of its label. main didn't do so.
+        val shared = host in sharedHosts || host.endsWith(".wikimedia.org") ||
+            host.endsWith(".wikia.nocities.org") || host.endsWith(".cloudfront.net") ||
+            host.endsWith(".sndcdn.com") || host == "somafm.com" || host.endsWith(".somafm.com")
         if (!shared && candidates.isNotEmpty()) {
+            // Only the public host is used; do not propagate URL credentials or query.
             candidates.add("https://$host/favicon.ico")
             candidates.add("https://www.google.com/s2/favicons?domain=$host&sz=256")
         }

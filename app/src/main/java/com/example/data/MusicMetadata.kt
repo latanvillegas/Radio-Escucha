@@ -134,6 +134,12 @@ internal object MusicMetadata {
         }
     }
 
+    /** Last-resort compatibility with main: use the catalog's relevance ranking for
+     * album only. Do not treat this as a verified recording or change artist/title/cover. */
+    fun mainRankedAlbum(track: MusicTrack, results: List<ITunesSongResult>): String? =
+        if (!track.album.isNullOrBlank()) null
+        else results.firstNotNullOfOrNull { clean(it.collectionName) }
+
     fun merge(track: MusicTrack, match: ITunesSongResult, allowArtwork: Boolean): MusicTrack {
         val validated = select(track, listOf(match)) ?: return track
         return track.copy(album = track.album ?: validated.collectionName,

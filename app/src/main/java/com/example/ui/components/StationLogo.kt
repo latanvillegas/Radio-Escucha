@@ -81,7 +81,9 @@ fun StationLogo(
     val identity = remember(stationName, stationUrl, stationSource, stationSourceId) {
         StationLogoIdentity(stationName, stationUrl, stationSource, stationSourceId)
     }
-    val allowLookup = allowImages && LocalAdvancedSettings.current.allowExternalLookup(context)
+    // Discovery logos are images, not song metadata. Respect the image settings,
+    // but never require the independent music information switch for public logos.
+    val allowLookup = allowImages && (discoverLogo || LocalAdvancedSettings.current.allowExternalLookup(context))
     val publicFallbacks = allowLookup && StationLogoMatch.publicCatalog(identity)
     val candidateUrls = remember(faviconUrl, stationUrl, allowImages, trackArtworkUrl, publicFallbacks,
         discoverLogo, stationSource, allowLookup) {

@@ -39,3 +39,7 @@ After raw ICY has supplied a title, later aggregate Media3 callbacks can fill a 
 ## Album-only coverage and retention
 
 Retain the visible album across incomplete repeated observations of the same title with compatible artist identity; a different song or known conflicting artist still clears it. An enrichment result missing the album does not erase it. iTunes ranked album-only fallback accepts equivalent title typography and common featured-artist suffixes, or a title-only search when no artist is supplied. It does not change title, artist or artwork. Existing validated matching is unchanged. Negative catalog cache entries expire after one minute. Album results may refer to another release of the recording, particularly for title-only searches. Both playback surfaces consume the existing shared state; no change to UI, playback, logos or notification formatting.
+
+## Restore main album relevance fallback
+
+Keep verified results first; if they fail, use the same lowercased, sanitized search and limit=1 as main, with the original catalog ranking as the final album-only fallback. It can return a different release or song; it never replaces title, artist or cover. Failed requests are not cached. An unavailable station endpoint must not suppress iTunes. Explicit metadata/data-saving preferences still apply.
