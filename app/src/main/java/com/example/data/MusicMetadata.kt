@@ -48,7 +48,11 @@ internal object MusicMetadata {
                 if (performer != null) song = right
             }
         }
-        return TrackEvent.Track(MusicTrack(song, performer, clean(album, stationName),
+        val suppliedAlbum = clean(album, stationName)
+        // Preserve the displayed title and artist; explicit album labels are independent fields.
+        val labeledAlbum = Regex("(?i)(?:\\[|\\s+[-–—/]\\s+)\\s*(?:album|álbum)\\s*:\\s*([^\\]]+)\\]?$")
+            .find(song)?.groupValues?.get(1)?.let { clean(it, stationName) }
+        return TrackEvent.Track(MusicTrack(song, performer, suppliedAlbum ?: labeledAlbum,
             artwork?.trim()?.takeIf { it.isNotBlank() && it != stationLogo }))
     }
 
@@ -59,6 +63,28 @@ internal object MusicMetadata {
     private fun catalogKey(value: String?): String = key(value)
         .replace('’', '\'').replace('‘', '\'').replace('–', '-').replace('—', '-')
         .replace(Regex("\\s*-\\s*"), "-")
+
+    /**
+     * Older dev streams used "Artist - Title - Album" and "Title [Album]".
+     * Treat an unlabeled suffix as a search hint, not an authoritative album or title edit.
+     * Versions such as Live/Remix are left intact unless the catalog confirms the exact album.
+     */
+    fun albumHint(track: MusicTrack): MusicTrack? {
+        if (track.album != null || track.artist.isNullOrBlank()) return null
+        val bracket = Regex("^(.*?)\\s*\\[([^]]+)]$").matchEntire(track.title)
+        val split = separator.find(track.title) ?: Regex("\\s+/\\s+").find(track.title)
+        val pair = if (bracket != null) bracket.groupValues[1] to bracket.groupValues[2]
+            else if (split != null) track.title.substring(0, split.range.first) to
+                track.title.substring(split.range.last + 1) else return null
+        val title = clean(pair.first) ?: return null
+        val album = clean(pair.second) ?: return null
+        return track.copy(title = title, album = album)
+    }
+
+    fun confirmAlbumHint(track: MusicTrack, results: List<ITunesSongResult>): ITunesSongResult? {
+        val hint = albumHint(track) ?: return null
+        return select(hint, results)?.copy(trackName = track.title)
+    }
 
     /** Respect catalog relevance among matching recordings; a release is not proof of the broadcast edition. */
     fun select(track: MusicTrack, results: List<ITunesSongResult>): ITunesSongResult? {
@@ -115,6 +141,26 @@ internal class MusicMetadataState {
                 true
             }
         }
+    }
+
+    /**
+     * Aggregate Media3 metadata can arrive after raw ICY. Only fill an album for the
+     * already observed recording; never use the aggregate callback to replace title/artist.
+     */
+    fun acceptSupplementalAlbum(event: TrackEvent): Boolean {
+        val current = original ?: return false
+        val incoming = (event as? TrackEvent.Track)?.value ?: return false
+        val album = incoming.album ?: return false
+        if (current.album != null || MusicMetadata.key(current.title) != MusicMetadata.key(incoming.title) ||
+            (current.artist != null && incoming.artist != null &&
+                MusicMetadata.key(current.artist) != MusicMetadata.key(incoming.artist))) return false
+        generation++
+        original = current.copy(album = album)
+        val displayed = visible ?: current
+        visible = displayed.copy(album = album,
+            artwork = if (displayed.album != null &&
+                MusicMetadata.key(displayed.album) != MusicMetadata.key(album)) current.artwork else displayed.artwork)
+        return true
     }
 
     fun enrich(expected: Long, match: ITunesSongResult, allowArtwork: Boolean): Boolean {

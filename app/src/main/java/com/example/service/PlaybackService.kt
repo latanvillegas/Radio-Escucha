@@ -409,7 +409,18 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-                if (mediaMetadata.extras?.getBoolean(EXTRA_PARSED_BY_SERVICE) == true || rawTitleReceived) return
+                if (mediaMetadata.extras?.getBoolean(EXTRA_PARSED_BY_SERVICE) == true) return
+                if (rawTitleReceived) {
+                    val event = MusicMetadata.parse(mediaMetadata.title?.toString(),
+                        mediaMetadata.artist?.toString(), mediaMetadata.albumTitle?.toString(), null,
+                        currentStationName, currentStationGenre, currentStationFavicon)
+                    if (music.acceptSupplementalAlbum(event)) {
+                        metadataEnrichJob?.cancel()
+                        rebuildAndPublishNotificationMetadata()
+                        enrichSongFromItunesInService()
+                    }
+                    return
+                }
                 processRawStreamMetadata(
                     rawTitle = mediaMetadata.title?.toString(),
                     rawArtist = mediaMetadata.artist?.toString(),

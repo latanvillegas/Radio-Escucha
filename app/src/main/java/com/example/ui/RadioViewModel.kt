@@ -511,7 +511,18 @@ class RadioViewModel(
                     return
                 }
                 if (selectedMediaId != null && player.currentMediaItem?.mediaId != selectedMediaId) return
-                if (localRawTitleReceived) return
+                if (localRawTitleReceived) {
+                    val station = _currentStation.value ?: return
+                    val event = MusicMetadata.parse(mediaMetadata.title?.toString(),
+                        mediaMetadata.artist?.toString(), mediaMetadata.albumTitle?.toString(), null,
+                        station.name, station.genre, station.faviconUrl)
+                    if (localMusic.acceptSupplementalAlbum(event)) {
+                        artworkFetchJob?.cancel()
+                        publishLocalTrack()
+                        fetchTrackMetadataFromItunes()
+                    }
+                    return
+                }
                 handleIncomingStreamMetadata(
                     rawTitle = mediaMetadata.title?.toString(),
                     rawArtist = mediaMetadata.artist?.toString(),

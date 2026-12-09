@@ -305,6 +305,12 @@ object MultiSourceRadioClients {
             val term = "$artist ${track.title}".replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ").trim()
             val response = iTunesSearchService.searchSong(term = term, limit = 25)
             MusicMetadata.select(track, response.results.orEmpty())
+                ?: MusicMetadata.confirmAlbumHint(track, response.results.orEmpty())
+                ?: MusicMetadata.albumHint(track)?.let { hint ->
+                    val fallbackTerm = "$artist ${hint.title}".replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ").trim()
+                    val fallback = iTunesSearchService.searchSong(term = fallbackTerm, limit = 25)
+                    MusicMetadata.confirmAlbumHint(track, fallback.results.orEmpty())
+                }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {

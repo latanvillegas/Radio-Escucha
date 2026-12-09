@@ -28,6 +28,35 @@ class MusicMetadataTest {
         assertEquals(TrackEvent.Track(MusicTrack("Song")), event("Song", "Rock", "Radio Example", "https://radio.example/logo.png"))
     }
 
+    @Test fun lateAlbumUpdatesOnlyTheCurrentRecording() {
+        val state = MusicMetadataState()
+        val raw = MusicTrack("Matame", "María Conchita Alonso")
+        assertTrue(state.accept(TrackEvent.Track(raw)))
+        val previous = state.generation
+        assertFalse(state.acceptSupplementalAlbum(event("Other", raw.artist, "Wrong album")))
+        assertFalse(state.acceptSupplementalAlbum(event(raw.title, "Other artist", "Wrong album")))
+        assertTrue(state.acceptSupplementalAlbum(event(raw.title, raw.artist, "Album from stream")))
+        assertEquals(raw.copy(album = "Album from stream"), state.visible)
+        assertFalse(state.acceptSupplementalAlbum(event(raw.title, raw.artist, "Other album")))
+        assertFalse(state.applyResolved(previous, raw.copy(album = "Old response"), true))
+        state.reset()
+        assertFalse(state.acceptSupplementalAlbum(event(raw.title, raw.artist, "Album from stream")))
+    }
+
+    @Test fun explicitAlbumLabelAndCatalogConfirmedLegacySuffixDoNotChangeTitle() {
+        assertEquals(TrackEvent.Track(MusicTrack("Song [Album: Record]", "Artist", "Record")),
+            event("Song [Album: Record]", "Artist"))
+        val combined = MusicTrack("Song - Record", "Artist")
+        val bracket = MusicTrack("Song [Record]", "Artist")
+        val result = ITunesSongResult("Song", "Artist", "Record", null)
+        for (track in listOf(combined, bracket)) {
+            val match = MusicMetadata.confirmAlbumHint(track, listOf(result))!!
+            assertEquals(track.copy(album = "Record"), MusicMetadata.merge(track, match, false))
+            assertNull(MusicMetadata.confirmAlbumHint(track, listOf(result.copy(collectionName = "Other"))))
+        }
+        assertNull(MusicMetadata.confirmAlbumHint(MusicTrack("Song [Live]", "Artist"), listOf(result)))
+    }
+
     @Test fun compatibleTypographyAndMissingAlbumResultsDoNotHideValidAlbum() {
         val track = MusicTrack("Don't Go – Live", "Artist")
         val result = ITunesSongResult("Don’t Go - Live", "Artist", "Live album", null)

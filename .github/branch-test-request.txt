@@ -1,3 +1,3 @@
-Request: recover album and station logo coverage without altering working title/artist
-Source: 06b94382aaa5f6ab2744ca9f948d143f9f712ea3
+Request: dev-only recovery of late and composite album metadata; preserve current title and artist
+Source: 18eaa02406f05e0e3844dbe88a923f1cf2b5604c
 Scope: dev only; Python audit, Android unit tests, lint, minified Release test APK, disposable signature, SHA-256; no publishing.
