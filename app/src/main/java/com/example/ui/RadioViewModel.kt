@@ -43,6 +43,8 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.example.data.DiscoverCacheManager
 import com.example.data.MultiSourceRadioClients
+import com.example.data.MusicMetadata
+import com.example.data.MusicMetadataState
 import com.example.data.PlaybackHistory
 import com.example.data.RadioBrowserApiClient
 import com.example.data.RadioRepository
@@ -61,6 +63,7 @@ import com.example.util.ConnectivityObserver
 import com.example.util.NetworkConnectivityObserver
 import com.example.util.RadioAudioDspEngine
 import com.example.util.StreamFormatHelper
+import com.example.util.LogoImageLoader
 import com.example.util.PlaybackRequestGeneration
 import com.example.util.PlaybackRequestPolicy
 import kotlinx.coroutines.CancellationException
@@ -257,6 +260,10 @@ class RadioViewModel(
     private var searchJob: Job? = null
     private var suggestionJob: Job? = null
     private var artworkFetchJob: Job? = null
+    private val localMusic = MusicMetadataState()
+    private var localRawTitleReceived = false
+    private var localLookupAllowed = true
+    private var localImagesAllowed = true
     private var reconnectJob: Job? = null
     private var retryAttempt = 0
 
@@ -264,8 +271,6 @@ class RadioViewModel(
 
     companion object {
         private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
-        private val BRACKET_ALBUM_REGEX = Regex("^(.*?)\\s*\\[([^]]+)]$")
-        private val NON_ALPHANUM_REGEX = Regex("[^\\p{L}\\p{N}\\s-]")
     }
 
     private val moshi = Moshi.Builder()
@@ -295,11 +300,12 @@ class RadioViewModel(
                     reconnectJob?.cancel()
                     resumeAfterNetworkLoss = false
                 }
-                if (!settings.allowExternalLookup(application)) artworkFetchJob?.cancel()
+                refreshLocalMetadataPolicy()
             }
         }
         viewModelScope.launch {
             networkStatus.collect { status ->
+                refreshLocalMetadataPolicy()
                 val online = status == ConnectivityObserver.Status.Available || status == ConnectivityObserver.Status.MobileData
                 val player = localPlayer.takeIf { mediaController == null }
                 if (online && resumeAfterNetworkLoss && advancedSettings.value.enabled(SettingKey.RECONNECT) &&
@@ -377,8 +383,12 @@ class RadioViewModel(
                         _playbackStatus.value = if (player.isPlaying) PlaybackStatus.PLAYING else PlaybackStatus.PAUSED
                         bindAudioEffectsIfAvailable()
                     }
-                    Player.STATE_ENDED -> _playbackStatus.value = PlaybackStatus.IDLE
+                    Player.STATE_ENDED -> {
+                        resetLocalTrack()
+                        _playbackStatus.value = PlaybackStatus.IDLE
+                    }
                     Player.STATE_IDLE -> {
+                        resetLocalTrack()
                         if (_playbackStatus.value != PlaybackStatus.ERROR) {
                             _playbackStatus.value = PlaybackStatus.IDLE
                         }
@@ -399,8 +409,12 @@ class RadioViewModel(
                     retryAttempt = 0
                     _playbackStatus.value = PlaybackStatus.PLAYING
                     _errorMessage.value = null
-                } else if (_playbackStatus.value != PlaybackStatus.BUFFERING && _playbackStatus.value != PlaybackStatus.ERROR) {
-                    _playbackStatus.value = PlaybackStatus.PAUSED
+                } else if (_playbackStatus.value != PlaybackStatus.ERROR) {
+                    _playbackStatus.value = when (player.playbackState) {
+                        Player.STATE_BUFFERING -> PlaybackStatus.BUFFERING
+                        Player.STATE_IDLE, Player.STATE_ENDED -> PlaybackStatus.IDLE
+                        else -> PlaybackStatus.PAUSED
+                    }
                 }
             }
 
@@ -434,23 +448,20 @@ class RadioViewModel(
                 }
                 if (station != null) {
                     selectedMediaId = mediaItem.mediaId
-                    artworkFetchJob?.cancel()
+                    resetLocalTrack()
                     _currentStation.value = station
-                    _currentTrackTitle.value = null
-                    _currentTrackArtist.value = null
-                    _currentTrackAlbum.value = null
-                    _currentTrackArtworkUrl.value = station.faviconUrl
                     onPlaybackStateChanged(player.playbackState)
                 }
             }
 
             override fun onMetadata(metadata: androidx.media3.common.Metadata) {
-                if (selectedMediaId != null && player.currentMediaItem?.mediaId != selectedMediaId) return
+                if (mediaController != null || (selectedMediaId != null && player.currentMediaItem?.mediaId != selectedMediaId)) return
                 val builder = MediaMetadata.Builder()
                 for (i in 0 until metadata.length()) {
                     metadata.get(i).populateMediaMetadata(builder)
                 }
                 val populated = builder.build()
+                if (populated.title != null) localRawTitleReceived = true
                 handleIncomingStreamMetadata(
                     rawTitle = populated.title?.toString(),
                     rawArtist = populated.artist?.toString(),
@@ -463,6 +474,8 @@ class RadioViewModel(
                 if (selectedMediaId != null && player.currentMediaItem?.mediaId != selectedMediaId) return
                 val extras = mediaMetadata.extras
                 if (extras?.getBoolean(PlaybackService.EXTRA_PARSED_BY_SERVICE) == true) {
+                    if (extras.getString(PlaybackService.EXTRA_TRACK_MEDIA_ID) != player.currentMediaItem?.mediaId) return
+                    if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) return
                     val srvTitle = extras.getString(PlaybackService.EXTRA_TRACK_TITLE)
                     val srvArtist = extras.getString(PlaybackService.EXTRA_TRACK_ARTIST)
                     val srvAlbum = extras.getString(PlaybackService.EXTRA_TRACK_ALBUM)
@@ -470,11 +483,10 @@ class RadioViewModel(
                     _currentTrackTitle.value = srvTitle
                     _currentTrackArtist.value = srvArtist
                     _currentTrackAlbum.value = srvAlbum
-                    if (!srvArt.isNullOrBlank()) {
-                        _currentTrackArtworkUrl.value = srvArt
-                    }
+                    _currentTrackArtworkUrl.value = srvArt?.takeIf { it.isNotBlank() }
                     return
                 }
+                if (mediaController != null || localRawTitleReceived) return
                 handleIncomingStreamMetadata(
                     rawTitle = mediaMetadata.title?.toString(),
                     rawArtist = mediaMetadata.artist?.toString(),
@@ -517,92 +529,64 @@ class RadioViewModel(
         })
     }
 
-    private fun handleIncomingStreamMetadata(
-        rawTitle: String?,
-        rawArtist: String?,
-        rawAlbum: String?,
-        rawArtworkUri: String?
-    ) {
-        val stationName = _currentStation.value?.name?.trim().orEmpty()
-        val stationGenre = _currentStation.value?.genre?.trim().orEmpty()
-        val cleanedRaw = rawTitle?.trim()
-            ?.removePrefix("Now Playing:")
-            ?.removePrefix("NOW PLAYING:")
-            ?.trim()
-
-        if (!cleanedRaw.isNullOrBlank() &&
-            !cleanedRaw.equals(stationName, ignoreCase = true) &&
-            !cleanedRaw.equals("unknown", ignoreCase = true) &&
-            !cleanedRaw.equals("stream", ignoreCase = true)
-        ) {
-            var parsedArtist: String? = rawArtist?.trim()?.takeIf {
-                it.isNotBlank() && !it.equals(stationGenre, ignoreCase = true) && !it.equals(stationName, ignoreCase = true)
-            }
-            var parsedTitle: String = cleanedRaw
-            var parsedAlbum: String? = rawAlbum?.trim()?.takeIf { it.isNotBlank() }
-
-            // Parse ICY combined format: "Artista - Canción" or "Artista - Canción - Álbum"
-            val separators = listOf(" - ", " – ", " — ", " / ")
-            val matchedSep = separators.firstOrNull { cleanedRaw.contains(it) }
-            if (matchedSep != null) {
-                val parts = cleanedRaw.split(matchedSep).map { it.trim() }.filter { it.isNotBlank() }
-                if (parts.size >= 2) {
-                    if (parsedArtist.isNullOrBlank()) {
-                        parsedArtist = parts[0]
-                    }
-                    parsedTitle = parts[1]
-                    if (parts.size >= 3 && parsedAlbum.isNullOrBlank()) {
-                        parsedAlbum = parts[2]
-                    }
-                }
-            }
-
-            // Extract album in brackets/parentheses if formatted like "Song Title [Album Name]"
-            val bracketRegex = BRACKET_ALBUM_REGEX.find(parsedTitle)
-            if (bracketRegex != null && parsedAlbum.isNullOrBlank()) {
-                parsedTitle = bracketRegex.groupValues[1].trim()
-                parsedAlbum = bracketRegex.groupValues[2].trim()
-            }
-
-            _currentTrackTitle.value = parsedTitle
-            _currentTrackArtist.value = parsedArtist
-            if (!parsedAlbum.isNullOrBlank()) {
-                _currentTrackAlbum.value = parsedAlbum
-            }
-            if (mediaController == null) fetchTrackMetadataFromItunes(parsedTitle, parsedArtist)
-        }
-
-        if (!rawArtworkUri.isNullOrBlank()) {
-            _currentTrackArtworkUrl.value = rawArtworkUri
-        }
+    private fun resetLocalTrack() {
+        artworkFetchJob?.cancel()
+        localMusic.reset()
+        localRawTitleReceived = false
+        publishLocalTrack()
     }
 
-    private fun fetchTrackMetadataFromItunes(title: String, artist: String?) {
-        artworkFetchJob?.cancel()
-        artworkFetchJob = viewModelScope.launch(Dispatchers.IO) {
-            if (!advancedPreferences.settings.first().allowExternalLookup(getApplication<Application>())) return@launch
-            try {
-                val searchTerm = listOfNotNull(artist, title)
-                    .joinToString(" ")
-                    .replace(NON_ALPHANUM_REGEX, " ")
-                    .trim()
-                if (searchTerm.length < 3) return@launch
-                val match = MultiSourceRadioClients.lookupSongCached(searchTerm) ?: return@launch
-                if (!advancedPreferences.settings.first().allowExternalLookup(getApplication<Application>()) || _currentTrackTitle.value != title) return@launch
+    private fun publishLocalTrack() {
+        val track = localMusic.visible
+        _currentTrackTitle.value = track?.title
+        _currentTrackArtist.value = track?.artist
+        _currentTrackAlbum.value = track?.album
+        _currentTrackArtworkUrl.value = track?.artwork?.takeIf { localImagesAllowed }
+    }
 
-                if (_currentTrackArtist.value.isNullOrBlank() && !match.artistName.isNullOrBlank()) {
-                    _currentTrackArtist.value = match.artistName
-                }
-                if (!match.collectionName.isNullOrBlank()) {
-                    _currentTrackAlbum.value = match.collectionName
-                }
-                val highResArtwork = match.artworkUrl100?.replace("100x100bb", "600x600bb")
-                if (!highResArtwork.isNullOrBlank() && advancedPreferences.settings.first().allowImages(getApplication<Application>())) {
-                    _currentTrackArtworkUrl.value = highResArtwork
-                }
-            } catch (_: Exception) {
-                // Keep parsed ICY metadata and station logo if iTunes lookup fails
-            }
+    private fun refreshLocalMetadataPolicy() {
+        if (mediaController != null) return
+        val context = getApplication<Application>()
+        val lookup = advancedSettings.value.allowExternalLookup(context)
+        val images = advancedSettings.value.allowImages(context)
+        if (lookup == localLookupAllowed && images == localImagesAllowed) return
+        localLookupAllowed = lookup
+        localImagesAllowed = images
+        artworkFetchJob?.cancel()
+        localMusic.discardEnrichment()
+        publishLocalTrack()
+        if (lookup) fetchTrackMetadataFromItunes()
+    }
+
+    private fun handleIncomingStreamMetadata(rawTitle: String?, rawArtist: String?, rawAlbum: String?, rawArtworkUri: String?) {
+        if (getActivePlayer()?.playbackState == Player.STATE_IDLE) return
+        val station = _currentStation.value ?: return
+        val safeArtwork = rawArtworkUri?.takeIf { LogoImageLoader.buildCandidateUrls(it).isNotEmpty() }
+        val event = MusicMetadata.parse(rawTitle, rawArtist, rawAlbum, safeArtwork,
+            station.name, station.genre, station.faviconUrl)
+        if (!localMusic.accept(event)) return
+        artworkFetchJob?.cancel()
+        publishLocalTrack()
+        fetchTrackMetadataFromItunes()
+    }
+
+    private fun fetchTrackMetadataFromItunes() {
+        artworkFetchJob?.cancel()
+        val track = localMusic.original ?: return
+        if (!localLookupAllowed || track.artist.isNullOrBlank() ||
+            (track.album != null && (track.artwork != null || !localImagesAllowed))) return
+        val expected = localMusic.generation
+        val mediaId = selectedMediaId
+        artworkFetchJob = viewModelScope.launch {
+            val context = getApplication<Application>()
+            try {
+                if (!advancedPreferences.settings.first().allowExternalLookup(context)) return@launch
+                val match = withContext(Dispatchers.IO) { MultiSourceRadioClients.lookupSongCached(track) } ?: return@launch
+                if (mediaController != null || selectedMediaId != mediaId || localMusic.generation != expected ||
+                    !advancedPreferences.settings.first().allowExternalLookup(context)) return@launch
+                if (localMusic.enrich(expected, match, advancedSettings.value.allowImages(context))) publishLocalTrack()
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { /* Keep original stream information. */ }
         }
     }
 
@@ -658,10 +642,7 @@ class RadioViewModel(
         _currentStation.value = station.copy(isFavorite = saved?.isFavorite ?: false, isPinned = saved?.isPinned ?: false)
         _errorMessage.value = null
         _playbackStatus.value = PlaybackStatus.BUFFERING
-        _currentTrackTitle.value = null
-        _currentTrackArtist.value = null
-        _currentTrackAlbum.value = null
-        _currentTrackArtworkUrl.value = station.faviconUrl
+        resetLocalTrack()
 
         playbackSelectionJob = viewModelScope.launch {
             try {
@@ -698,7 +679,9 @@ class RadioViewModel(
                     .setStation(station.name)
                     .setSubtitle(station.genre)
                     .setGenre(station.genre)
-                    .setArtworkUri(if (station.faviconUrl.isNotBlank()) Uri.parse(station.faviconUrl) else null)
+                    .setArtworkUri(if (advancedSettings.value.allowImages(getApplication<Application>()))
+                        LogoImageLoader.buildCandidateUrls(station.faviconUrl).firstOrNull()
+                            ?.takeIf { it.startsWith("https://", ignoreCase = true) }?.let(Uri::parse) else null)
                     .setExtras(extras)
                     .build()
                 val mediaItem = StreamFormatHelper.buildMediaItem(mediaId, playableUrl, metadata)
@@ -761,9 +744,7 @@ class RadioViewModel(
         artworkFetchJob?.cancel()
         getActivePlayer()?.let { it.pause(); it.stop() }
         _playbackStatus.value = PlaybackStatus.IDLE
-        _currentTrackTitle.value = null
-        _currentTrackArtist.value = null
-        _currentTrackAlbum.value = null
+        resetLocalTrack()
     }
 
     fun playNextStation() {

@@ -115,7 +115,7 @@ fun PlaybackDashboard(
                         StationLogo(
                             stationName = currentStation.name,
                             stationUrl = currentStation.url,
-                            faviconUrl = currentTrackArtworkUrl ?: currentStation.faviconUrl,
+                            faviconUrl = currentStation.faviconUrl,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape)
@@ -166,10 +166,8 @@ fun PlaybackDashboard(
                     }
 
                     val songText = currentTrackTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_transmision_en_directo)
-                    val artistText = currentTrackArtist?.takeIf { it.isNotBlank() }
-                        ?: currentStation?.genre?.ifBlank { currentStation.country }.orEmpty()
-                    val albumText = currentTrackAlbum?.takeIf { it.isNotBlank() }
-                        ?: currentStation?.country.orEmpty()
+                    val artistText = currentTrackArtist.orEmpty()
+                    val albumText = currentTrackAlbum.orEmpty()
                     val subtitleLine = buildString {
                         append(songText)
                         if (artistText.isNotBlank()) append(" • $artistText")
@@ -407,7 +405,7 @@ fun PlaybackDashboard(
                             StationLogo(
                                 stationName = currentStation.name,
                                 stationUrl = currentStation.url,
-                                faviconUrl = currentTrackArtworkUrl ?: currentStation.faviconUrl,
+                                faviconUrl = currentStation.faviconUrl,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
@@ -472,9 +470,9 @@ fun PlaybackDashboard(
                                     modifier = Modifier.size(13.dp)
                                 )
                                 val artistLabel = currentTrackArtist?.takeIf { it.isNotBlank() }
-                                    ?: currentStation.genre.ifBlank { currentStation.country }
+                                    ?: stringResource(R.string.settings_unknown)
                                 val albumLabel = currentTrackAlbum?.takeIf { it.isNotBlank() }
-                                    ?: currentStation.country.ifBlank { stringResource(R.string.ui_radio_en_vivo) }
+                                    ?: stringResource(R.string.settings_unknown)
                                 Text(
                                     text = stringResource(R.string.artist_album_label, artistLabel, albumLabel),
                                     style = MaterialTheme.typography.labelSmall,

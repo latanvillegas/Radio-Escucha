@@ -196,7 +196,7 @@ interface ITunesSearchApiService {
     suspend fun searchSong(
         @Query("term") term: String,
         @Query("entity") entity: String = "song",
-        @Query("limit") limit: Int = 1
+        @Query("limit") limit: Int = 15
     ): ITunesSearchResponse
 }
 
@@ -291,15 +291,19 @@ object MultiSourceRadioClients {
             .create(ITunesSearchApiService::class.java)
     }
 
-    private val iTunesMetadataCache = android.util.LruCache<String, ITunesSongResult>(48)
+    private data class MusicLookup(val match: ITunesSongResult?, val storedAt: Long)
+    private val iTunesMetadataCache = android.util.LruCache<String, MusicLookup>(48)
 
-    suspend fun lookupSongCached(term: String): ITunesSongResult? {
-        val key = term.lowercase().trim()
-        if (key.length < 3) return null
-        iTunesMetadataCache.get(key)?.let { return it }
-        val response = iTunesSearchService.searchSong(term = key, limit = 1)
-        val match = response.results?.firstOrNull() ?: return null
-        iTunesMetadataCache.put(key, match)
+    internal suspend fun lookupSongCached(track: MusicTrack): ITunesSongResult? {
+        val artist = track.artist?.takeIf { it.isNotBlank() } ?: return null
+        val key = StationIdentity.digest(MusicMetadata.key(track.title), MusicMetadata.key(artist), MusicMetadata.key(track.album))
+        val now = android.os.SystemClock.elapsedRealtime()
+        iTunesMetadataCache.get(key)?.takeIf {
+            now - it.storedAt in 0L..(if (it.match == null) 5 * 60_000L else 60 * 60_000L)
+        }?.let { return it.match }
+        val response = iTunesSearchService.searchSong(term = "$artist ${track.title}", limit = 15)
+        val match = MusicMetadata.select(track, response.results.orEmpty())
+        iTunesMetadataCache.put(key, MusicLookup(match, android.os.SystemClock.elapsedRealtime()))
         return match
     }
 

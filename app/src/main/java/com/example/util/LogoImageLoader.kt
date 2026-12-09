@@ -12,7 +12,6 @@ import coil.memory.MemoryCache
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import java.net.URI
-import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 /**
@@ -21,11 +20,8 @@ import java.util.concurrent.TimeUnit
  * Supports:
  * - Vector & Raster formats: PNG, JPG/JPEG, WebP, SVG, GIF, ICO, BMP, HEIF/AVIF (API 31+)
  * - Inline Base64 data URIs: data:image/png;base64,...
- * - Website domains: www.midominio.com -> high-res favicon resolution
  * - Hotlink-protected radio hosts (estacionesfm.com, emisorasperu.com, radoxo.com, etc.)
  *   via Browser User-Agent + Origin Referer headers
- * - Multi-stage fallback via wsrv.nl CDN proxy & transcoder for older Android TLS/SSL stores
- *   (e.g., Redmi A2) or unsupported image encodings (CMYK JPEG, multi-entry ICO, SVG in Notifications).
  */
 object LogoImageLoader {
 
@@ -35,27 +31,8 @@ object LogoImageLoader {
     private const val IMAGE_ACCEPT_HEADER =
         "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
 
-    private val GENERIC_CDN_HOSTS = setOf(
-        "www.estacionesfm.com",
-        "estacionesfm.com",
-        "static.mytuner.mobi",
-        "static2.mytuner.mobi",
-        "cdn.radoxo.com",
-        "cdn.instant.audio",
-        "images.zeno.fm",
-        "proxy.zeno.fm",
-        "wsrv.nl",
-        "www.google.com"
-    )
-
-    private val WEBSITE_HTML_EXTENSIONS = setOf(
-        ".html", ".htm", ".php", ".asp", ".aspx", ".jsp"
-    )
-
-    private val KNOWN_IMAGE_EXTENSIONS = setOf(
-        ".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif", ".ico", ".bmp", ".avif", ".jfif", ".heic"
-    )
-
+    private const val MAX_INLINE_CHARS = 1_400_000
+    private val WEBSITE_HTML_EXTENSIONS = setOf(".html", ".htm", ".php", ".asp", ".aspx", ".jsp")
     private val MARKDOWN_LINK_REGEX = Regex("""\[.*?]\((https?://[^)\s]+)\)""")
 
     @Volatile
@@ -165,6 +142,10 @@ object LogoImageLoader {
         if (cleaned.startsWith("data:image/", ignoreCase = true)) {
             return cleaned
         }
+        // Do not transform arbitrary schemes into seemingly valid HTTPS hosts.
+        if (Regex("^[A-Za-z][A-Za-z0-9+.-]*://").containsMatchIn(cleaned) &&
+            !cleaned.startsWith("https://", ignoreCase = true) &&
+            !cleaned.startsWith("http://", ignoreCase = true)) return ""
 
         if (cleaned.startsWith("//")) {
             cleaned = "https:$cleaned"
@@ -188,7 +169,7 @@ object LogoImageLoader {
      * Decodes a `data:image/...;base64,...` URI directly to ByteArray if applicable.
      */
     fun decodeDataUriIfPresent(url: String): ByteArray? {
-        if (!url.startsWith("data:image/", ignoreCase = true)) return null
+        if (!url.startsWith("data:image/", ignoreCase = true) || url.length > MAX_INLINE_CHARS) return null
         val commaIndex = url.indexOf(',')
         if (commaIndex == -1 || commaIndex >= url.length - 1) return null
         val metadata = url.substring(0, commaIndex)
@@ -204,74 +185,57 @@ object LogoImageLoader {
         }
     }
 
-    /**
-     * Builds an ordered list of candidate image URLs to guarantee logo rendering across
-     * all Android versions, network carriers, and image formats:
-     * 1. Direct normalized URL (or Google S2 favicon if the user provided a website root URL)
-     * 2. Global CDN Image Proxy & PNG Transcoder (wsrv.nl) to bypass SSL chain errors on
-     *    older Android devices (Redmi A2), hotlink blocks, or exotic formats (.ico, .svg, CMYK .jpg)
-     * 3. Website domain favicon fallback if a custom domain is available
-     */
+    /** Explicit image URLs only. Never infer station identity from a shared stream/CDN host. */
+    @Suppress("UNUSED_PARAMETER")
     fun buildCandidateUrls(rawFaviconUrl: String, stationUrl: String = ""): List<String> {
         val sanitized = sanitizeLogoUrl(rawFaviconUrl)
         if (sanitized.isEmpty()) return emptyList()
-
         if (sanitized.startsWith("data:image/", ignoreCase = true)) {
-            return listOf(sanitized)
+            return if (sanitized.length <= MAX_INLINE_CHARS && sanitized.contains(";base64,", ignoreCase = true))
+                listOf(sanitized) else emptyList()
         }
-
-        val candidates = LinkedHashSet<String>()
-        val parsedUri = try {
-            URI(sanitized)
-        } catch (_: Exception) {
-            null
-        }
-
-        val host = parsedUri?.host?.lowercase() ?: ""
-        val path = parsedUri?.path?.lowercase() ?: ""
-
-        // Check if the user pasted a website homepage instead of an image file
-        val looksLikeWebsitePage = path.isEmpty() ||
-            path == "/" ||
-            WEBSITE_HTML_EXTENSIONS.any { path.endsWith(it) }
-
-        val hasKnownImageHint = KNOWN_IMAGE_EXTENSIONS.any { path.contains(it) } ||
-            sanitized.contains("image", ignoreCase = true) ||
-            sanitized.contains("logo", ignoreCase = true) ||
-            sanitized.contains("favicon", ignoreCase = true) ||
-            sanitized.contains("media", ignoreCase = true) ||
-            sanitized.contains("thumb", ignoreCase = true) ||
-            sanitized.contains("cover", ignoreCase = true)
-
-        if (looksLikeWebsitePage && !hasKnownImageHint && host.isNotEmpty()) {
-            candidates.add("https://www.google.com/s2/favicons?domain=$host&sz=256")
-            candidates.add("$sanitized/favicon.ico".replace("//favicon.ico", "/favicon.ico"))
-            return candidates.toList()
-        }
-
-        // 1. Direct URL (prefer HTTPS first, or original)
-        candidates.add(sanitized)
-
-        // 2. Global CDN Image Proxy & Format Transcoder (wsrv.nl)
-        // Automatically converts SVG, ICO, WebP, GIF, AVIF, CMYK JPG into a 256x256 PNG
-        // over universally trusted Cloudflare TLS 1.2/1.3 and bypasses hotlink blocks.
-        if (!host.contains("wsrv.nl") && !host.contains("google.com")) {
-            val encodedUrl = try {
-                URLEncoder.encode(sanitized, "UTF-8")
-            } catch (_: Exception) {
-                ""
-            }
-            if (encodedUrl.isNotEmpty()) {
-                candidates.add("https://wsrv.nl/?url=$encodedUrl&w=256&h=256&fit=contain&output=png")
-            }
-        }
-
-        // 3. Do not downgrade logos to HTTP after an HTTPS failure.
-        // 4. Domain favicon fallback if hosted on the broadcaster's site
-        if (host.isNotEmpty() && host !in GENERIC_CDN_HOSTS) {
-            candidates.add("https://www.google.com/s2/favicons?domain=$host&sz=256")
-        }
-
-        return candidates.toList()
+        val uri = runCatching { URI(sanitized) }.getOrNull() ?: return emptyList()
+        val path = uri.path.orEmpty().lowercase(java.util.Locale.ROOT)
+        if (!uri.scheme.equals("https", true) || uri.host.isNullOrBlank() || uri.userInfo != null ||
+            sanitized.length > 8192 || path.isBlank() || path == "/" ||
+            WEBSITE_HTML_EXTENSIONS.any { path.endsWith(it) }) return emptyList()
+        return listOf(sanitized)
     }
+
+    /** Same Coil request and cache keys for the list, player and Media3 notification. */
+    fun request(context: Context, url: String): coil.request.ImageRequest {
+        val data = decodeDataUriIfPresent(url) ?: url
+        return coil.request.ImageRequest.Builder(context)
+            .data(data)
+            .size(512)
+            .allowHardware(false)
+            .memoryCacheKey(url)
+            .diskCacheKey(url)
+            .crossfade(180)
+            .build()
+    }
+
+    suspend fun notificationLogo(context: Context, rawUrl: String): ByteArray? {
+        for (url in buildCandidateUrls(rawUrl)) {
+            val result = get(context).execute(request(context, url)) as? coil.request.SuccessResult ?: continue
+            val drawable = result.drawable
+            val width = drawable.intrinsicWidth.coerceAtLeast(1)
+            val height = drawable.intrinsicHeight.coerceAtLeast(1)
+            val ratio = minOf(1f, 384f / maxOf(width, height))
+            val bitmap = android.graphics.Bitmap.createBitmap((width * ratio).toInt().coerceAtLeast(1),
+                (height * ratio).toInt().coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                // Do not mutate bounds of a drawable shared by Coil's memory cache.
+                val copy = drawable.constantState?.newDrawable(context.resources)?.mutate() ?: continue
+                copy.setBounds(0, 0, bitmap.width, bitmap.height)
+                copy.draw(android.graphics.Canvas(bitmap))
+                return java.io.ByteArrayOutputStream().use { out ->
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                    out.toByteArray()
+                }
+            } finally { bitmap.recycle() }
+        }
+        return null
+    }
+
 }

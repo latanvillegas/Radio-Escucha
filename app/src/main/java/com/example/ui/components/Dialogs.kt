@@ -199,7 +199,8 @@ fun FullPlayerScreen(
                 StationLogo(
                     stationName = currentStation.name,
                     stationUrl = currentStation.url,
-                    faviconUrl = currentTrackArtworkUrl ?: currentStation.faviconUrl,
+                    faviconUrl = currentStation.faviconUrl,
+                    trackArtworkUrl = currentTrackArtworkUrl,
                     modifier = Modifier
                         .size(268.dp)
                         .clip(CircleShape)
@@ -278,7 +279,7 @@ fun FullPlayerScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             val artistLabel = currentTrackArtist?.takeIf { it.isNotBlank() }
-                                ?: currentStation.genre.ifBlank { stringResource(R.string.ui_emisora_en_vivo) }
+                                ?: stringResource(R.string.settings_unknown)
                             Text(
                                 text = stringResource(R.string.artist_label, artistLabel),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -304,7 +305,7 @@ fun FullPlayerScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             val albumLabel = currentTrackAlbum?.takeIf { it.isNotBlank() }
-                                ?: currentStation.country.ifBlank { stringResource(R.string.ui_radio_online) }
+                                ?: stringResource(R.string.settings_unknown)
                             Text(
                                 text = stringResource(R.string.album_label, albumLabel),
                                 style = MaterialTheme.typography.bodySmall,

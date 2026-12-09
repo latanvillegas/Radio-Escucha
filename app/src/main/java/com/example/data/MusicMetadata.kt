@@ -1,0 +1,124 @@
+package com.example.data
+
+import java.text.Normalizer
+import java.util.Locale
+
+/** Only stream-supplied fields and verified enrichment are stored as music metadata. */
+internal data class MusicTrack(val title: String, val artist: String? = null,
+    val album: String? = null, val artwork: String? = null)
+
+internal sealed interface TrackEvent {
+    object Ignore : TrackEvent
+    object Clear : TrackEvent
+    data class Track(val value: MusicTrack) : TrackEvent
+}
+
+internal object MusicMetadata {
+    private val prefix = Regex("^now playing:\\s*", RegexOption.IGNORE_CASE)
+    private val separator = Regex("\\s+[-–—]\\s+")
+    private val marks = Regex("\\p{M}+")
+    private val spaces = Regex("\\s+")
+    private val placeholders = setOf("unknown", "stream", "unknown artist", "unknown title",
+        "unknown album", "n/a", "none", "null", "live stream", "station id", "break / station id")
+
+    fun key(value: String?): String = Normalizer.normalize(value.orEmpty().trim(), Normalizer.Form.NFKD)
+        .replace(marks, "").lowercase(Locale.ROOT).replace(spaces, " ")
+
+    private fun clean(value: String?, vararg excluded: String): String? =
+        value?.trim()?.takeIf { it.isNotBlank() && it.length <= 1024 &&
+            !it.any(Char::isISOControl) && key(it) !in placeholders &&
+            excluded.none { other -> key(other) == key(it) } }
+
+    fun parse(title: String?, artist: String?, album: String?, artwork: String?,
+              stationName: String, stationGenre: String, stationLogo: String): TrackEvent {
+        if (title == null) return TrackEvent.Ignore
+        val raw = clean(title.trim().replace(prefix, ""), stationName) ?: return TrackEvent.Clear
+        var performer = clean(artist, stationName, stationGenre)
+        var song = raw
+        // Keep versions, bracketed subtitles and additional hyphens in the title.
+        val split = separator.find(raw)
+        if (split != null) {
+            val left = raw.substring(0, split.range.first).trim()
+            val right = raw.substring(split.range.last + 1).trim()
+            if (left.isNotBlank() && right.isNotBlank() &&
+                (performer == null || key(performer) == key(left))) {
+                performer = performer ?: clean(left, stationName, stationGenre)
+                if (performer != null) song = right
+            }
+        }
+        return TrackEvent.Track(MusicTrack(song, performer, clean(album, stationName),
+            artwork?.trim()?.takeIf { it.isNotBlank() && it != stationLogo }))
+    }
+
+    fun sameRecording(a: MusicTrack?, b: MusicTrack?): Boolean =
+        a != null && b != null && key(a.title) == key(b.title) && key(a.artist) == key(b.artist)
+
+    /** A title alone is never enough; ambiguous editions do not supply album/cover metadata. */
+    fun select(track: MusicTrack, results: List<ITunesSongResult>): ITunesSongResult? {
+        val artist = key(track.artist)
+        if (artist.isBlank() || key(track.title).isBlank()) return null
+        val matches = results.filter { key(it.trackName) == key(track.title) && key(it.artistName) == artist }
+            .filter { track.album.isNullOrBlank() || key(it.collectionName) == key(track.album) }
+        val albums = matches.map { key(it.collectionName) }.distinct()
+        if (matches.isEmpty() || albums.size != 1 || albums.single().isBlank()) return null
+        val artwork = matches.mapNotNull { it.artworkUrl100?.takeIf(String::isNotBlank) }.distinct()
+        return matches.first().copy(artworkUrl100 = artwork.singleOrNull())
+    }
+
+    fun merge(track: MusicTrack, match: ITunesSongResult, allowArtwork: Boolean): MusicTrack {
+        val validated = select(track, listOf(match)) ?: return track
+        return track.copy(album = track.album ?: validated.collectionName,
+            artwork = track.artwork ?: validated.artworkUrl100?.takeIf { allowArtwork && it.startsWith("https://") }
+                ?.replace("100x100bb", "600x600bb"))
+    }
+}
+
+/** Main-thread-only generation; returning to the same track/station still invalidates old work. */
+internal class MusicMetadataState {
+    var generation: Long = 0L
+        private set
+    var original: MusicTrack? = null
+        private set
+    var visible: MusicTrack? = null
+        private set
+
+    fun reset() {
+        generation++
+        original = null
+        visible = null
+    }
+
+    fun accept(event: TrackEvent): Boolean = when (event) {
+        TrackEvent.Ignore -> false
+        TrackEvent.Clear -> if (original == null) false else { reset(); true }
+        is TrackEvent.Track -> {
+            val incoming = event.value
+            val previous = original
+            val next = if (MusicMetadata.sameRecording(previous, incoming) && previous != null) {
+                incoming.copy(album = incoming.album ?: previous.album, artwork = incoming.artwork ?: previous.artwork)
+            } else incoming
+            if (next == previous) false else {
+                generation++
+                original = next
+                visible = next
+                true
+            }
+        }
+    }
+
+    fun enrich(expected: Long, match: ITunesSongResult, allowArtwork: Boolean): Boolean {
+        val raw = original ?: return false
+        if (expected != generation) return false
+        val updated = MusicMetadata.merge(raw, match, allowArtwork)
+        if (visible == updated) return false
+        visible = updated
+        return true
+    }
+
+    fun discardEnrichment(): Boolean {
+        generation++
+        if (visible == original) return false
+        visible = original
+        return true
+    }
+}

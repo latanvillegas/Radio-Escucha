@@ -25,7 +25,6 @@ import com.example.R
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -56,6 +55,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.example.data.MultiSourceRadioClients
+import com.example.data.MusicMetadata
+import com.example.data.MusicMetadataState
 import com.example.data.RadioDatabase
 import com.example.data.RadioRepository
 import com.example.data.RadioStation
@@ -79,12 +80,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CopyOnWriteArraySet
-import java.util.concurrent.TimeUnit
-import kotlin.math.abs
 
 class PlaybackService : MediaLibraryService() {
 
@@ -113,10 +110,11 @@ class PlaybackService : MediaLibraryService() {
     private var currentStationFavicon: String = ""
     private var currentStationUrl: String = ""
 
-    private var currentSongTitle: String? = null
-    private var currentSongArtist: String? = null
-    private var currentSongAlbum: String? = null
-    private var currentArtworkUrl: String? = null
+    private val music = MusicMetadataState()
+    private var stationGeneration = 0L
+    private var rawTitleReceived = false
+    private var imagesAllowed = true
+    private var lookupAllowed = true
     private var currentArtworkBytes: ByteArray? = null
 
     private val artworkCache = android.util.LruCache<String, ByteArray>(24)
@@ -135,14 +133,13 @@ class PlaybackService : MediaLibraryService() {
         const val EXTRA_TRACK_ARTIST = "track_artist"
         const val EXTRA_TRACK_ALBUM = "track_album"
         const val EXTRA_TRACK_ARTWORK_URL = "track_artwork_url"
+        const val EXTRA_TRACK_MEDIA_ID = "track_media_id"
 
         private const val ROOT_ID = "root_stations"
         private const val FOLDER_FAVORITES = "folder_favorites"
         private const val FOLDER_RECENT = "folder_recent"
         private const val FOLDER_ALL = "folder_all"
 
-        private val BRACKET_ALBUM_REGEX = Regex("^(.*?)\\s*\\[([^]]+)]$")
-        private val NON_ALPHANUM_REGEX = Regex("[^\\p{L}\\p{N}\\s-]")
 
         private val FALLBACK_PALETTES = listOf(
             intArrayOf(Color.parseColor("#6366F1"), Color.parseColor("#A855F7")),
@@ -269,20 +266,13 @@ class PlaybackService : MediaLibraryService() {
                     reconnectJob?.cancel()
                     pendingNetworkRecovery = false
                 }
-                if (!updated.allowExternalLookup(this@PlaybackService)) metadataEnrichJob?.cancel()
-                if (!updated.allowImages(this@PlaybackService)) {
-                    stationArtworkJob?.cancel()
-                    currentArtworkUrl = null
-                    currentArtworkBytes = generateFallbackStationLogoBytes(currentStationName)
-                    rebuildAndPublishNotificationMetadata()
-                }
+                refreshMetadataPolicy()
             }
         }
         serviceScope.launch {
             NetworkConnectivityObserver(this@PlaybackService).observeDetails().collect { updated ->
                 connection = updated
-                if (!settings.allowImages(this@PlaybackService)) stationArtworkJob?.cancel()
-                if (!settings.allowExternalLookup(this@PlaybackService)) metadataEnrichJob?.cancel()
+                refreshMetadataPolicy()
                 if (updated.online && pendingNetworkRecovery && settings.enabled(SettingKey.RECONNECT) &&
                     player.playWhenReady && player.currentMediaItem != null) {
                     pendingNetworkRecovery = false
@@ -299,6 +289,12 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
+                    metadataEnrichJob?.cancel()
+                    music.reset()
+                    rawTitleReceived = false
+                    rebuildAndPublishNotificationMetadata()
+                }
                 if (playbackState == Player.STATE_READY) {
                     retryAttempt = 0
                     reconnectJob?.cancel()
@@ -338,7 +334,21 @@ class PlaybackService : MediaLibraryService() {
                 pendingNetworkRecovery = false
                 retryAttempt = 0
                 selectAudioTrack(player, null)
-                if (mediaItem == null) return
+                stationGeneration++
+                metadataEnrichJob?.cancel()
+                stationArtworkJob?.cancel()
+                music.reset()
+                rawTitleReceived = false
+                if (mediaItem == null) {
+                    currentStationName = "OpenRadio"
+                    currentStationGenre = ""
+                    currentStationCountry = ""
+                    currentStationFavicon = ""
+                    currentStationUrl = ""
+                    currentArtworkBytes = null
+                    rebuildAndPublishNotificationMetadata()
+                    return
+                }
                 val extras = mediaItem.mediaMetadata.extras
                 currentStationName = extras?.getString("station_name")
                     ?: mediaItem.mediaMetadata.station?.toString()
@@ -353,16 +363,12 @@ class PlaybackService : MediaLibraryService() {
                 currentStationUrl = extras?.getString("station_url")
                     ?: mediaItem.localConfiguration?.uri?.toString().orEmpty()
 
-                metadataEnrichJob?.cancel()
-                currentSongTitle = null
-                currentSongArtist = null
-                currentSongAlbum = null
-                currentArtworkUrl = currentStationFavicon
-
-                // Generate immediate station badge artwork, then fetch real station logo
+                // Station artwork remains independent of the current music track.
+                imagesAllowed = settings.allowImages(this@PlaybackService)
+                lookupAllowed = settings.allowExternalLookup(this@PlaybackService)
                 currentArtworkBytes = generateFallbackStationLogoBytes(currentStationName)
                 rebuildAndPublishNotificationMetadata()
-                loadStationFaviconAsync(currentStationName, currentStationFavicon)
+                loadStationFaviconAsync()
             }
 
             override fun onMetadata(metadata: Metadata) {
@@ -371,19 +377,22 @@ class PlaybackService : MediaLibraryService() {
                     metadata.get(i).populateMediaMetadata(builder)
                 }
                 val populated = builder.build()
+                if (populated.title != null) rawTitleReceived = true
                 processRawStreamMetadata(
                     rawTitle = populated.title?.toString(),
                     rawArtist = populated.artist?.toString(),
-                    rawAlbum = populated.albumTitle?.toString()
+                    rawAlbum = populated.albumTitle?.toString(),
+                    rawArtwork = populated.artworkUri?.toString()
                 )
             }
 
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-                if (mediaMetadata.extras?.getBoolean(EXTRA_PARSED_BY_SERVICE) == true) return
+                if (mediaMetadata.extras?.getBoolean(EXTRA_PARSED_BY_SERVICE) == true || rawTitleReceived) return
                 processRawStreamMetadata(
                     rawTitle = mediaMetadata.title?.toString(),
                     rawArtist = mediaMetadata.artist?.toString(),
-                    rawAlbum = mediaMetadata.albumTitle?.toString()
+                    rawAlbum = mediaMetadata.albumTitle?.toString(),
+                    rawArtwork = mediaMetadata.artworkUri?.toString()
                 )
             }
         })
@@ -647,123 +656,83 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun processRawStreamMetadata(
-        rawTitle: String?,
-        rawArtist: String?,
-        rawAlbum: String?
-    ) {
-        val cleanedRaw = rawTitle?.trim()
-            ?.removePrefix("Now Playing:")
-            ?.removePrefix("NOW PLAYING:")
-            ?.trim()
-
-        if (cleanedRaw.isNullOrBlank() ||
-            cleanedRaw.equals(currentStationName, ignoreCase = true) ||
-            cleanedRaw.equals("unknown", ignoreCase = true) ||
-            cleanedRaw.equals("stream", ignoreCase = true)
-        ) {
-            return
-        }
-
-        var parsedArtist: String? = rawArtist?.trim()?.takeIf {
-            it.isNotBlank() &&
-                    !it.equals(currentStationGenre, ignoreCase = true) &&
-                    !it.equals(currentStationName, ignoreCase = true)
-        }
-        var parsedTitle: String = cleanedRaw
-        var parsedAlbum: String? = rawAlbum?.trim()?.takeIf { it.isNotBlank() }
-
-        val separators = listOf(" - ", " – ", " — ", " / ")
-        val matchedSep = separators.firstOrNull { cleanedRaw.contains(it) }
-        if (matchedSep != null) {
-            val parts = cleanedRaw.split(matchedSep).map { it.trim() }.filter { it.isNotBlank() }
-            if (parts.size >= 2) {
-                if (parsedArtist.isNullOrBlank()) {
-                    parsedArtist = parts[0]
-                }
-                parsedTitle = parts[1]
-                if (parts.size >= 3 && parsedAlbum.isNullOrBlank()) {
-                    parsedAlbum = parts[2]
-                }
-            }
-        }
-
-        val bracketRegex = BRACKET_ALBUM_REGEX.find(parsedTitle)
-        if (bracketRegex != null && parsedAlbum.isNullOrBlank()) {
-            parsedTitle = bracketRegex.groupValues[1].trim()
-            parsedAlbum = bracketRegex.groupValues[2].trim()
-        }
-
-        if (parsedTitle == currentSongTitle && parsedArtist == currentSongArtist && parsedAlbum == currentSongAlbum) {
-            return
-        }
-
-        currentSongTitle = parsedTitle
-        currentSongArtist = parsedArtist
-        currentSongAlbum = parsedAlbum
-        rebuildAndPublishNotificationMetadata()
-
-        // Enrich with iTunes Search API for Album Name, Official Artist, and HD Cover Art Bitmap
-        enrichSongFromItunesInService(parsedTitle, parsedArtist)
-    }
-
-    private fun enrichSongFromItunesInService(title: String, artist: String?) {
+    private fun processRawStreamMetadata(rawTitle: String?, rawArtist: String?, rawAlbum: String?, rawArtwork: String?) {
+        if (exoPlayer?.currentMediaItem == null || exoPlayer?.playbackState == Player.STATE_IDLE) return
+        val safeArtwork = rawArtwork?.takeIf { LogoImageLoader.buildCandidateUrls(it).isNotEmpty() }
+        val event = MusicMetadata.parse(rawTitle, rawArtist, rawAlbum, safeArtwork,
+            currentStationName, currentStationGenre, currentStationFavicon)
+        if (!music.accept(event)) return
         metadataEnrichJob?.cancel()
-        metadataEnrichJob = serviceScope.launch(Dispatchers.IO) {
-            if (!advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService)) return@launch
+        rebuildAndPublishNotificationMetadata()
+        enrichSongFromItunesInService()
+    }
+
+    private fun enrichSongFromItunesInService() {
+        metadataEnrichJob?.cancel()
+        val track = music.original ?: return
+        if (!lookupAllowed || track.artist.isNullOrBlank() ||
+            (track.album != null && (track.artwork != null || !imagesAllowed))) return
+        val expected = music.generation
+        val station = stationGeneration
+        metadataEnrichJob = serviceScope.launch {
             try {
-                val searchTerm = listOfNotNull(artist, title)
-                    .joinToString(" ")
-                    .replace(NON_ALPHANUM_REGEX, " ")
-                    .trim()
-                if (searchTerm.length < 3) return@launch
-
-                val match = MultiSourceRadioClients.lookupSongCached(searchTerm) ?: return@launch
-                if (!advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService) || currentSongTitle != title) return@launch
-
-                if (currentSongArtist.isNullOrBlank() && !match.artistName.isNullOrBlank()) {
-                    currentSongArtist = match.artistName
-                }
-                if (!match.collectionName.isNullOrBlank()) {
-                    currentSongAlbum = match.collectionName
-                }
-                val highResArtwork = match.artworkUrl100?.replace("100x100bb", "600x600bb")
-                if (!highResArtwork.isNullOrBlank() && advancedPreferences.settings.first().allowImages(this@PlaybackService)) {
-                    currentArtworkUrl = highResArtwork
-                    val downloadedBytes = downloadImageBytes(highResArtwork)
-                    if (downloadedBytes != null && advancedPreferences.settings.first().allowImages(this@PlaybackService) && currentSongTitle == title) {
-                        currentArtworkBytes = downloadedBytes
-                    }
-                }
-
-                withContext(Dispatchers.Main) {
+                if (!advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService)) return@launch
+                val match = withContext(Dispatchers.IO) { MultiSourceRadioClients.lookupSongCached(track) } ?: return@launch
+                if (station != stationGeneration || expected != music.generation ||
+                    !advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService)) return@launch
+                if (music.enrich(expected, match, settings.allowImages(this@PlaybackService))) {
                     rebuildAndPublishNotificationMetadata()
                 }
-            } catch (_: Exception) {
-                // Keep parsed ICY metadata and station logo if iTunes lookup fails
-            }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { /* Keep the station's own metadata. */ }
         }
     }
 
-    private fun loadStationFaviconAsync(stationName: String, faviconUrl: String) {
+    private fun refreshMetadataPolicy() {
+        val canLookup = settings.allowExternalLookup(this)
+        val canImages = settings.allowImages(this)
+        val lookupChanged = canLookup != lookupAllowed
+        val imageChanged = canImages != imagesAllowed
+        lookupAllowed = canLookup
+        imagesAllowed = canImages
+        if (lookupChanged || imageChanged) {
+            metadataEnrichJob?.cancel()
+            music.discardEnrichment()
+            if (lookupAllowed) enrichSongFromItunesInService()
+        }
+        if (imageChanged) {
+            stationArtworkJob?.cancel()
+            currentArtworkBytes = generateFallbackStationLogoBytes(currentStationName)
+            if (imagesAllowed) loadStationFaviconAsync()
+        }
+        if (lookupChanged || imageChanged) rebuildAndPublishNotificationMetadata()
+    }
+
+    private fun loadStationFaviconAsync() {
         stationArtworkJob?.cancel()
-        if (faviconUrl.isBlank()) return
-        stationArtworkJob = serviceScope.launch(Dispatchers.IO) {
-            if (!advancedPreferences.settings.first().allowImages(this@PlaybackService)) return@launch
-            val bytes = downloadImageBytes(faviconUrl)
-            if (bytes != null && advancedPreferences.settings.first().allowImages(this@PlaybackService) && currentStationName == stationName && currentArtworkUrl == faviconUrl) {
-                currentArtworkBytes = bytes
-                withContext(Dispatchers.Main) {
+        val logo = currentStationFavicon
+        val station = stationGeneration
+        if (logo.isBlank() || !imagesAllowed) return
+        stationArtworkJob = serviceScope.launch {
+            try {
+                if (!advancedPreferences.settings.first().allowImages(this@PlaybackService)) return@launch
+                val bytes = withContext(Dispatchers.IO) {
+                    LogoImageLoader.notificationLogo(this@PlaybackService, logo)
+                }
+                if (bytes != null && station == stationGeneration && settings.allowImages(this@PlaybackService)) {
+                    currentArtworkBytes = bytes
                     rebuildAndPublishNotificationMetadata()
                 }
-            }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { /* Keep the generic station badge. */ }
         }
     }
 
     private fun rebuildAndPublishNotificationMetadata() {
-        val song = currentSongTitle?.takeIf { it.isNotBlank() }
-        val artist = currentSongArtist?.takeIf { it.isNotBlank() }
-        val album = currentSongAlbum?.takeIf { it.isNotBlank() }
+        val track = music.visible
+        val song = track?.title
+        val artist = track?.artist
+        val album = track?.album
 
         // Line 1 of Android Media Notification: Song Title (or Station Name if no song yet)
         val notificationTitle = song ?: currentStationName
@@ -774,10 +743,8 @@ class PlaybackService : MediaLibraryService() {
             artist != null -> "$artist • $currentStationName"
             album != null -> "$album • $currentStationName"
             currentStationCountry.isNotBlank() -> "$currentStationGenre • $currentStationCountry"
-            else -> currentStationGenre
+            else -> listOfNotNull(currentStationName, currentStationGenre.takeIf { it.isNotBlank() }).distinct().joinToString(" • ")
         }
-
-        val notificationAlbum = album ?: currentStationName
 
         val extras = Bundle(exoPlayer?.currentMediaItem?.mediaMetadata?.extras ?: Bundle.EMPTY).apply {
             putBoolean(EXTRA_PARSED_BY_SERVICE, true)
@@ -789,15 +756,16 @@ class PlaybackService : MediaLibraryService() {
             putString(EXTRA_TRACK_TITLE, song)
             putString(EXTRA_TRACK_ARTIST, artist)
             putString(EXTRA_TRACK_ALBUM, album)
-            putString(EXTRA_TRACK_ARTWORK_URL, currentArtworkUrl)
+            putString(EXTRA_TRACK_ARTWORK_URL, track?.artwork?.takeIf { imagesAllowed })
+            putString(EXTRA_TRACK_MEDIA_ID, exoPlayer?.currentMediaItem?.mediaId)
         }
 
         val metadataBuilder = MediaMetadata.Builder()
             .setTitle(notificationTitle)
             .setDisplayTitle(notificationTitle)
             .setArtist(notificationArtistLine)
-            .setAlbumTitle(notificationAlbum)
-            .setAlbumArtist(artist ?: currentStationName)
+            .setAlbumTitle(album)
+            .setAlbumArtist(artist)
             .setStation(currentStationName)
             .setSubtitle(notificationArtistLine)
             .setGenre(currentStationGenre)
@@ -805,78 +773,10 @@ class PlaybackService : MediaLibraryService() {
             .setIsBrowsable(false)
             .setIsPlayable(true)
 
-        val artUrl = currentArtworkUrl
-        if (!artUrl.isNullOrBlank()) {
-            metadataBuilder.setArtworkUri(Uri.parse(artUrl))
-        }
-        val artBytes = currentArtworkBytes
-        if (artBytes != null) {
-            metadataBuilder.setArtworkData(artBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-        }
+        // Do not publish an unverified artwork URI for system clients to download independently.
+        currentArtworkBytes?.let { metadataBuilder.setArtworkData(it, MediaMetadata.PICTURE_TYPE_OTHER) }
 
         notificationPlayer?.updateNotificationMetadata(metadataBuilder.build())
-    }
-
-    private fun downloadImageBytes(url: String): ByteArray? {
-        artworkCache.get(url)?.let { return it }
-        val candidates = LogoImageLoader.buildCandidateUrls(url, currentStationUrl)
-        for (candidate in candidates) {
-            val bytes = downloadAndDecodeBitmapBytes(candidate)
-            if (bytes != null) {
-                artworkCache.put(url, bytes)
-                return bytes
-            }
-        }
-        return null
-    }
-
-    private fun downloadAndDecodeBitmapBytes(candidateUrl: String): ByteArray? {
-        return try {
-            val rawBytes = LogoImageLoader.decodeDataUriIfPresent(candidateUrl) ?: run {
-                val request = Request.Builder()
-                    .url(candidateUrl)
-                    .build()
-                LogoImageLoader.okHttpClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return null
-                    response.body?.bytes()
-                }
-            } ?: return null
-
-            val maxDim = 384
-
-            // First pass: decode bounds only without allocating pixel memory
-            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, boundsOpts)
-            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return null
-
-            var sampleSize = 1
-            while (boundsOpts.outWidth / (sampleSize * 2) >= maxDim &&
-                boundsOpts.outHeight / (sampleSize * 2) >= maxDim
-            ) {
-                sampleSize *= 2
-            }
-
-            // Second pass: decode with subsampling
-            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            val decoded = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOpts) ?: return null
-
-            val bitmap = if (decoded.width > maxDim || decoded.height > maxDim) {
-                val ratio = minOf(maxDim.toFloat() / decoded.width, maxDim.toFloat() / decoded.height)
-                val targetW = (decoded.width * ratio).toInt().coerceAtLeast(1)
-                val targetH = (decoded.height * ratio).toInt().coerceAtLeast(1)
-                val scaled = Bitmap.createScaledBitmap(decoded, targetW, targetH, true)
-                if (scaled !== decoded) decoded.recycle()
-                scaled
-            } else {
-                decoded
-            }
-            val stream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.PNG, 90, stream)
-            bitmap.recycle()
-            stream.toByteArray()
-        } catch (_: Exception) {
-            null
-        }
     }
 
     private fun generateFallbackStationLogoBytes(stationName: String): ByteArray? {
@@ -887,7 +787,7 @@ class PlaybackService : MediaLibraryService() {
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
 
-            val palette = FALLBACK_PALETTES[abs(stationName.hashCode()) % FALLBACK_PALETTES.size]
+            val palette = FALLBACK_PALETTES[(stationName.hashCode() and Int.MAX_VALUE) % FALLBACK_PALETTES.size]
 
             val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(
@@ -970,7 +870,9 @@ class PlaybackService : MediaLibraryService() {
             .setStation(station.name)
             .setSubtitle(station.genre)
             .setGenre(station.genre)
-            .setArtworkUri(if (station.faviconUrl.isNotBlank()) Uri.parse(station.faviconUrl) else null)
+            .setArtworkUri(if (settings.allowImages(this))
+                LogoImageLoader.buildCandidateUrls(station.faviconUrl).firstOrNull()
+                    ?.takeIf { it.startsWith("https://", ignoreCase = true) }?.let(Uri::parse) else null)
             .setExtras(extras)
             .setIsBrowsable(false)
             .setIsPlayable(true)

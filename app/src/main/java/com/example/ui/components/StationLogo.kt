@@ -33,8 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import coil.request.CachePolicy
-import coil.request.ImageRequest
 import com.example.util.LogoImageLoader
 import kotlin.math.abs
 
@@ -63,13 +61,15 @@ fun StationLogo(
     stationUrl: String,
     faviconUrl: String,
     modifier: Modifier = Modifier,
-    contentDescription: String? = null
+    contentDescription: String? = null,
+    trackArtworkUrl: String? = null
 ) {
     val context = LocalContext.current
     val allowImages = LocalImageDownloadsAllowed.current
     val flat = LocalFlatTheme.current
-    val candidateUrls = remember(faviconUrl, stationUrl, allowImages) {
-        if (allowImages) LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl) else emptyList()
+    val candidateUrls = remember(faviconUrl, stationUrl, allowImages, trackArtworkUrl) {
+        if (allowImages) (LogoImageLoader.buildCandidateUrls(trackArtworkUrl.orEmpty()) +
+            LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl)).distinct() else emptyList()
     }
     var candidateIndex by remember(candidateUrls) { mutableIntStateOf(0) }
     val activeUrl = candidateUrls.getOrNull(candidateIndex)
@@ -89,18 +89,7 @@ fun StationLogo(
     val customImageLoader = remember(context) { LogoImageLoader.get(context) }
 
     val imageRequest = remember(activeUrl, context) {
-        if (!activeUrl.isNullOrEmpty()) {
-            val inlineBytes = LogoImageLoader.decodeDataUriIfPresent(activeUrl)
-            ImageRequest.Builder(context)
-                .data(inlineBytes ?: activeUrl)
-                .size(512)
-                .memoryCacheKey(activeUrl)
-                .diskCacheKey(activeUrl)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .diskCachePolicy(CachePolicy.ENABLED)
-                .crossfade(180)
-                .build()
-        } else null
+        activeUrl?.let { LogoImageLoader.request(context, it) }
     }
 
     Box(

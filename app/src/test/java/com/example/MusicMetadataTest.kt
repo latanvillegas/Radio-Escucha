@@ -1,0 +1,81 @@
+package com.example
+
+import com.example.data.ITunesSongResult
+import com.example.data.MusicMetadata
+import com.example.data.MusicMetadataState
+import com.example.data.MusicTrack
+import com.example.data.TrackEvent
+import org.junit.Assert.*
+import org.junit.Test
+
+class MusicMetadataTest {
+    private fun event(title: String?, artist: String? = null, album: String? = null, artwork: String? = null) =
+        MusicMetadata.parse(title, artist, album, artwork, "Radio Example", "Rock", "https://radio.example/logo.png")
+
+    private val original = MusicTrack("Canción", "Artista", "Álbum original")
+    private val verified = ITunesSongResult("Canción", "Artista", "Álbum original", "https://example.org/100x100bb.jpg")
+
+    @Test fun streamFieldsTakePriorityAndVersionIsNotDiscarded() {
+        assertEquals(TrackEvent.Track(MusicTrack("Song - Live [Remix]", "Artist", "Official album")),
+            event("Now Playing: Artist - Song - Live [Remix]", "Artist", "Official album"))
+        assertEquals(TrackEvent.Track(MusicTrack("Song / Part II", "Artist")),
+            event("Song / Part II", "Artist"))
+        assertEquals(TrackEvent.Track(MusicTrack("Song", "Artist")), event("Artist – Song"))
+        assertEquals(TrackEvent.Track(MusicTrack("Song [Live]", "Artist")), event("Song [Live]", "Artist"))
+        assertEquals(TrackEvent.Ignore, event(null))
+        assertEquals(TrackEvent.Clear, event("Radio Example"))
+        assertEquals(TrackEvent.Clear, event("UNKNOWN"))
+        assertEquals(TrackEvent.Track(MusicTrack("Song")), event("Song", "Rock", "Radio Example", "https://radio.example/logo.png"))
+    }
+
+    @Test fun wrongFirstResultDoesNotWinAndOriginalAlbumIsPreserved() {
+        val wrong = ITunesSongResult("Canción", "Other artist", "Other album", "https://example.org/wrong.jpg")
+        assertEquals(verified, MusicMetadata.select(original, listOf(wrong, verified)))
+        assertNull(MusicMetadata.select(original, listOf(verified.copy(collectionName = "Compilation"))))
+        val merged = MusicMetadata.merge(original, verified, true)
+        assertEquals("Álbum original", merged.album)
+        assertEquals("Artista", merged.artist)
+        assertEquals("https://example.org/600x600bb.jpg", merged.artwork)
+        assertEquals(original.copy(artwork = "https://radio.example/cover.png"),
+            MusicMetadata.merge(original.copy(artwork = "https://radio.example/cover.png"), verified, true))
+    }
+
+    @Test fun lookupNeedsBothFieldsAndRejectsAmbiguousAlbumOrEdition() {
+        assertNull(MusicMetadata.select(original.copy(artist = null), listOf(verified)))
+        assertNull(MusicMetadata.select(original.copy(title = "Canción [Live]"), listOf(verified)))
+        assertNull(MusicMetadata.select(original.copy(album = null), listOf(verified, verified.copy(collectionName = "Other"))))
+        val sameAlbum = verified.copy(artworkUrl100 = "https://example.org/other.jpg")
+        assertNull(MusicMetadata.select(original, listOf(verified, sameAlbum))?.artworkUrl100)
+        assertNull(MusicMetadata.merge(original, verified, false).artwork)
+    }
+
+    @Test fun newSongClearsAlbumAndArtworkAndOldResponseCannotReturn() {
+        val state = MusicMetadataState()
+        assertTrue(state.accept(TrackEvent.Track(original)))
+        val first = state.generation
+        assertTrue(state.enrich(first, verified, true))
+        assertNotNull(state.visible?.artwork)
+        assertFalse(state.accept(TrackEvent.Track(original.copy(album = null))))
+        assertTrue(state.accept(TrackEvent.Track(MusicTrack("New", "Other"))))
+        assertNull(state.visible?.album)
+        assertNull(state.visible?.artwork)
+        assertFalse(state.enrich(first, verified, true))
+        assertTrue(state.accept(TrackEvent.Track(original)))
+        assertFalse(state.enrich(first, verified, true))
+    }
+
+    @Test fun stationChangeAndDisabledLookupInvalidateEvenIdenticalTracks() {
+        val state = MusicMetadataState()
+        state.accept(TrackEvent.Track(original.copy(album = null)))
+        val previous = state.generation
+        assertTrue(state.enrich(previous, verified, true))
+        assertTrue(state.discardEnrichment())
+        assertNull(state.visible?.album)
+        assertFalse(state.enrich(previous, verified, true))
+        state.reset()
+        state.accept(TrackEvent.Track(original))
+        assertFalse(state.enrich(previous, verified, true))
+        assertTrue(state.accept(TrackEvent.Clear))
+        assertNull(state.visible)
+    }
+}
