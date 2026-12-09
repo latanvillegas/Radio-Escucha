@@ -3,122 +3,117 @@ package com.example.data
 import android.content.Context
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
+import java.util.Locale
 
-/**
- * Manages two-tier (RAM LruCache + Disk SharedPreferences) Stale-While-Revalidate cache
- * for online Discover stations. Avoids main-thread JSON parsing and disk I/O jank.
- */
+/** Versioned, bounded first-page cache. Preserves original provider identities and classification. */
 object DiscoverCacheManager {
     private const val PREF_NAME = "discover_cache_prefs"
-    private val memoryCache = LruCache<String, List<RadioStation>>(24)
+    private const val PREFIX = "page_v3_"
+    private const val CAPACITY = 24
+    private const val MAX_ROWS = 60
+    private const val MAX_BYTES = 256 * 1024
+    private const val MAX_AGE = 7L * 24 * 60 * 60 * 1000
+    private data class Cached(val timestamp: Long, val page: DiscoverPage)
+    private val lock = Any()
+    private val memory = LruCache<String, Cached>(CAPACITY)
 
-    fun clear(context: Context) {
-        memoryCache.evictAll()
+    fun clear(context: Context) = synchronized(lock) {
+        memory.evictAll()
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().clear().apply()
     }
 
-    private fun buildCacheKey(providerKey: String, query: String): String {
-        return "cache_${providerKey}_${query.trim()}"
-    }
+    private fun key(criteria: DiscoverCriteria): String = PREFIX + MessageDigest.getInstance("SHA-256")
+        .digest(criteria.cacheKey.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 255) }
 
-    fun getMemoryCachedStations(providerKey: String, query: String): List<RadioStation>? {
-        return memoryCache.get(buildCacheKey(providerKey, query))
-    }
+    private fun valid(entry: Cached) = System.currentTimeMillis() - entry.timestamp in 0L..MAX_AGE
 
-    suspend fun saveCachedStationsAsync(
-        context: Context,
-        providerKey: String,
-        query: String,
-        stations: List<RadioStation>
-    ) {
-        val capped = stations.take(60)
-        val key = buildCacheKey(providerKey, query)
-        memoryCache.put(key, capped)
+    internal suspend fun readPage(context: Context, criteria: DiscoverCriteria): DiscoverPage? =
         withContext(Dispatchers.IO) {
-            saveCachedStations(context, providerKey, query, capped)
-        }
-    }
-
-    suspend fun getCachedStationsAsync(
-        context: Context,
-        providerKey: String,
-        query: String
-    ): List<RadioStation> {
-        val key = buildCacheKey(providerKey, query)
-        memoryCache.get(key)?.let { return it }
-        return withContext(Dispatchers.IO) {
-            getCachedStations(context, providerKey, query)
-        }
-    }
-
-    fun saveCachedStations(context: Context, providerKey: String, query: String, stations: List<RadioStation>) {
-        try {
-            val capped = stations.take(60)
-            val key = buildCacheKey(providerKey, query)
-            memoryCache.put(key, capped)
-            val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-            val jsonArray = JSONArray()
-            capped.forEach { s ->
-                val obj = JSONObject().apply {
-                    put("id", s.id)
-                    put("name", s.name)
-                    put("url", s.url)
-                    put("genre", s.genre)
-                    put("isFavorite", s.isFavorite)
-                    put("isCustom", s.isCustom)
-                    put("country", s.country)
-                    put("region", s.region)
-                    put("province", s.province)
-                    put("district", s.district)
-                    put("faviconUrl", s.faviconUrl)
+            val key = key(criteria)
+            synchronized(lock) {
+                memory.get(key)?.takeIf(::valid)?.let { return@synchronized it.page }
+                val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                val raw = prefs.getString(key, null) ?: return@synchronized null
+                val entry = runCatching {
+                    require(raw.length <= MAX_BYTES)
+                    val json = JSONObject(raw)
+                    val hits = decode(json.getJSONArray("hits"))
+                    val alternatives = decode(json.getJSONArray("alternatives"))
+                    require(hits.size + alternatives.size <= MAX_ROWS)
+                    Cached(json.getLong("time"), DiscoverPage(hits, alternatives,
+                        json.getInt("consumed"), json.getBoolean("hasMore")))
+                }.getOrNull()
+                if (entry == null || !valid(entry)) {
+                    memory.remove(key)
+                    prefs.edit().remove(key).apply()
+                    null
+                } else {
+                    memory.put(key, entry)
+                    entry.page
                 }
-                jsonArray.put(obj)
             }
-            // Bound persistent entries; successful empty responses overwrite stale hits.
-            val editor = prefs.edit().putString(key, jsonArray.toString())
-            val keys = prefs.all.keys.filter { it.startsWith("cache_") && it != key }
-            keys.take((keys.size - 47).coerceAtLeast(0)).forEach { editor.remove(it) }
-            editor.apply()
-        } catch (e: Exception) {
-            // Ignore cache save error
+        }
+
+    internal suspend fun writePage(context: Context, criteria: DiscoverCriteria, page: DiscoverPage) {
+        withContext(Dispatchers.IO) {
+            if (page.hits.size + page.alternatives.size > MAX_ROWS) return@withContext
+            val now = System.currentTimeMillis()
+            val json = JSONObject().apply {
+                put("time", now)
+                put("hits", encode(page.hits))
+                put("alternatives", encode(page.alternatives))
+                put("consumed", page.consumed)
+                put("hasMore", page.hasMore)
+            }.toString()
+            if (json.toByteArray(Charsets.UTF_8).size > MAX_BYTES) return@withContext
+            ensureActive()
+            synchronized(lock) {
+                ensureActive()
+                val key = key(criteria)
+                val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                if ((memory.get(key)?.timestamp ?: 0L) > now) return@synchronized
+                val editor = prefs.edit().putString(key, json)
+                val old = prefs.all.filterKeys { it.startsWith(PREFIX) && it != key }
+                    .map { (k, v) -> k to runCatching { JSONObject(v as String).getLong("time") }.getOrDefault(0L) }
+                    .sortedByDescending { it.second }
+                old.drop(CAPACITY - 1).forEach { (k, _) -> editor.remove(k); memory.remove(k) }
+                prefs.all.keys.filter { it.startsWith("cache_") }.forEach { editor.remove(it) }
+                editor.apply()
+                memory.put(key, Cached(now, page))
+            }
         }
     }
 
-    fun getCachedStations(context: Context, providerKey: String, query: String): List<RadioStation> {
-        try {
-            val key = buildCacheKey(providerKey, query)
-            memoryCache.get(key)?.let { return it }
-            val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-            val jsonStr = prefs.getString(key, null) ?: return emptyList()
-            val jsonArray = JSONArray(jsonStr)
-            val result = ArrayList<RadioStation>(jsonArray.length())
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.getJSONObject(i)
-                result.add(
-                    RadioStation(
-                        id = obj.optInt("id", 0),
-                        name = obj.optString("name", ""),
-                        url = obj.optString("url", ""),
-                        genre = obj.optString("genre", "Varios"),
-                        isFavorite = obj.optBoolean("isFavorite", false),
-                        isCustom = obj.optBoolean("isCustom", false),
-                        country = obj.optString("country", ""),
-                        region = obj.optString("region", ""),
-                        province = obj.optString("province", ""),
-                        district = obj.optString("district", ""),
-                        faviconUrl = obj.optString("faviconUrl", "")
-                    )
-                )
-            }
-            if (result.isNotEmpty()) {
-                memoryCache.put(key, result)
-            }
-            return result
-        } catch (e: Exception) {
-            return emptyList()
+    private fun encode(hits: List<SearchHit>): JSONArray = JSONArray().apply {
+        hits.forEach { hit ->
+            val s = hit.station
+            put(JSONObject().apply {
+                put("key", hit.key); put("id", s.id); put("name", s.name); put("url", s.url)
+                put("genre", s.genre); put("favorite", s.isFavorite); put("custom", s.isCustom)
+                put("country", s.country); put("region", s.region); put("province", s.province)
+                put("district", s.district); put("favicon", s.faviconUrl); put("pinned", s.isPinned)
+            })
+        }
+    }
+
+    private fun decode(array: JSONArray): List<SearchHit> {
+        require(array.length() <= MAX_ROWS)
+        return (0 until array.length()).map { index ->
+            val row = array.getJSONObject(index)
+            SearchHit(row.getString("key"), RadioStation(
+                id = row.getInt("id"), name = row.getString("name"), url = row.getString("url"),
+                genre = row.getString("genre"), isFavorite = row.getBoolean("favorite"),
+                isCustom = row.getBoolean("custom"), country = row.getString("country"),
+                region = row.getString("region"), province = row.getString("province"),
+                district = row.getString("district"), faviconUrl = row.getString("favicon"),
+                isPinned = row.getBoolean("pinned")
+            ))
         }
     }
 }

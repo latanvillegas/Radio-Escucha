@@ -21,7 +21,8 @@ internal object DiscoverSearchSource {
                 it to SearchHit(it.stationuuid.takeIf(String::isNotBlank)?.let { uuid -> "RadioBrowser:$uuid" }
                     ?: StationSearch.fallbackKey("RadioBrowser", station), station)
             }
-            val (confirmed, other) = pairs.partition { StationSearch.radioBrowserMatch(it.first, criteria) }
+            val confirmed = pairs.filter { StationSearch.radioBrowserMatch(it.first, criteria) }
+            val other = pairs.filter { StationSearch.radioBrowserAlternative(it.first, criteria) }
             return DiscoverPage(confirmed.map { it.second }, other.map { it.second }, dto.size, dto.size == StationSearch.PAGE_SIZE)
         }
 
@@ -37,11 +38,14 @@ internal object DiscoverSearchSource {
                 keywords = keyword.ifBlank { "music" }, limit = 40
             ).let { (it.hits ?: it.items).orEmpty() }.map {
                 // Market name is not a country; the provider label is not a region.
-                val station = it.toRadioStation().copy(country = "", region = "", province = "", district = "")
+                val original = it.toRadioStation()
+                val knownGenres = it.genres.orEmpty().map { genre -> genre.name }.filter { name -> name.isNotBlank() }.joinToString(" / ")
+                val station = original.copy(country = "", region = "", province = "", district = "",
+                    genre = knownGenres.ifBlank { if (f.genre.isBlank()) original.genre else "" })
                 SearchHit(if (it.id > 0) "iHeartRadio:${it.id}" else StationSearch.fallbackKey("iHeartRadio", station), station)
             }
             "FMStream" -> MultiSourceRadioClients.fmStreamService.searchFmStream(query = keyword.ifBlank { "pop" }).map {
-                val station = it.toRadioStation().copy(region = "", province = it.city.trim())
+                val station = it.toRadioStation().copy(country = it.country.trim(), region = "", province = "", district = it.city.trim())
                 SearchHit(if (it.id > 0) "FMStream:${it.id}" else StationSearch.fallbackKey("FMStream", station), station)
             }
             "Curadas" -> {
@@ -52,7 +56,9 @@ internal object DiscoverSearchSource {
             }
             else -> error("Unknown radio provider")
         }.filter { it.station.url.isNotBlank() }
-        val (confirmed, other) = candidates.partition { StationSearch.matches(it.station, query, f) }
+        val missing = StationSearch.unsupported(criteria)
+        val confirmed = if (missing.isEmpty()) candidates.filter { StationSearch.matches(it.station, query, f) } else emptyList()
+        val other = candidates.filter { StationSearch.stationAlternative(it.station, criteria) }
         return DiscoverPage(confirmed, other, candidates.size, false)
     }
 }

@@ -17,4 +17,6 @@
     <string name="station_search_choose_location">Choisir le bon lieu</string>
     <string name="station_search_partial">Cette source permet de filtrer localement les résultats reçus ; ils peuvent être incomplets.</string>
     <string name="station_search_did_you_mean">Vouliez-vous dire %1$s ?</string>
+    <string name="station_search_city">Ville / district</string>
+    <string name="station_search_interpreted">Lieu interprété : %1$s · utiliser comme filtres</string>
 </resources>

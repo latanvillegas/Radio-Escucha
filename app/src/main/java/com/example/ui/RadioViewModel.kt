@@ -192,6 +192,7 @@ class RadioViewModel(
     internal fun setHomeFilters(filters: StationFilters) {
         _homeFilters.value = filters
         _selectedGenre.value = filters.genre.ifBlank { "Todas" }
+        generateHomeSuggestions(_searchQuery.value)
     }
     internal val homeLocationChoices = combine(stations, _searchQuery, _homeFilters) { local, query, filters ->
         StationSearch.effective(DiscoverCriteria(query = query, filters = filters), local).second
@@ -893,7 +894,6 @@ class RadioViewModel(
         val (effective, choices) = StationSearch.effective(criteria, known)
         val unsupported = StationSearch.unsupported(effective)
         val context = getApplication<Application>()
-        val cacheKey = effective.cacheKey
         _discover.value = DiscoverResult(criteria = criteria, effectiveCriteria = effective, locations = choices, unsupported = unsupported,
             loading = choices.size <= 1)
         if (choices.size > 1) return
@@ -901,12 +901,16 @@ class RadioViewModel(
             try {
                 if (debounce) delay(350)
                 if (criteria.provider != "Curadas") {
-                    val cached = DiscoverCacheManager.getCachedStationsAsync(context, criteria.provider, cacheKey)
+                    val cached = try { DiscoverCacheManager.readPage(context, effective) }
+                        catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { null }
                     if (generation != discoverGeneration) return@launch
-                    if (cached.isNotEmpty()) {
-                        _discover.value = _discover.value.copy(hits = StationSearch.append(emptyList(), cached.map {
-                            SearchHit(StationSearch.fallbackKey(criteria.provider, it), it)
-                        }), cached = true)
+                    if (cached != null) {
+                        _discover.value = _discover.value.copy(
+                            hits = StationSearch.rank(StationSearch.append(emptyList(), cached.hits), effective.query),
+                            alternatives = StationSearch.append(emptyList(), cached.alternatives),
+                            cached = true
+                        )
                     }
                 }
                 val page = withContext(Dispatchers.IO) { DiscoverSearchSource.fetch(effective, 0) }
@@ -918,10 +922,12 @@ class RadioViewModel(
                     hits = StationSearch.rank(StationSearch.append(emptyList(), page.hits), effective.query),
                     alternatives = StationSearch.append(emptyList(), page.alternatives).filterNot { alternative -> page.hits.any { it.key == alternative.key } },
                     cached = false, corrections = corrections, offset = page.consumed,
-                    hasMore = page.hasMore && "city" !in unsupported
+                    hasMore = page.hasMore && page.consumed > 0
                 )
                 if (criteria.provider != "Curadas") {
-                    DiscoverCacheManager.saveCachedStationsAsync(context, criteria.provider, cacheKey, page.hits.map { it.station })
+                    try { DiscoverCacheManager.writePage(context, effective, page) }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { /* A cache failure cannot change a successful response. */ }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -955,7 +961,7 @@ class RadioViewModel(
         setHomeFilters(StationSearch.mergeLocation(_homeFilters.value, location))
         updateSearchQuery("")
     }
-    internal fun discoverFromHome() = startDiscover(DiscoverCriteria(query = _searchQuery.value, filters = _homeFilters.value))
+    internal fun discoverFromHome() = startDiscover(_discover.value.criteria.copy(query = _searchQuery.value, filters = _homeFilters.value))
     fun fetchRadioBrowserByDeviceLocation() = fetchRadioBrowserByCountry(_userLocationCountry.value)
     fun fetchRadioBrowserByIpLocation(forceRefresh: Boolean = false) = detectAutoIpLocation(triggerFetch = true)
 
@@ -994,7 +1000,8 @@ class RadioViewModel(
             if (triggerFetch) {
                 // An IP-derived locality is a search choice, not a proof of coverage.
                 locationJob = null
-                setDiscoverFilters(_discover.value.criteria.filters.copy(country = country, region = "", city = _userLocationCity.value))
+                // IP geolocation is approximate. Search by country until a city is explicitly selected.
+                setDiscoverFilters(_discover.value.criteria.filters.copy(country = country, region = "", city = ""))
             }
         }
     }
@@ -1125,9 +1132,12 @@ class RadioViewModel(
         if (query.isBlank()) {
             return
         }
-        suggestionJob = viewModelScope.launch(Dispatchers.Default) {
+        val filters = _homeFilters.value
+        val catalog = stations.value
+        suggestionJob = viewModelScope.launch {
+            val suggestions = withContext(Dispatchers.Default) {
             val q = normalize(query.trim())
-            val list = stations.value
+            val list = StationSearch.localResults(catalog, "", filters)
             val suggestions = mutableListOf<SearchSuggestion>()
 
             list.filter { normalize(it.name).contains(q, ignoreCase = true) }
@@ -1151,12 +1161,14 @@ class RadioViewModel(
                     suggestions.add(SearchSuggestion(it, AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.music_genre), it, SuggestionType.GENRE))
                 }
 
-            StationSearch.corrections(query, list, _homeFilters.value).forEach { correction ->
+            StationSearch.corrections(query, list, filters).forEach { correction ->
                 suggestions.add(SearchSuggestion(correction,
                     AppLanguagePreferences.localizedContext(getApplication<Application>()).appString(R.string.station_search_did_you_mean, correction),
                     correction, SuggestionType.KEYWORD))
             }
-            if (_searchQuery.value == query) _homeSuggestions.value = suggestions
+            suggestions
+            }
+            if (_searchQuery.value == query && _homeFilters.value == filters) _homeSuggestions.value = suggestions
         }
     }
 

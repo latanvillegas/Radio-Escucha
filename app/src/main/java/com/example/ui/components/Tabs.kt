@@ -109,6 +109,7 @@ fun NavigationTabSwitcher(
             viewModel = viewModel,
             bottomBarOffsetHeightPx = bottomBarOffsetHeightPx
         )
+        else -> Unit
     }
     }
 }
@@ -217,7 +218,7 @@ fun HomeTab(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        if (filteredStations.isNotEmpty() && (searchQuery.isNotBlank() || filters.active)) {
+        if (filteredStations.isNotEmpty() && locations.size <= 1 && (searchQuery.isNotBlank() || filters.active)) {
             Text(stringResource(R.string.station_search_confirmed), color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelMedium)
         }
@@ -340,6 +341,15 @@ fun DiscoverTab(
             }
         }
         ActiveStationFilters(filters, viewModel::setDiscoverFilters)
+        if (effective.filters != filters && searchQuery.isNotBlank()) {
+            val interpreted = listOf(effective.filters.city, effective.filters.region, effective.filters.country)
+                .filter { it.isNotBlank() }.joinToString(", ")
+            if (interpreted.isNotBlank()) {
+                TextButton(onClick = { viewModel.chooseDiscoverLocation(effective.filters) }) {
+                    Text(stringResource(R.string.station_search_interpreted, interpreted))
+                }
+            }
+        }
         // Quick Category Chips
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -414,7 +424,7 @@ fun DiscoverTab(
         if (result.unsupported.isNotEmpty()) {
             val fields = result.unsupported.map { field ->
                 stringResource(when (field) {
-                    "city" -> R.string.ui_provincia_ciudad
+                    "city" -> R.string.station_search_city
                     "region" -> R.string.ui_region_estado
                     "country" -> R.string.ui_pais
                     else -> R.string.settings_language
@@ -485,7 +495,7 @@ fun DiscoverTab(
                         Text(stringResource(R.string.station_search_alternatives))
                     }
                 }
-                if (expandedAlternatives) items(result.alternatives.take(60), key = { "other:${it.key}" }) { hit ->
+                if (expandedAlternatives) items(result.alternatives, key = { "other:${it.key}" }) { hit ->
                     val station = hit.station
                     RadioBrowserStationItem(station,
                         isPlaying = currentStation?.url == station.url && playbackStatus == PlaybackStatus.PLAYING,

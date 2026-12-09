@@ -89,7 +89,7 @@ internal object StationSearch {
     fun matchesLocation(station: RadioStation, filters: StationFilters): Boolean =
         (filters.country.isBlank() || sameCountry(station.country, filters.country)) &&
         (filters.region.isBlank() || same(station.region, filters.region)) &&
-        (filters.city.isBlank() || same(station.province, filters.city) || same(station.district, filters.city))
+        (filters.city.isBlank() || same(station.district, filters.city))
 
     fun matches(station: RadioStation, query: String, filters: StationFilters, nameOnly: Boolean = false): Boolean {
         if (!matchesLocation(station, filters)) return false
@@ -111,7 +111,8 @@ internal object StationSearch {
             buildList {
                 if (station.country.isNotBlank()) add(StationFilters(country = station.country))
                 if (station.region.isNotBlank()) add(StationFilters(country = station.country, region = station.region))
-                listOf(station.province, station.district).filter { it.isNotBlank() }.distinct().forEach { city ->
+                // A province is not sufficient evidence of a particular city.
+                station.district.takeIf { it.isNotBlank() }?.let { city ->
                     add(StationFilters(country = station.country, region = station.region, city = city))
                 }
             }
@@ -156,7 +157,8 @@ internal object StationSearch {
     /** Suggestions are optional, bounded and derived only from local, known metadata. */
     fun corrections(query: String, stations: List<RadioStation>, filters: StationFilters): List<String> {
         val q = normalize(query)
-        if (q.length !in 4..50 || tokens(q).isEmpty() || localResults(stations, query, filters).isNotEmpty()) return emptyList()
+        if (q.length !in 4..50 || q.any(Char::isDigit) || tokens(q).isEmpty() ||
+            localResults(stations, query, filters).isNotEmpty()) return emptyList()
         val limit = if (q.length >= 7) 2 else 1
         fun distance(a: String, b: String): Int {
             if (kotlin.math.abs(a.length - b.length) > limit) return limit + 1
@@ -172,7 +174,7 @@ internal object StationSearch {
         }
         return stations.asSequence().filter { matchesLocation(it, filters) }
             .flatMap { station ->
-                sequenceOf(station.name, station.country, station.region, station.province, station.district)
+                sequenceOf(station.name, station.country, station.region, station.district)
             }.filter { it.isNotBlank() && it.length <= 80 }.distinctBy(::normalize)
             .map { it to distance(q, normalize(it)) }
             .filter { it.second in 1..limit }.sortedWith(compareBy<Pair<String, Int>> { it.second }.thenBy { it.first })
@@ -187,6 +189,27 @@ internal object StationSearch {
         if (f.region.isNotBlank() && criteria.provider !in setOf("Curadas", "RadioBrowser")) add("region")
         if (f.country.isNotBlank() && criteria.provider == "iHeartRadio") add("country")
         if (f.language.isNotBlank() && criteria.provider != "RadioBrowser") add("language")
+    }
+
+    fun supportedCriteria(criteria: DiscoverCriteria): DiscoverCriteria {
+        val missing = unsupported(criteria)
+        val f = criteria.filters
+        return criteria.copy(filters = f.copy(
+            country = f.country.takeUnless { "country" in missing }.orEmpty(),
+            region = f.region.takeUnless { "region" in missing }.orEmpty(),
+            city = f.city.takeUnless { "city" in missing }.orEmpty(),
+            language = f.language.takeUnless { "language" in missing }.orEmpty()
+        ))
+    }
+
+    // An unconfirmed alternative must satisfy every supported criterion. It is not an
+    // unrelated station that happened to be returned by a broad provider search.
+    fun radioBrowserAlternative(dto: RadioBrowserStationDto, criteria: DiscoverCriteria): Boolean =
+        unsupported(criteria).isNotEmpty() && radioBrowserMatch(dto, supportedCriteria(criteria))
+
+    fun stationAlternative(station: RadioStation, criteria: DiscoverCriteria): Boolean {
+        val supported = supportedCriteria(criteria)
+        return unsupported(criteria).isNotEmpty() && matches(station, supported.query, supported.filters)
     }
 
     fun radioBrowserMatch(dto: RadioBrowserStationDto, criteria: DiscoverCriteria): Boolean {

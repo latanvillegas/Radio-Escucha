@@ -20,7 +20,7 @@ internal fun ActiveStationFilters(filters: StationFilters, onChange: (StationFil
     val entries = listOf(
         Triple(R.string.ui_pais, filters.country, filters.copy(country = "")),
         Triple(R.string.ui_region_estado, filters.region, filters.copy(region = "")),
-        Triple(R.string.ui_provincia_ciudad, filters.city, filters.copy(city = "")),
+        Triple(R.string.station_search_city, filters.city, filters.copy(city = "")),
         Triple(R.string.ui_genero_categoria, filters.genre, filters.copy(genre = "")),
         Triple(R.string.settings_language, filters.language, filters.copy(language = ""))
     ).filter { it.second.isNotBlank() }
@@ -58,7 +58,7 @@ internal fun SearchFiltersDialog(filters: StationFilters, includeLanguage: Boole
                 OutlinedTextField(draft.region, { draft = draft.copy(region = it.take(100)) },
                     label = { Text(stringResource(R.string.ui_region_estado)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(draft.city, { draft = draft.copy(city = it.take(100)) },
-                    label = { Text(stringResource(R.string.ui_provincia_ciudad)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    label = { Text(stringResource(R.string.station_search_city)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(draft.genre, { draft = draft.copy(genre = it.take(100)) },
                     label = { Text(stringResource(R.string.ui_genero_categoria)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (includeLanguage) OutlinedTextField(draft.language, { draft = draft.copy(language = it.take(100)) },
