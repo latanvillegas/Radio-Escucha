@@ -489,7 +489,7 @@ fun DiscoverTab(
                         isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
                         isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
                         onSelect = viewModel::playStation, onToggleFavorite = viewModel::toggleFavorite,
-                        onDelete = viewModel::deleteStation, onShare = onShare, confirmedMatch = true)
+                        onDelete = viewModel::deleteStation, onShare = onShare, confirmedMatch = true, discoverLogo = true)
                 }
             }
             if (result.initialized && displayed.isEmpty() && localMatches.isEmpty() && !result.loading && result.failure == null && result.locations.size <= 1 && !result.locationConflict) {

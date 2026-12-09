@@ -59,6 +59,38 @@ class StationLogoPolicyTest {
             allowStationWebsite = true).isEmpty())
     }
 
+    @Test fun discoverRestoresMainDomainFallbackForPublicCatalogOnly() {
+        val url = "https://broadcaster.org/assets/logo.png"
+        val candidates = LogoImageLoader.buildDiscoverCandidateUrls(url, "RadioBrowser", true)
+        assertEquals(url, candidates.first())
+        assertTrue(candidates[1].startsWith("https://wsrv.nl/?url="))
+        assertEquals("https://www.google.com/s2/favicons?domain=broadcaster.org&sz=256", candidates.last())
+        assertEquals(listOf(url), LogoImageLoader.buildCandidateUrls(url))
+        assertEquals(listOf(url), LogoImageLoader.buildDiscoverCandidateUrls(url, "local", true))
+        assertEquals(listOf(url), LogoImageLoader.buildDiscoverCandidateUrls(url, "RadioBrowser", false))
+        assertTrue(LogoImageLoader.buildDiscoverCandidateUrls("$url?token=secret", "RadioBrowser", true).size == 1)
+    }
+
+    @Test fun discoverSupportsPublicSnapshotsAndSomaFmWithoutInventingChannelLogo() {
+        val url = "https://broadcaster.org/assets/logo.png"
+        assertTrue(LogoImageLoader.buildDiscoverCandidateUrls(url, "snapshot:FMStream", true).size > 1)
+        val soma = "https://somafm.com/img/groovesalad120.png"
+        val candidates = LogoImageLoader.buildDiscoverCandidateUrls(soma, "SomaFM", true)
+        assertEquals(soma, candidates.first())
+        assertEquals(2, candidates.size)
+        assertTrue(candidates.none { it.contains("google.com/s2") })
+        val cdn = "https://static2.mytuner.mobi/logo.png"
+        assertEquals(2, LogoImageLoader.buildDiscoverCandidateUrls(cdn, "RadioBrowser", true).size)
+    }
+
+    @Test fun discoverUsesDirectoryHomepageOnlyWhenExplicitAndPublic() {
+        assertEquals("https://broadcaster.org/", LogoImageLoader.discoverHomepageLogo("http://broadcaster.org/programs"))
+        assertEquals("", LogoImageLoader.discoverHomepageLogo(""))
+        assertEquals("", LogoImageLoader.discoverHomepageLogo("https://stream.zeno.fm/radio"))
+        assertEquals("", LogoImageLoader.discoverHomepageLogo("https://user:pass@broadcaster.org/"))
+        assertEquals("", LogoImageLoader.discoverHomepageLogo("https://192.168.1.1/"))
+    }
+
     @Test fun explicitUrlsAndBoundedInlineImagesOnly() {
         assertTrue(LogoImageLoader.buildCandidateUrls("ftp://example.org/logo.png").isEmpty())
         assertTrue(LogoImageLoader.buildCandidateUrls("https://user:pass@example.org/logo.png").isEmpty())

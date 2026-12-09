@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.example.util.PlaybackRequestPolicy
+import com.example.util.LogoImageLoader
 
 /** One query path per source. Never replace an empty result with another provider. */
 internal object DiscoverSearchSource {
@@ -31,7 +32,10 @@ internal object DiscoverSearchSource {
             }
             val pairs = dto.filter { PlaybackRequestPolicy.validStreamUrl(it.urlResolved.ifBlank { it.url }) }.map {
                 val station = it.toRadioStation()
-                it to hit(station)
+                // The directory already supplies the station website. Reuse it when the
+                // explicit favicon is absent; no new request or guessed stream-domain logo.
+                val logo = station.faviconUrl.ifBlank { LogoImageLoader.discoverHomepageLogo(it.homepage) }
+                it to hit(station.copy(faviconUrl = logo))
             }
             val confirmed = pairs.filter { StationSearch.radioBrowserMatch(it.first, criteria) }
             val other = pairs.filter { StationSearch.radioBrowserAlternative(it.first, criteria) }

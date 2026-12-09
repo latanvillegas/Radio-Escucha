@@ -243,6 +243,52 @@ object LogoImageLoader {
         return listOf(sanitized, "https://wsrv.nl/?url=$encoded&w=256&h=256&fit=contain&output=png")
     }
 
+    /**
+     * Discovery-only compatibility with main: explicit logo, conversion, broadcaster favicon.
+     * A public directory snapshot is still a public image source even without a provider ID.
+     * Never derive a logo from the stream host or send arbitrary query strings to a proxy.
+     */
+    internal fun discoverPublicCatalog(source: String?): Boolean =
+        source?.removePrefix("snapshot:") in setOf("RadioBrowser", "iHeartRadio", "FMStream",
+            "GitHubCurated", "OpenRadioCurated", "OpenRadio", "SomaFM")
+
+    internal fun discoverHomepageLogo(homepage: String): String {
+        val uri = runCatching { URI(sanitizeLogoUrl(homepage)) }.getOrNull() ?: return ""
+        val host = uri.host?.lowercase(java.util.Locale.ROOT) ?: return ""
+        if (!uri.scheme.equals("https", true) || !safePublicHost(host) || uri.userInfo != null ||
+            uri.rawQuery != null || uri.rawFragment != null || (uri.port != -1 && uri.port != 443) ||
+            host in sharedHosts) return ""
+        return "https://$host/"
+    }
+
+    internal fun buildDiscoverCandidateUrls(rawFaviconUrl: String, source: String?,
+                                            allowExternalLookup: Boolean): List<String> {
+        val public = discoverPublicCatalog(source)
+        val allowFallback = public && allowExternalLookup
+        val candidates = LinkedHashSet(buildCandidateUrls(rawFaviconUrl,
+            allowPublicFallbacks = allowFallback, allowStationWebsite = true))
+        if (!allowFallback) return candidates.toList()
+        val sanitized = sanitizeLogoUrl(rawFaviconUrl)
+        val uri = runCatching { URI(sanitized) }.getOrNull() ?: return candidates.toList()
+        val host = uri.host?.lowercase(java.util.Locale.ROOT) ?: return candidates.toList()
+        if (!uri.scheme.equals("https", true) || uri.userInfo != null || !safePublicHost(host) ||
+            uri.rawFragment != null || !publicImageQuery(uri.rawQuery) ||
+            (uri.port != -1 && uri.port != 443) || sanitized.length > 8192) return candidates.toList()
+
+        // Keep image candidates ahead of domain branding, as in main. Avoid common
+        // shared/CDN hosts and SomaFM channel branding; their icons are not station-specific.
+        val shared = host in sharedHosts || host.startsWith("cdn.") || host.startsWith("static.") ||
+            host.startsWith("images.") || host.startsWith("media.") ||
+            host.endsWith(".wikimedia.org") || host.endsWith(".wikia.nocities.org") ||
+            host.endsWith(".cloudfront.net") || host.endsWith(".sndcdn.com") ||
+            host == "somafm.com" || host.endsWith(".somafm.com")
+        if (!shared && candidates.isNotEmpty()) {
+            candidates.add("https://$host/favicon.ico")
+            candidates.add("https://www.google.com/s2/favicons?domain=$host&sz=256")
+        }
+        return candidates.toList()
+    }
+
     /** Same Coil request and cache keys for the list, player and Media3 notification. */
     fun request(context: Context, url: String): coil.request.ImageRequest {
         val data = decodeDataUriIfPresent(url) ?: url

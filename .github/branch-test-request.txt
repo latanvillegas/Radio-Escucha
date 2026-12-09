@@ -1,3 +1,3 @@
-Request: album-only recovery and retention in dev
-Source: aaa99d7625bd1132cb98ce1c63938147831a87e9
+Request: Discovery-only station logo parity with main
+Source: d146ae191d57258af50e0a4def116684aec7a0f8
 Scope: dev only; Python audit, Android unit tests, lint, minified Release test APK, disposable signature, SHA-256; no publishing.

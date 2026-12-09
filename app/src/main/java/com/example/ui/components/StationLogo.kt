@@ -72,7 +72,8 @@ fun StationLogo(
     contentDescription: String? = null,
     trackArtworkUrl: String? = null,
     stationSource: String? = null,
-    stationSourceId: String? = null
+    stationSourceId: String? = null,
+    discoverLogo: Boolean = false
 ) {
     val context = LocalContext.current
     val allowImages = LocalImageDownloadsAllowed.current
@@ -82,9 +83,14 @@ fun StationLogo(
     }
     val allowLookup = allowImages && LocalAdvancedSettings.current.allowExternalLookup(context)
     val publicFallbacks = allowLookup && StationLogoMatch.publicCatalog(identity)
-    val candidateUrls = remember(faviconUrl, stationUrl, allowImages, trackArtworkUrl, publicFallbacks) {
-        if (allowImages) (LogoImageLoader.buildCandidateUrls(trackArtworkUrl.orEmpty()) +
-            LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl, publicFallbacks, allowStationWebsite = true)).distinct() else emptyList()
+    val candidateUrls = remember(faviconUrl, stationUrl, allowImages, trackArtworkUrl, publicFallbacks,
+        discoverLogo, stationSource, allowLookup) {
+        if (allowImages) {
+            val logos = if (discoverLogo)
+                LogoImageLoader.buildDiscoverCandidateUrls(faviconUrl, stationSource, allowLookup)
+            else LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl, publicFallbacks, allowStationWebsite = true)
+            (LogoImageLoader.buildCandidateUrls(trackArtworkUrl.orEmpty()) + logos).distinct()
+        } else emptyList()
     }
     var candidateIndex by remember(candidateUrls, identity) { mutableIntStateOf(0) }
     var recoveredUrl by remember(candidateUrls, identity, allowLookup) { mutableStateOf<String?>(null) }
@@ -93,9 +99,12 @@ fun StationLogo(
             recoveredUrl = StationLogoResolver.resolve(identity)?.takeUnless { it in candidateUrls }
         }
     }
-    val recoveredCandidates = remember(recoveredUrl, publicFallbacks, candidateUrls) {
-        recoveredUrl?.let { LogoImageLoader.buildCandidateUrls(it, allowPublicFallbacks = publicFallbacks) }
-            .orEmpty().filterNot { it in candidateUrls }
+    val recoveredCandidates = remember(recoveredUrl, publicFallbacks, candidateUrls, discoverLogo,
+        stationSource, allowLookup) {
+        recoveredUrl?.let {
+            if (discoverLogo) LogoImageLoader.buildDiscoverCandidateUrls(it, stationSource, allowLookup)
+            else LogoImageLoader.buildCandidateUrls(it, allowPublicFallbacks = publicFallbacks)
+        }.orEmpty().filterNot { it in candidateUrls }
     }
     val activeUrl = candidateUrls.getOrNull(candidateIndex)
         ?: recoveredCandidates.getOrNull(candidateIndex - candidateUrls.size)?.takeIf { allowLookup }

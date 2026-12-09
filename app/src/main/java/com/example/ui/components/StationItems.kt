@@ -59,7 +59,8 @@ fun StationItem(
     onDelete: (RadioStation) -> Unit,
     onShare: (RadioStation) -> Unit,
     onTogglePinned: ((RadioStation) -> Unit)? = null,
-    confirmedMatch: Boolean = false
+    confirmedMatch: Boolean = false,
+    discoverLogo: Boolean = false
 ) {
     val iconScale = LocalIconScale.current
     val savedState = stringResource(if (station.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
@@ -169,6 +170,7 @@ fun StationItem(
                     faviconUrl = station.faviconUrl,
                     stationSource = station.source,
                     stationSourceId = station.sourceId,
+                    discoverLogo = discoverLogo,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(12.dp))
@@ -453,6 +455,7 @@ fun RadioBrowserStationItem(
                     faviconUrl = station.faviconUrl,
                     stationSource = station.source,
                     stationSourceId = station.sourceId,
+                    discoverLogo = true,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(12.dp))
