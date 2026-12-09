@@ -1,5 +1,5 @@
-Authorized Release validation retry after language receipt test correction.
-Source: d43d39339ded07d1bae574113117182d28165c7b
+Authorized Release integration validation: phase 1 station playback identity and controller safety.
+Source: 37ebae367ffbe411145bc17ca0d3595edb85ac7b
 Variant: Release
 Checks: dependency audit, unit tests, lint, assembly, signature, SHA-256
 Signing: disposable test key
