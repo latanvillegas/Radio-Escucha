@@ -16,3 +16,5 @@ OpenRadio is an Android internet radio player. It does not intentionally include
 OpenRadio does not control third-party service data retention or logging. Internet connectivity is required for most stations.
 
 Source and issue tracking: https://github.com/latanvillegas/Radio-Escucha
+
+- **Station song enrichment:** For a supported public AzuraCast listener URL, the app may contact that same public station host over HTTPS for current song details when metadata lookup is enabled and the stream title lacks artist or album. It sends no account, credentials, audio, location or listening history; the station host receives the request and public IP. No automatic admin access, redirects or private-network endpoint queries are used.

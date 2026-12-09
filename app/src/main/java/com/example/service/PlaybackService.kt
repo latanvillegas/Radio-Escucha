@@ -19,6 +19,7 @@ import com.example.data.allowExternalLookup
 import com.example.data.allowImages
 import com.example.data.StationLogoIdentity
 import com.example.data.StationLogoResolver
+import com.example.data.StationNowPlaying
 
 import com.example.data.AppLanguagePreferences
 
@@ -708,17 +709,23 @@ class PlaybackService : MediaLibraryService() {
     private fun enrichSongFromItunesInService() {
         metadataEnrichJob?.cancel()
         val track = music.original ?: return
-        if (!lookupAllowed || track.artist.isNullOrBlank() ||
-            (track.album != null && (track.artwork != null || !imagesAllowed))) return
+        if (!lookupAllowed ||
+            (track.artist != null && track.album != null && (track.artwork != null || !imagesAllowed))) return
         val expected = music.generation
         val station = stationGeneration
+        val identity = currentLogoIdentity
+        val allowArtwork = imagesAllowed
         metadataEnrichJob = serviceScope.launch {
             try {
                 if (!advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService)) return@launch
-                val match = withContext(Dispatchers.IO) { MultiSourceRadioClients.lookupSongCached(track) } ?: return@launch
+                val resolved = withContext(Dispatchers.IO) {
+                    StationNowPlaying.enrich(identity, track, allowArtwork) {
+                        advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService)
+                    }
+                }
                 if (station != stationGeneration || expected != music.generation ||
                     !advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService)) return@launch
-                if (music.enrich(expected, match, settings.allowImages(this@PlaybackService))) {
+                if (music.applyResolved(expected, resolved, settings.allowImages(this@PlaybackService))) {
                     rebuildAndPublishNotificationMetadata()
                 }
             } catch (cancelled: CancellationException) { throw cancelled }

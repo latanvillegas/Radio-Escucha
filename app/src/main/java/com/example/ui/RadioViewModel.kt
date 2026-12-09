@@ -9,6 +9,8 @@ import com.example.data.AdvancedSettings
 import com.example.data.SettingKey
 import com.example.data.allowExternalLookup
 import com.example.data.allowImages
+import com.example.data.StationNowPlaying
+import com.example.data.StationLogoIdentity
 import androidx.media3.common.Tracks
 
 import com.example.data.AppLanguagePreferences
@@ -582,18 +584,25 @@ class RadioViewModel(
     private fun fetchTrackMetadataFromItunes() {
         artworkFetchJob?.cancel()
         val track = localMusic.original ?: return
-        if (!localLookupAllowed || track.artist.isNullOrBlank() ||
-            (track.album != null && (track.artwork != null || !localImagesAllowed))) return
+        if (!localLookupAllowed ||
+            (track.artist != null && track.album != null && (track.artwork != null || !localImagesAllowed))) return
+        val station = _currentStation.value ?: return
+        val identity = StationLogoIdentity(station.name, station.url, station.source, station.sourceId)
+        val allowArtwork = localImagesAllowed
         val expected = localMusic.generation
         val mediaId = selectedMediaId
         artworkFetchJob = viewModelScope.launch {
             val context = getApplication<Application>()
             try {
                 if (!advancedPreferences.settings.first().allowExternalLookup(context)) return@launch
-                val match = withContext(Dispatchers.IO) { MultiSourceRadioClients.lookupSongCached(track) } ?: return@launch
+                val resolved = withContext(Dispatchers.IO) {
+                    StationNowPlaying.enrich(identity, track, allowArtwork) {
+                        advancedPreferences.settings.first().allowExternalLookup(context)
+                    }
+                }
                 if (mediaController != null || selectedMediaId != mediaId || localMusic.generation != expected ||
                     !advancedPreferences.settings.first().allowExternalLookup(context)) return@launch
-                if (localMusic.enrich(expected, match, advancedSettings.value.allowImages(context))) publishLocalTrack()
+                if (localMusic.applyResolved(expected, resolved, advancedSettings.value.allowImages(context))) publishLocalTrack()
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { /* Keep original stream information. */ }
         }

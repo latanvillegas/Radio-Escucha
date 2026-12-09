@@ -31,6 +31,7 @@ REQUIRED_HTTPS_DOMAINS = frozenset((
 API_SOURCES = (
     "app/src/main/java/com/example/data/MultiSourceRadioApi.kt",
     "app/src/main/java/com/example/data/MusicBrainzMetadata.kt",
+    "app/src/main/java/com/example/data/StationNowPlaying.kt",
     "app/src/main/java/com/example/data/RadioBrowserApi.kt",
     "app/src/main/java/com/example/data/AppUpdates.kt",
 )

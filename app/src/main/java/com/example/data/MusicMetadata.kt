@@ -115,6 +115,19 @@ internal class MusicMetadataState {
         return true
     }
 
+    /** Apply only missing fields from a resolved track, never modify authoritative stream fields. */
+    fun applyResolved(expected: Long, resolved: MusicTrack, allowArtwork: Boolean): Boolean {
+        val raw = original ?: return false
+        if (expected != generation || MusicMetadata.key(raw.title) != MusicMetadata.key(resolved.title) ||
+            (raw.artist != null && MusicMetadata.key(raw.artist) != MusicMetadata.key(resolved.artist)) ||
+            (raw.album != null && MusicMetadata.key(raw.album) != MusicMetadata.key(resolved.album))) return false
+        val updated = raw.copy(artist = raw.artist ?: resolved.artist, album = raw.album ?: resolved.album,
+            artwork = raw.artwork ?: resolved.artwork?.takeIf { allowArtwork })
+        if (visible == updated) return false
+        visible = updated
+        return true
+    }
+
     fun discardEnrichment(): Boolean {
         generation++
         if (visible == original) return false
