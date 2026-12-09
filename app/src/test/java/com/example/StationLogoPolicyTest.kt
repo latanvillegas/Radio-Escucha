@@ -102,6 +102,15 @@ class StationLogoPolicyTest {
         assertEquals("", LogoImageLoader.discoverHomepageLogo("https://192.168.1.1/"))
     }
 
+    @Test fun musicalCoverUsesSameImageAtOriginalResolutionAsFallback() {
+        val high = "https://is1-ssl.mzstatic.com/image/600x600bb.jpg"
+        assertEquals(listOf(high, high.replace("600x600bb", "100x100bb")),
+            LogoImageLoader.buildTrackArtworkCandidates(high))
+        val other = "https://radio.example.org/cover.png"
+        assertEquals(listOf(other), LogoImageLoader.buildTrackArtworkCandidates(other))
+        assertTrue(LogoImageLoader.buildTrackArtworkCandidates("").isEmpty())
+    }
+
     @Test fun explicitUrlsAndBoundedInlineImagesOnly() {
         assertTrue(LogoImageLoader.buildCandidateUrls("ftp://example.org/logo.png").isEmpty())
         assertTrue(LogoImageLoader.buildCandidateUrls("https://user:pass@example.org/logo.png").isEmpty())

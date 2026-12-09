@@ -43,3 +43,7 @@ Retain the visible album across incomplete repeated observations of the same tit
 ## Restore main album relevance fallback
 
 Keep verified results first; if they fail, use the same lowercased, sanitized search and limit=1 as main, with the original catalog ranking as the final album-only fallback. It can return a different release or song; it never replaces title, artist or cover. Failed requests are not cached. An unavailable station endpoint must not suppress iTunes. Explicit metadata/data-saving preferences still apply.
+
+## Restore musical cover publication
+
+The main-compatible iTunes search (limit=1) is attempted first, returning album and its own cover together. Broader searches recover missing results or art without replacing a known release with unrelated artwork. The catalog result is a relevance-based estimate, not proof of the broadcast recording. Both playback surfaces use the current track artwork URL and fall back to the original 100px Apple image if the upgraded 600px URL fails. The media service separately downloads track cover bytes through the existing Coil cache, publishes them ahead of the station logo and rejects stale completions on track/URL or station change. Station logos remain the fallback and are never allowed to replace a loaded track cover. Existing image preferences apply.

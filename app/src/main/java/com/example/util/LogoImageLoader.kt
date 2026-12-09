@@ -305,9 +305,25 @@ object LogoImageLoader {
             .build()
     }
 
+    /** Use the same cover candidates for the UI and Android media session. */
+    fun buildTrackArtworkCandidates(rawUrl: String): List<String> {
+        val candidates = LinkedHashSet(buildCandidateUrls(rawUrl))
+        val original = candidates.firstOrNull() ?: return emptyList()
+        val uri = runCatching { URI(original) }.getOrNull()
+        if (uri?.host?.endsWith(".mzstatic.com", ignoreCase = true) == true &&
+            original.contains("600x600bb")) candidates.add(original.replace("600x600bb", "100x100bb"))
+        return candidates.toList()
+    }
+
+    suspend fun notificationTrackArtwork(context: Context, rawUrl: String): ByteArray? =
+        notificationImage(context, buildTrackArtworkCandidates(rawUrl))
+
     suspend fun notificationLogo(context: Context, rawUrl: String,
-                                 allowPublicFallbacks: Boolean = false): ByteArray? {
-        for (url in buildCandidateUrls(rawUrl, allowPublicFallbacks = allowPublicFallbacks, allowStationWebsite = true)) {
+                                 allowPublicFallbacks: Boolean = false): ByteArray? =
+        notificationImage(context, buildCandidateUrls(rawUrl, allowPublicFallbacks = allowPublicFallbacks, allowStationWebsite = true))
+
+    private suspend fun notificationImage(context: Context, candidates: List<String>): ByteArray? {
+        for (url in candidates) {
             val result = get(context).execute(request(context, url)) as? coil.request.SuccessResult ?: continue
             val drawable = result.drawable
             val width = drawable.intrinsicWidth.coerceAtLeast(1)

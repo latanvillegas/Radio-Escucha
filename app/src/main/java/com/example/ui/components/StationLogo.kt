@@ -91,7 +91,7 @@ fun StationLogo(
             val logos = if (discoverLogo)
                 LogoImageLoader.buildDiscoverCandidateUrls(faviconUrl, stationSource, allowLookup)
             else LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl, publicFallbacks, allowStationWebsite = true)
-            (LogoImageLoader.buildCandidateUrls(trackArtworkUrl.orEmpty()) + logos).distinct()
+            (LogoImageLoader.buildTrackArtworkCandidates(trackArtworkUrl.orEmpty()) + logos).distinct()
         } else emptyList()
     }
     var candidateIndex by remember(candidateUrls, identity) { mutableIntStateOf(0) }

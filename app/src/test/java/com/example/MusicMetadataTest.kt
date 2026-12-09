@@ -130,6 +130,31 @@ class MusicMetadataTest {
         assertEquals(raw.artist, state.visible?.artist)
     }
 
+    @Test fun mainRankedAlbumAndCoverAreFromTheSameRelease() {
+        val raw = MusicTrack("Cambio Mi Corazón", "Grupo 5")
+        val live = ITunesSongResult("Cambio Mi Corazón (En Vivo)", "Grupo 5", "50 Aniversario desde el Estadio San Marcos",
+            "https://is1-ssl.mzstatic.com/image/100x100bb.jpg")
+        val studio = ITunesSongResult(raw.title, raw.artist, "Llorar Llorar",
+            "https://is2-ssl.mzstatic.com/image/100x100bb.jpg")
+        val result = MusicMetadata.mainRankedResult(raw, listOf(live, studio))!!
+        assertEquals(raw.copy(album = live.collectionName, artwork = "https://is1-ssl.mzstatic.com/image/600x600bb.jpg"),
+            result.applyTo(raw, true))
+        assertNull(result.applyTo(raw, false).artwork)
+        assertEquals(raw.copy(album = studio.collectionName), result.applyTo(raw.copy(album = studio.collectionName), true))
+        val known = raw.copy(album = studio.collectionName)
+        assertEquals("https://is2-ssl.mzstatic.com/image/600x600bb.jpg",
+            MusicMetadata.mainRankedResult(known, listOf(live, studio))!!.applyTo(known, true).artwork)
+        val state = MusicMetadataState()
+        state.accept(TrackEvent.Track(raw))
+        assertTrue(state.applyResolved(state.generation, result.applyTo(raw, true), true))
+        assertEquals(result.applyTo(raw, true), state.visible)
+        state.accept(TrackEvent.Track(raw.copy(artist = null)))
+        assertEquals(live.collectionName, state.visible?.album)
+        assertEquals("https://is1-ssl.mzstatic.com/image/600x600bb.jpg", state.visible?.artwork)
+        state.accept(TrackEvent.Track(MusicTrack("Next", raw.artist)))
+        assertNull(state.visible?.artwork)
+    }
+
     @Test fun repeatedIncompleteMetadataRetainsAlbumUntilRealTrackChange() {
         val state = MusicMetadataState()
         val raw = original.copy(album = null)

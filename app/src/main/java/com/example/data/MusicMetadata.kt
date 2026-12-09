@@ -7,11 +7,16 @@ import java.util.Locale
 internal data class MusicTrack(val title: String, val artist: String? = null,
     val album: String? = null, val artwork: String? = null)
 
-/** A catalog album fallback is deliberately separate from a validated song/cover match. */
-internal data class CatalogMusicResult(val match: ITunesSongResult?, val album: String? = null) {
+/** Ranked album and cover come from the same release, independently of a strict match. */
+internal data class CatalogMusicResult(val match: ITunesSongResult?, val album: String? = null,
+                                       val albumArtwork: String? = null) {
     fun applyTo(track: MusicTrack, allowArtwork: Boolean): MusicTrack {
         val enriched = match?.let { MusicMetadata.merge(track, it, allowArtwork) } ?: track
-        return enriched.copy(album = enriched.album ?: album)
+        val release = enriched.album ?: album
+        val cover = albumArtwork?.takeIf { allowArtwork && album != null &&
+            MusicMetadata.key(release) == MusicMetadata.key(album) && it.startsWith("https://") }
+            ?.replace("100x100bb", "600x600bb")
+        return enriched.copy(album = release, artwork = enriched.artwork ?: cover)
     }
 }
 
@@ -134,8 +139,27 @@ internal object MusicMetadata {
         }
     }
 
-    /** Last-resort compatibility with main: use the catalog's relevance ranking for
-     * album only. Do not treat this as a verified recording or change artist/title/cover. */
+    /**
+     * main's ranked catalog release. Album and artwork travel together; an explicitly
+     * supplied album is never paired with artwork from a different release.
+     * Neither title nor artist is taken from this fallback.
+     */
+    fun mainRankedResult(track: MusicTrack, results: List<ITunesSongResult>): CatalogMusicResult? {
+        val release = results.firstOrNull { result ->
+            clean(result.collectionName) != null &&
+                (track.album.isNullOrBlank() || catalogKey(track.album) == catalogKey(result.collectionName))
+        } ?: return null
+        val album = clean(release.collectionName) ?: return null
+        val cover = release.artworkUrl100?.takeIf(String::isNotBlank)
+            ?: results.firstNotNullOfOrNull { result ->
+                result.artworkUrl100?.takeIf { it.isNotBlank() &&
+                    catalogKey(result.collectionName) == catalogKey(album) &&
+                    catalogKey(result.artistName) == catalogKey(release.artistName) }
+            }
+        return CatalogMusicResult(null, album, cover)
+    }
+
+    /** Compatibility helper for callers requiring only the album. */
     fun mainRankedAlbum(track: MusicTrack, results: List<ITunesSongResult>): String? =
         if (!track.album.isNullOrBlank()) null
         else results.firstNotNullOfOrNull { clean(it.collectionName) }
@@ -182,8 +206,11 @@ internal class MusicMetadataState {
                     (shown.artist.isNullOrBlank() || next.artist.isNullOrBlank() ||
                         MusicMetadata.key(shown.artist) == MusicMetadata.key(next.artist))
                 original = next
-                visible = if (sameAlbumIdentity && next.album == null)
-                    next.copy(album = shown?.album) else next
+                val album = next.album ?: shown?.album.takeIf { sameAlbumIdentity }
+                val sameRelease = sameAlbumIdentity && album != null &&
+                    MusicMetadata.key(album) == MusicMetadata.key(shown?.album)
+                visible = next.copy(album = album,
+                    artwork = next.artwork ?: shown?.artwork.takeIf { sameRelease })
                 true
             }
         }
@@ -229,9 +256,12 @@ internal class MusicMetadataState {
         if (expected != generation || MusicMetadata.key(raw.title) != MusicMetadata.key(resolved.title) ||
             (raw.artist != null && MusicMetadata.key(raw.artist) != MusicMetadata.key(resolved.artist)) ||
             (raw.album != null && MusicMetadata.key(raw.album) != MusicMetadata.key(resolved.album))) return false
-        val updated = raw.copy(artist = raw.artist ?: resolved.artist,
-            album = raw.album ?: resolved.album ?: visible?.album,
-            artwork = raw.artwork ?: resolved.artwork?.takeIf { allowArtwork })
+        val album = raw.album ?: resolved.album ?: visible?.album
+        val sameRelease = album != null && MusicMetadata.key(album) == MusicMetadata.key(visible?.album)
+        val updated = raw.copy(artist = raw.artist ?: resolved.artist, album = album,
+            artwork = raw.artwork ?: if (allowArtwork) {
+                resolved.artwork ?: visible?.artwork.takeIf { sameRelease }
+            } else null)
         if (visible == updated) return false
         visible = updated
         return true

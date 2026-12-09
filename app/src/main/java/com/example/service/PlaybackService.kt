@@ -100,6 +100,8 @@ class PlaybackService : MediaLibraryService() {
     private var metadataEnrichJob: Job? = null
     private var stationNowPlayingJob: Job? = null
     private var stationArtworkJob: Job? = null
+    private var trackArtworkJob: Job? = null
+    private val trackArtwork = NotificationTrackArtwork()
     private var reconnectJob: Job? = null
     private val selectionGeneration = PlaybackRequestGeneration()
     private var serviceSelectionJob: Job? = null
@@ -849,8 +851,31 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private fun syncTrackArtwork(url: String?) {
+        val wanted = url?.takeIf { imagesAllowed && settings.allowImages(this) }
+        if (!trackArtwork.select(stationGeneration, wanted)) return
+        trackArtworkJob?.cancel()
+        trackArtworkJob = null
+        val request = trackArtwork.request ?: return
+        trackArtworkJob = serviceScope.launch {
+            try {
+                if (!advancedPreferences.settings.first().allowImages(this@PlaybackService)) return@launch
+                val bytes = withContext(Dispatchers.IO) {
+                    LogoImageLoader.notificationTrackArtwork(this@PlaybackService, request.url)
+                }
+                if (bytes != null && request.station == stationGeneration &&
+                    settings.allowImages(this@PlaybackService) &&
+                    music.visible?.artwork == request.url && trackArtwork.complete(request, bytes)) {
+                    rebuildAndPublishNotificationMetadata()
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { /* Station artwork remains available. */ }
+        }
+    }
+
     private fun rebuildAndPublishNotificationMetadata() {
         val track = music.visible
+        syncTrackArtwork(track?.artwork)
         PlaybackTrackState.publish(exoPlayer?.currentMediaItem?.mediaId, track)
         val song = track?.title
         val artist = track?.artist
@@ -895,8 +920,11 @@ class PlaybackService : MediaLibraryService() {
             .setIsBrowsable(false)
             .setIsPlayable(true)
 
-        // Do not publish an unverified artwork URI for system clients to download independently.
-        currentArtworkBytes?.let { metadataBuilder.setArtworkData(it, MediaMetadata.PICTURE_TYPE_OTHER) }
+        // Embed the current album cover if loaded. A later station logo download cannot
+        // overwrite it; when the song changes, syncTrackArtwork clears the previous cover.
+        val cover = trackArtwork.bytes
+        if (cover != null) metadataBuilder.setArtworkData(cover, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        else currentArtworkBytes?.let { metadataBuilder.setArtworkData(it, MediaMetadata.PICTURE_TYPE_OTHER) }
 
         notificationPlayer?.updateNotificationMetadata(metadataBuilder.build())
     }
@@ -1108,6 +1136,8 @@ class PlaybackService : MediaLibraryService() {
         metadataEnrichJob?.cancel()
         stationNowPlayingJob?.cancel()
         stationArtworkJob?.cancel()
+        trackArtworkJob?.cancel()
+        trackArtwork.select(stationGeneration, null)
         reconnectJob?.cancel()
         RadioAudioDspEngine.release()
         mediaLibrarySession?.run {

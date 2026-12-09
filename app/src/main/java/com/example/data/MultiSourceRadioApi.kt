@@ -302,42 +302,44 @@ object MultiSourceRadioClients {
         songMetadataCache.get(key)?.takeIf {
             now - it.storedAt in 0L..(if (it.result == null) 60_000L else 60 * 60_000L)
         }?.let { return it.result }
-        var rankedAlbum: String? = null
-        var broadAlbum: String? = null
         val term = "$artist ${track.title}".replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ")
             .trim().lowercase(java.util.Locale.ROOT)
-        val apple = try {
-            val response = iTunesSearchService.searchSong(term = term, limit = 25)
-            rankedAlbum = MusicMetadata.rankedAlbum(track, response.results.orEmpty())
-            broadAlbum = MusicMetadata.mainRankedAlbum(track, response.results.orEmpty())
-            MusicMetadata.select(track, response.results.orEmpty())
-                ?: MusicMetadata.confirmAlbumHint(track, response.results.orEmpty())
-                ?: MusicMetadata.albumHint(track)?.let { hint ->
-                    val fallbackTerm = "$artist ${hint.title}".replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ").trim()
-                    val fallback = iTunesSearchService.searchSong(term = fallbackTerm, limit = 25)
-                    MusicMetadata.confirmAlbumHint(track, fallback.results.orEmpty())
-                }
+        suspend fun search(query: String, limit: Int): List<ITunesSongResult> = try {
+            iTunesSearchService.searchSong(term = query, limit = limit).results.orEmpty()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            null
+            emptyList()
         }
-        // Keep strict/compatible matches first. If they fail, recover the exact
-        // main lookup (same term, limit=1) instead of requiring identical catalog strings.
-        if (apple == null && rankedAlbum == null && track.album.isNullOrBlank() && term.length >= 3) {
-            val legacy = try {
-                iTunesSearchService.searchSong(term = term, limit = 1).results.orEmpty()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                emptyList()
+
+        // Restore main's actual limit=1 query as the first catalog route. Retain
+        // album and its cover together; do not replace the observed title/artist.
+        val legacy = if (term.length >= 3)
+            MusicMetadata.mainRankedResult(track, search(term, 1)) else null
+        if (legacy != null && (!legacy.albumArtwork.isNullOrBlank() || track.artwork != null)) {
+            songMetadataCache.put(key, MusicLookup(legacy, android.os.SystemClock.elapsedRealtime()))
+            return legacy
+        }
+
+        // Wider catalog search remains a recovery path if main's result is missing
+        // or has no cover. If it selected a release, keep that release consistent.
+        val desired = if (legacy != null && track.album == null) track.copy(album = legacy.album) else track
+        val results = search(term, 25)
+        val apple = MusicMetadata.select(desired, results)
+            ?: MusicMetadata.confirmAlbumHint(desired, results)
+            ?: MusicMetadata.albumHint(desired)?.let { hint ->
+                val fallbackTerm = "$artist ${hint.title}".replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ").trim()
+                MusicMetadata.confirmAlbumHint(desired, search(fallbackTerm, 25))
             }
-            rankedAlbum = MusicMetadata.mainRankedAlbum(track, legacy) ?: broadAlbum
-        }
-        val match = apple ?: if (rankedAlbum == null && track.album.isNullOrBlank() && artist.isNotBlank())
+        val rankedAlbum = MusicMetadata.rankedAlbum(desired, results)
+        val ranked = MusicMetadata.mainRankedResult(
+            if (rankedAlbum != null) desired.copy(album = rankedAlbum) else desired, results)
+        val match = apple ?: if (legacy == null && ranked == null && track.album.isNullOrBlank() && artist.isNotBlank())
             MusicBrainzMetadata.lookup(track) else null
-        val result = if (match != null || rankedAlbum != null) CatalogMusicResult(match, rankedAlbum) else null
-        // Main only cached successful responses; don't keep failed lookups as a block.
+        val release = legacy?.let {
+            if (it.albumArtwork.isNullOrBlank()) it.copy(albumArtwork = ranked?.albumArtwork) else it
+        } ?: ranked
+        val result = if (match != null) CatalogMusicResult(match, release?.album, release?.albumArtwork) else release
         if (result != null) songMetadataCache.put(key, MusicLookup(result, android.os.SystemClock.elapsedRealtime()))
         return result
     }
