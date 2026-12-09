@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="station_search_filters">Filtres</string>
+    <string name="station_search_confirmed">Correspondances confirmées</string>
+    <string name="station_search_discover">Rechercher dans Découvrir</string>
+    <string name="station_search_unsupported">Cette source ne permet pas de vérifier : %1$s. Ces résultats ne sont pas présentés comme des correspondances.</string>
+    <string name="station_search_cached">Les résultats enregistrés peuvent être obsolètes.</string>
+    <string name="station_search_offline">Pas de connexion Internet.</string>
+    <string name="station_search_source_error">Impossible de consulter cette source.</string>
+    <string name="station_search_empty_page">Aucun résultat correspondant sur cette page.</string>
+    <string name="station_search_change_filters">Changer les filtres ou la source</string>
+    <string name="station_search_radio_browser_request">Proposer une station sur RadioBrowser</string>
+    <string name="station_search_more">Charger plus</string>
+    <string name="station_search_alternatives">Autres stations sans correspondance confirmée</string>
+    <string name="station_search_local_matches">Correspondances du catalogue Accueil</string>
+    <string name="station_search_remove_filter">Retirer le filtre</string>
+    <string name="station_search_choose_location">Choisir le bon lieu</string>
+    <string name="station_search_partial">Cette source permet de filtrer localement les résultats reçus ; ils peuvent être incomplets.</string>
+    <string name="station_search_did_you_mean">Vouliez-vous dire %1$s ?</string>
+</resources>

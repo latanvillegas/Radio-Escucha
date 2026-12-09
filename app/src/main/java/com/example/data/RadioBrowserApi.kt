@@ -98,6 +98,7 @@ object RadioBrowserApiClient {
 
             var lastException: IOException? = null
             for (host in MIRROR_HOSTS) {
+                if (chain.call().isCanceled()) throw IOException("RadioBrowser request cancelled")
                 val newUrl = originalRequest.url.newBuilder().host(host).build()
                 val attemptRequest = originalRequest.newBuilder().url(newUrl).build()
                 try {

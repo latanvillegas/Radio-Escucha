@@ -103,7 +103,7 @@ fun RadioApp(
     var showSleepTimerMenu by remember { mutableStateOf(false) }
     var showEqualizerDialog by remember { mutableStateOf(false) }
     var showFullPlayer by remember { mutableStateOf(false) }
-    var activeTab by remember { mutableStateOf(0) }
+    var activeTab by rememberSaveable { mutableStateOf(0) }
 
     val equalizerEnabled by viewModel.equalizerEnabled.collectAsStateWithLifecycle()
     val selectedEqPreset by viewModel.selectedEqPreset.collectAsStateWithLifecycle()

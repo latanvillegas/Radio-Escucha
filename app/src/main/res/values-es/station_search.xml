@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="station_search_filters">Filtros</string>
+    <string name="station_search_confirmed">Coincidencias confirmadas</string>
+    <string name="station_search_discover">Buscar en Descubrir</string>
+    <string name="station_search_unsupported">Esta fuente no permite confirmar: %1$s. No se presentan como coincidencias.</string>
+    <string name="station_search_cached">Resultados guardados; pueden estar desactualizados.</string>
+    <string name="station_search_offline">Sin conexión a Internet.</string>
+    <string name="station_search_source_error">No se pudo consultar esta fuente.</string>
+    <string name="station_search_empty_page">Sin coincidencias en esta página.</string>
+    <string name="station_search_change_filters">Cambiar filtros o fuente</string>
+    <string name="station_search_radio_browser_request">Solicitar emisora en RadioBrowser</string>
+    <string name="station_search_more">Cargar más</string>
+    <string name="station_search_alternatives">Otras emisoras sin coincidencia confirmada</string>
+    <string name="station_search_local_matches">Coincidencias del catálogo de Inicio</string>
+    <string name="station_search_remove_filter">Quitar filtro</string>
+    <string name="station_search_choose_location">Selecciona la ubicación correcta</string>
+    <string name="station_search_partial">Esta fuente permite filtrar localmente los resultados recibidos; pueden ser incompletos.</string>
+    <string name="station_search_did_you_mean">¿Quisiste decir %1$s?</string>
+</resources>

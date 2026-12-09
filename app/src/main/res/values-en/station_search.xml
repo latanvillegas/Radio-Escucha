@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="station_search_filters">Filters</string>
+    <string name="station_search_confirmed">Confirmed matches</string>
+    <string name="station_search_discover">Search in Discover</string>
+    <string name="station_search_unsupported">This source cannot verify: %1$s. These are not shown as matches.</string>
+    <string name="station_search_cached">Saved results may be out of date.</string>
+    <string name="station_search_offline">No internet connection.</string>
+    <string name="station_search_source_error">Could not query this source.</string>
+    <string name="station_search_empty_page">No matches on this page.</string>
+    <string name="station_search_change_filters">Change filters or source</string>
+    <string name="station_search_radio_browser_request">Request a station on RadioBrowser</string>
+    <string name="station_search_more">Load more</string>
+    <string name="station_search_alternatives">Other stations without a confirmed match</string>
+    <string name="station_search_local_matches">Matches from the Home catalogue</string>
+    <string name="station_search_remove_filter">Remove filter</string>
+    <string name="station_search_choose_location">Choose the correct location</string>
+    <string name="station_search_partial">This source supports local filtering of the returned results; they may be incomplete.</string>
+    <string name="station_search_did_you_mean">Did you mean %1$s?</string>
+</resources>

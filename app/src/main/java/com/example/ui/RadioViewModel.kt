@@ -47,6 +47,14 @@ import com.example.data.PlaybackHistory
 import com.example.data.RadioBrowserApiClient
 import com.example.data.RadioRepository
 import com.example.data.RadioStation
+import com.example.data.StationFilters
+import com.example.data.StationSearch
+import com.example.data.DiscoverCriteria
+import com.example.data.DiscoverMode
+import com.example.data.DiscoverResult
+import com.example.data.DiscoverFailure
+import com.example.data.DiscoverSearchSource
+import com.example.data.SearchHit
 import com.example.service.PlaybackService
 import com.example.util.ConnectivityObserver
 import com.example.util.NetworkConnectivityObserver
@@ -179,29 +187,19 @@ class RadioViewModel(
     private val _selectedGenre = MutableStateFlow("Todas")
     val selectedGenre: StateFlow<String> = _selectedGenre.asStateFlow()
 
-    val filteredStations: StateFlow<List<RadioStation>> = combine(
-        stations,
-        _searchQuery,
-        _selectedGenre
-    ) { stationList, query, genre ->
-        var list = stationList
-        if (genre != "Todas" && genre.isNotBlank()) {
-            list = list.filter { it.genre.contains(genre, ignoreCase = true) }
-        }
-        if (query.isNotBlank()) {
-            val q = normalize(query.trim())
-            list = list.filter {
-                normalize(it.name).contains(q, ignoreCase = true) ||
-                        normalize(it.genre).contains(q, ignoreCase = true) ||
-                        normalize(it.country).contains(q, ignoreCase = true) ||
-                        normalize(it.region).contains(q, ignoreCase = true) ||
-                        normalize(it.province).contains(q, ignoreCase = true) ||
-                        normalize(it.district).contains(q, ignoreCase = true)
-            }
-        }
-        list
-    }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val _homeFilters = MutableStateFlow(StationFilters())
+    internal val homeFilters = _homeFilters.asStateFlow()
+    internal fun setHomeFilters(filters: StationFilters) {
+        _homeFilters.value = filters
+        _selectedGenre.value = filters.genre.ifBlank { "Todas" }
+    }
+    internal val homeLocationChoices = combine(stations, _searchQuery, _homeFilters) { local, query, filters ->
+        StationSearch.effective(DiscoverCriteria(query = query, filters = filters), local).second
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val filteredStations: StateFlow<List<RadioStation>> = combine(stations, _searchQuery, _homeFilters) { local, query, filters ->
+        StationSearch.localResults(local, query, filters)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val genresList: StateFlow<List<String>> = stations.map { list ->
         val genres = list.map { it.genre }
@@ -218,26 +216,14 @@ class RadioViewModel(
     private var sleepTimerJob: Job? = null
 
     val availableProviders = listOf("RadioBrowser", "SomaFM", "iHeartRadio", "FMStream", "Curadas")
-    private val _selectedRadioProvider = MutableStateFlow("RadioBrowser")
-    val selectedRadioProvider: StateFlow<String> = _selectedRadioProvider.asStateFlow()
+    private val _discover = MutableStateFlow(DiscoverResult())
+    internal val discover = _discover.asStateFlow()
+    private val knownSearchCatalog by lazy { RadioRepository.getDefaultStations() }
+    private var discoverGeneration = 0L
+    private var locationJob: Job? = null
 
     private val _homeSuggestions = MutableStateFlow<List<SearchSuggestion>>(emptyList())
     val homeSuggestions: StateFlow<List<SearchSuggestion>> = _homeSuggestions.asStateFlow()
-
-    private val _onlineSuggestions = MutableStateFlow<List<SearchSuggestion>>(emptyList())
-    val onlineSuggestions: StateFlow<List<SearchSuggestion>> = _onlineSuggestions.asStateFlow()
-
-    private val _radioBrowserStations = MutableStateFlow<List<RadioStation>>(emptyList())
-    val radioBrowserStations: StateFlow<List<RadioStation>> = _radioBrowserStations.asStateFlow()
-
-    private val _radioBrowserLoading = MutableStateFlow(false)
-    val radioBrowserLoading: StateFlow<Boolean> = _radioBrowserLoading.asStateFlow()
-
-    private val _radioBrowserError = MutableStateFlow<String?>(null)
-    val radioBrowserError: StateFlow<String?> = _radioBrowserError.asStateFlow()
-
-    private val _radioBrowserSearchQuery = MutableStateFlow("")
-    val radioBrowserSearchQuery: StateFlow<String> = _radioBrowserSearchQuery.asStateFlow()
 
     // Country is derived locally; network geolocation requires an explicit request.
     private val deviceCountryCode = java.util.Locale.getDefault().country.ifBlank { "ES" }
@@ -255,9 +241,6 @@ class RadioViewModel(
 
     private val _isManualLocation = MutableStateFlow(false)
     val isManualLocation: StateFlow<Boolean> = _isManualLocation.asStateFlow()
-
-    private val _visibleDiscoverCount = MutableStateFlow(25)
-    val visibleDiscoverCount: StateFlow<Int> = _visibleDiscoverCount.asStateFlow()
 
     private val _syncStatusMessage = MutableStateFlow<String?>(null)
     val syncStatusMessage: StateFlow<String?> = _syncStatusMessage.asStateFlow()
@@ -834,12 +817,12 @@ class RadioViewModel(
     }
 
     fun updateSearchQuery(query: String) {
-        _searchQuery.value = query
-        generateHomeSuggestions(query)
+        _searchQuery.value = query.take(200)
+        generateHomeSuggestions(_searchQuery.value)
     }
 
     fun updateGenreFilter(genre: String) {
-        _selectedGenre.value = genre
+        setHomeFilters(_homeFilters.value.copy(genre = genre.takeUnless { it == "Todas" }.orEmpty()))
     }
 
     fun addCustomStation(
@@ -902,297 +885,86 @@ class RadioViewModel(
         }
     }
 
-    fun setRadioProvider(provider: String) {
-        _selectedRadioProvider.value = provider
-        _visibleDiscoverCount.value = 25
-        loadOnlineStationsForCurrentProvider()
-    }
-
-    fun loadOnlineStationsForCurrentProvider() {
-        val provider = _selectedRadioProvider.value
-        val query = _radioBrowserSearchQuery.value.trim()
-        val cacheQueryKey = query.ifBlank { "top" }
-        val appContext = getApplication<Application>()
-
-        // 1. Instant 0ms RAM cache hit if available
-        DiscoverCacheManager.getMemoryCachedStations(provider, cacheQueryKey)?.let { ramCached ->
-            if (ramCached.isNotEmpty()) {
-                _radioBrowserStations.value = ramCached
-            }
-        }
-
-        // 2. Disk cache fallback + Network refresh by provider
+    private fun startDiscover(criteria: DiscoverCriteria, debounce: Boolean = false) {
         searchJob?.cancel()
+        locationJob?.cancel()
+        val generation = ++discoverGeneration
+        val known = stations.value + knownSearchCatalog
+        val (effective, choices) = StationSearch.effective(criteria, known)
+        val unsupported = StationSearch.unsupported(effective)
+        val context = getApplication<Application>()
+        val cacheKey = effective.cacheKey
+        _discover.value = DiscoverResult(criteria = criteria, effectiveCriteria = effective, locations = choices, unsupported = unsupported,
+            loading = choices.size <= 1)
+        if (choices.size > 1) return
         searchJob = viewModelScope.launch {
-            val cached = DiscoverCacheManager.getCachedStationsAsync(appContext, provider, cacheQueryKey)
-            if (cached.isNotEmpty() && _radioBrowserStations.value.isEmpty()) {
-                _radioBrowserStations.value = cached
-            }
-            _radioBrowserLoading.value = cached.isEmpty()
-            _radioBrowserError.value = null
             try {
-                val freshStations: List<RadioStation> = withContext(Dispatchers.IO) {
-                    when (provider) {
-                        "SomaFM" -> {
-                            val channels = MultiSourceRadioClients.somaFmService.getChannels().channels.orEmpty()
-                            val mapped = channels.map { it.toRadioStation() }
-                            if (query.isNotBlank()) {
-                                mapped.filter {
-                                    it.name.contains(query, ignoreCase = true) ||
-                                            it.genre.contains(query, ignoreCase = true)
-                                }
-                            } else mapped
-                        }
-                        "iHeartRadio" -> {
-                            val response = MultiSourceRadioClients.iHeartService.getLiveStations(
-                                keywords = query.ifBlank { "music" },
-                                limit = 40
-                            )
-                            val list = (response.hits ?: response.items).orEmpty().map { it.toRadioStation() }
-                            list.ifEmpty { MultiSourceRadioClients.fallbackFmStreamList }
-                        }
-                        "FMStream" -> {
-                            val list = try {
-                                MultiSourceRadioClients.fmStreamService.searchFmStream(query = query.ifBlank { "pop" })
-                                    .map { it.toRadioStation() }
-                            } catch (_: Exception) {
-                                emptyList()
-                            }
-                            val fallback = MultiSourceRadioClients.fallbackFmStreamList
-                            val base = list.ifEmpty { fallback }
-                            if (query.isNotBlank()) {
-                                base.filter {
-                                    it.name.contains(query, ignoreCase = true) ||
-                                            it.genre.contains(query, ignoreCase = true) ||
-                                            it.country.contains(query, ignoreCase = true)
-                                }.ifEmpty { base }
-                            } else base
-                        }
-                        "Curadas" -> {
-                            val defaultCurated = RadioRepository.getDefaultStations()
-                                .mapIndexed { idx, s -> s.copy(id = 9500 + idx) }
-                            val curated = defaultCurated + MultiSourceRadioClients.fallbackGitHubCuratedList + MultiSourceRadioClients.fallbackFmStreamList
-                            if (query.isNotBlank()) {
-                                curated.filter {
-                                    it.name.contains(query, ignoreCase = true) ||
-                                            it.genre.contains(query, ignoreCase = true) ||
-                                            it.country.contains(query, ignoreCase = true) ||
-                                            it.region.contains(query, ignoreCase = true) ||
-                                            it.province.contains(query, ignoreCase = true) ||
-                                            it.district.contains(query, ignoreCase = true)
-                                }
-                            } else curated
-                        }
-                        else -> {
-                            if (query.isBlank()) {
-                                RadioBrowserApiClient.service.getTopVoteStations(limit = 60).map { it.toRadioStation() }
-                            } else {
-                                RadioBrowserApiClient.service.searchStations(name = query, limit = 60).map { it.toRadioStation() }
-                            }
-                        }
+                if (debounce) delay(350)
+                if (criteria.provider != "Curadas") {
+                    val cached = DiscoverCacheManager.getCachedStationsAsync(context, criteria.provider, cacheKey)
+                    if (generation != discoverGeneration) return@launch
+                    if (cached.isNotEmpty()) {
+                        _discover.value = _discover.value.copy(hits = StationSearch.append(emptyList(), cached.map {
+                            SearchHit(StationSearch.fallbackKey(criteria.provider, it), it)
+                        }), cached = true)
                     }
                 }
-                if (freshStations.isNotEmpty()) {
-                    _radioBrowserStations.value = freshStations
-                    DiscoverCacheManager.saveCachedStationsAsync(appContext, provider, cacheQueryKey, freshStations)
-                } else if (cached.isEmpty()) {
-                    _radioBrowserStations.value = emptyList()
+                val page = withContext(Dispatchers.IO) { DiscoverSearchSource.fetch(effective, 0) }
+                val corrections = if (page.hits.isEmpty() && criteria.query.isNotBlank()) withContext(Dispatchers.Default) {
+                    StationSearch.corrections(criteria.query, known, criteria.filters)
+                } else emptyList()
+                if (generation != discoverGeneration) return@launch
+                _discover.value = _discover.value.copy(
+                    hits = StationSearch.rank(StationSearch.append(emptyList(), page.hits), effective.query),
+                    alternatives = StationSearch.append(emptyList(), page.alternatives).filterNot { alternative -> page.hits.any { it.key == alternative.key } },
+                    cached = false, corrections = corrections, offset = page.consumed,
+                    hasMore = page.hasMore && "city" !in unsupported
+                )
+                if (criteria.provider != "Curadas") {
+                    DiscoverCacheManager.saveCachedStationsAsync(context, criteria.provider, cacheKey, page.hits.map { it.station })
                 }
-            } catch (e: Exception) {
-                if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.online_error, e.localizedMessage ?: AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.network_error))
-                }
-            } finally {
-                _radioBrowserLoading.value = false
-            }
-        }
-    }
-
-    fun searchRadioBrowser(query: String) {
-        _radioBrowserSearchQuery.value = query
-        _visibleDiscoverCount.value = 25
-        searchJob?.cancel()
-        if (query.isBlank()) {
-            loadOnlineStationsForCurrentProvider()
-            return
-        }
-        searchJob = viewModelScope.launch {
-            delay(350) // Debounce 350ms to prevent race conditions while typing
-            loadOnlineStationsForCurrentProvider()
-        }
-    }
-
-    fun loadRadioBrowserTopVoted() {
-        _selectedRadioProvider.value = "RadioBrowser"
-        _radioBrowserSearchQuery.value = ""
-        _visibleDiscoverCount.value = 25
-        val appContext = getApplication<Application>()
-        DiscoverCacheManager.getMemoryCachedStations("RadioBrowser", "top_voted")?.let {
-            if (it.isNotEmpty()) _radioBrowserStations.value = it
-        }
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            val cached = DiscoverCacheManager.getCachedStationsAsync(appContext, "RadioBrowser", "top_voted")
-            if (cached.isNotEmpty()) {
-                _radioBrowserStations.value = cached
-            }
-            _radioBrowserLoading.value = cached.isEmpty()
-            _radioBrowserError.value = null
-            try {
-                val results = withContext(Dispatchers.IO) {
-                    RadioBrowserApiClient.service.getTopVoteStations(limit = 60).map { it.toRadioStation() }
-                }
-                _radioBrowserStations.value = results
-                DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", "top_voted", results)
-            } catch (e: Exception) {
-                if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.popular_error)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (generation == discoverGeneration) {
+                    _discover.value = _discover.value.copy(failure =
+                        if (!networkDetails.value.online) DiscoverFailure.OFFLINE else DiscoverFailure.SOURCE)
                 }
             } finally {
-                _radioBrowserLoading.value = false
+                if (generation == discoverGeneration) _discover.value = _discover.value.copy(loading = false)
             }
         }
     }
 
-    fun loadRadioBrowserTopClicked() {
-        _selectedRadioProvider.value = "RadioBrowser"
-        _visibleDiscoverCount.value = 25
-        val appContext = getApplication<Application>()
-        DiscoverCacheManager.getMemoryCachedStations("RadioBrowser", "top_clicked")?.let {
-            if (it.isNotEmpty()) _radioBrowserStations.value = it
-        }
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            val cached = DiscoverCacheManager.getCachedStationsAsync(appContext, "RadioBrowser", "top_clicked")
-            if (cached.isNotEmpty()) {
-                _radioBrowserStations.value = cached
-            }
-            _radioBrowserLoading.value = cached.isEmpty()
-            _radioBrowserError.value = null
-            try {
-                val results = withContext(Dispatchers.IO) {
-                    RadioBrowserApiClient.service.getTopClickStations(limit = 60).map { it.toRadioStation() }
-                }
-                _radioBrowserStations.value = results
-                DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", "top_clicked", results)
-            } catch (e: Exception) {
-                if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.trending_error)
-                }
-            } finally {
-                _radioBrowserLoading.value = false
-            }
-        }
+    fun setRadioProvider(provider: String) {
+        if (provider in availableProviders) startDiscover(_discover.value.criteria.copy(provider = provider))
     }
-
-    fun fetchRadioBrowserByTag(tag: String) {
-        _selectedRadioProvider.value = "RadioBrowser"
-        _visibleDiscoverCount.value = 25
-        val appContext = getApplication<Application>()
-        val cacheKey = "tag_${tag.trim().lowercase()}"
-        DiscoverCacheManager.getMemoryCachedStations("RadioBrowser", cacheKey)?.let {
-            if (it.isNotEmpty()) _radioBrowserStations.value = it
-        }
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            val cached = DiscoverCacheManager.getCachedStationsAsync(appContext, "RadioBrowser", cacheKey)
-            if (cached.isNotEmpty()) {
-                _radioBrowserStations.value = cached
-            }
-            _radioBrowserLoading.value = cached.isEmpty()
-            _radioBrowserError.value = null
-            try {
-                val results = withContext(Dispatchers.IO) {
-                    RadioBrowserApiClient.service.searchStations(tag = tag.trim(), limit = 60).map { it.toRadioStation() }
-                }
-                _radioBrowserStations.value = results
-                DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", cacheKey, results)
-            } catch (e: Exception) {
-                if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.genre_error)
-                }
-            } finally {
-                _radioBrowserLoading.value = false
-            }
-        }
+    fun loadOnlineStationsForCurrentProvider() = startDiscover(_discover.value.criteria)
+    fun searchRadioBrowser(query: String) = startDiscover(_discover.value.criteria.copy(query = query.take(200)), debounce = true)
+    fun loadRadioBrowserTopVoted() = startDiscover(_discover.value.criteria.copy(provider = "RadioBrowser", mode = DiscoverMode.VOTED))
+    fun loadRadioBrowserTopClicked() = startDiscover(_discover.value.criteria.copy(provider = "RadioBrowser", mode = DiscoverMode.TRENDING))
+    fun fetchRadioBrowserByTag(tag: String) = setDiscoverFilters(_discover.value.criteria.filters.copy(genre = tag))
+    fun fetchRadioBrowserByCountry(country: String) = setDiscoverFilters(_discover.value.criteria.filters.copy(country = country, region = "", city = ""))
+    fun fetchRadioBrowserByState(state: String) = setDiscoverFilters(_discover.value.criteria.filters.copy(region = state, city = ""))
+    fun fetchRadioBrowserByLanguage(language: String) = setDiscoverFilters(_discover.value.criteria.filters.copy(language = language))
+    internal fun setDiscoverFilters(filters: StationFilters) = startDiscover(_discover.value.criteria.copy(filters = filters))
+    internal fun chooseDiscoverLocation(location: StationFilters) = startDiscover(_discover.value.criteria.let {
+        it.copy(query = "", filters = StationSearch.mergeLocation(it.filters, location))
+    })
+    internal fun chooseHomeLocation(location: StationFilters) {
+        setHomeFilters(StationSearch.mergeLocation(_homeFilters.value, location))
+        updateSearchQuery("")
     }
-
-    fun fetchRadioBrowserByCountry(country: String) {
-        _selectedRadioProvider.value = "RadioBrowser"
-        _visibleDiscoverCount.value = 25
-        val appContext = getApplication<Application>()
-        val cacheKey = "country_${country.trim().lowercase()}"
-        DiscoverCacheManager.getMemoryCachedStations("RadioBrowser", cacheKey)?.let {
-            if (it.isNotEmpty()) _radioBrowserStations.value = it
-        }
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            val cached = DiscoverCacheManager.getCachedStationsAsync(appContext, "RadioBrowser", cacheKey)
-            if (cached.isNotEmpty()) {
-                _radioBrowserStations.value = cached
-            }
-            _radioBrowserLoading.value = cached.isEmpty()
-            _radioBrowserError.value = null
-            try {
-                val results = withContext(Dispatchers.IO) {
-                    RadioBrowserApiClient.service.searchStations(country = country.trim(), limit = 60).map { it.toRadioStation() }
-                }
-                _radioBrowserStations.value = results
-                DiscoverCacheManager.saveCachedStationsAsync(appContext, "RadioBrowser", cacheKey, results)
-            } catch (e: Exception) {
-                if (_radioBrowserStations.value.isEmpty()) {
-                    _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.country_error)
-                }
-            } finally {
-                _radioBrowserLoading.value = false
-            }
-        }
-    }
-
-    fun fetchRadioBrowserByState(state: String) {
-        viewModelScope.launch {
-            _radioBrowserLoading.value = true
-            _radioBrowserError.value = null
-            try {
-                val results = RadioBrowserApiClient.service.searchStations(state = state.trim(), limit = 60)
-                _radioBrowserStations.value = results.map { it.toRadioStation() }
-            } catch (e: Exception) {
-                _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.region_error)
-            } finally {
-                _radioBrowserLoading.value = false
-            }
-        }
-    }
-
-    fun fetchRadioBrowserByLanguage(language: String) {
-        viewModelScope.launch {
-            _radioBrowserLoading.value = true
-            _radioBrowserError.value = null
-            try {
-                val results = RadioBrowserApiClient.service.searchStations(language = language.trim(), limit = 60)
-                _radioBrowserStations.value = results.map { it.toRadioStation() }
-            } catch (e: Exception) {
-                _radioBrowserError.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.language_error)
-            } finally {
-                _radioBrowserLoading.value = false
-            }
-        }
-    }
-
-    fun fetchRadioBrowserByDeviceLocation() {
-        fetchRadioBrowserByCountry(_userLocationCountry.value)
-    }
-
-    fun fetchRadioBrowserByIpLocation(forceRefresh: Boolean = false) {
-        detectAutoIpLocation(triggerFetch = true)
-    }
+    internal fun discoverFromHome() = startDiscover(DiscoverCriteria(query = _searchQuery.value, filters = _homeFilters.value))
+    fun fetchRadioBrowserByDeviceLocation() = fetchRadioBrowserByCountry(_userLocationCountry.value)
+    fun fetchRadioBrowserByIpLocation(forceRefresh: Boolean = false) = detectAutoIpLocation(triggerFetch = true)
 
     fun setUserManualLocation(countryName: String, countryCode: String, stateName: String, cityName: String) {
         _userLocationCountry.value = countryName
         _userLocationCountryCode.value = countryCode
         _userLocationCity.value = cityName
         _isManualLocation.value = true
-        fetchRadioBrowserByCountry(countryName)
+        setDiscoverFilters(_discover.value.criteria.filters.copy(country = countryName, region = stateName, city = cityName))
     }
 
     fun resetToAutoIpLocation() {
@@ -1201,51 +973,66 @@ class RadioViewModel(
     }
 
     private fun detectAutoIpLocation(triggerFetch: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val primary = try {
-                    MultiSourceRadioClients.ipApiCoService.getGeoLocation()
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    null
+        locationJob?.cancel()
+        val generation = discoverGeneration
+        locationJob = viewModelScope.launch {
+            val geo = try {
+                withContext(Dispatchers.IO) {
+                    val primary = try { MultiSourceRadioClients.ipApiCoService.getGeoLocation() }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { null }
+                    primary?.takeIf { it.resolvedCountry().isNotBlank() }
+                        ?: MultiSourceRadioClients.ipWhoIsService.getGeoLocation()
                 }
-                val geo = primary?.takeIf { it.resolvedCountry().isNotBlank() }
-                    ?: MultiSourceRadioClients.ipWhoIsService.getGeoLocation()
-                val country = geo.resolvedCountry()
-                val code = geo.resolvedCountryCode()
-                val city = geo.resolvedCity()
-                if (country.isNotBlank() && !_isManualLocation.value) {
-                    _userLocationCountry.value = country
-                    if (code.isNotBlank()) _userLocationCountryCode.value = code
-                    if (city.isNotBlank()) _userLocationCity.value = city
-                    if (triggerFetch) {
-                        fetchRadioBrowserByCountry(country)
-                    }
-                    return@launch
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // Offline or provider unavailable: keep locale or manual country.
-            }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { null }
+            if (generation != discoverGeneration || _isManualLocation.value) return@launch
+            val country = geo?.resolvedCountry().orEmpty().ifBlank { _userLocationCountry.value }
+            _userLocationCountry.value = country
+            geo?.resolvedCountryCode()?.takeIf { it.isNotBlank() }?.let { _userLocationCountryCode.value = it }
+            _userLocationCity.value = geo?.resolvedCity().orEmpty()
             if (triggerFetch) {
-                fetchRadioBrowserByCountry(_userLocationCountry.value)
+                // An IP-derived locality is a search choice, not a proof of coverage.
+                locationJob = null
+                setDiscoverFilters(_discover.value.criteria.filters.copy(country = country, region = "", city = _userLocationCity.value))
             }
         }
     }
 
-    fun loadMoreStations() {
-        _visibleDiscoverCount.value += 25
-    }
-
+    fun loadMoreStations() = loadMoreDiscoverChunk()
     fun loadMoreDiscoverChunk() {
-        _visibleDiscoverCount.value += 25
+        val current = _discover.value
+        if (current.loading || current.cached || current.locations.size > 1) return
+        if (current.visibleCount < current.hits.size) {
+            _discover.value = current.copy(visibleCount = current.visibleCount + StationSearch.PAGE_SIZE)
+            return
+        }
+        if (!current.hasMore) return
+        val effective = current.effectiveCriteria
+        val generation = discoverGeneration
+        _discover.value = current.copy(loading = true, failure = null)
+        searchJob = viewModelScope.launch {
+            try {
+                val page = withContext(Dispatchers.IO) { DiscoverSearchSource.fetch(effective, current.offset) }
+                if (generation != discoverGeneration) return@launch
+                val merged = StationSearch.rank(StationSearch.append(current.hits, page.hits), effective.query)
+                val confirmedKeys = merged.mapTo(hashSetOf()) { it.key }
+                val alternatives = StationSearch.append(current.alternatives, page.alternatives)
+                    .filterNot { it.key in confirmedKeys }
+                _discover.value = _discover.value.copy(hits = merged,
+                    alternatives = alternatives,
+                    offset = current.offset + page.consumed, hasMore = page.hasMore && page.consumed > 0,
+                    visibleCount = current.visibleCount + StationSearch.PAGE_SIZE)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) {
+                if (generation == discoverGeneration) _discover.value = _discover.value.copy(failure =
+                    if (!networkDetails.value.online) DiscoverFailure.OFFLINE else DiscoverFailure.SOURCE)
+            } finally {
+                if (generation == discoverGeneration) _discover.value = _discover.value.copy(loading = false)
+            }
+        }
     }
-
-    fun resetDiscoverChunk() {
-        _visibleDiscoverCount.value = 25
-    }
+    fun resetDiscoverChunk() { _discover.value = _discover.value.copy(visibleCount = StationSearch.PAGE_SIZE) }
 
     fun toggleSaveRadioBrowserStation(station: RadioStation) {
         viewModelScope.launch {
@@ -1334,8 +1121,8 @@ class RadioViewModel(
 
     private fun generateHomeSuggestions(query: String) {
         suggestionJob?.cancel()
+        _homeSuggestions.value = emptyList()
         if (query.isBlank()) {
-            _homeSuggestions.value = emptyList()
             return
         }
         suggestionJob = viewModelScope.launch(Dispatchers.Default) {
@@ -1351,13 +1138,10 @@ class RadioViewModel(
                     suggestions.add(SearchSuggestion(it.name, sub, it.name, SuggestionType.STATION))
                 }
 
-            list.mapNotNull { it.province.takeIf { p -> p.isNotBlank() } }
-                .distinct()
-                .filter { normalize(it).contains(q, ignoreCase = true) }
-                .take(2)
-                .forEach {
-                    suggestions.add(SearchSuggestion(it, AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.province_locality), it, SuggestionType.LOCATION))
-                }
+            StationSearch.locationChoices(query, list).take(4).forEach { location ->
+                val label = listOf(location.city, location.region, location.country).filter { it.isNotBlank() }.joinToString(", ")
+                suggestions.add(SearchSuggestion(label, AppLanguagePreferences.localizedContext(getApplication<Application>()).appString(R.string.province_locality), label, SuggestionType.LOCATION))
+            }
 
             list.map { it.genre }
                 .distinct()
@@ -1367,7 +1151,12 @@ class RadioViewModel(
                     suggestions.add(SearchSuggestion(it, AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.music_genre), it, SuggestionType.GENRE))
                 }
 
-            _homeSuggestions.value = suggestions
+            StationSearch.corrections(query, list, _homeFilters.value).forEach { correction ->
+                suggestions.add(SearchSuggestion(correction,
+                    AppLanguagePreferences.localizedContext(getApplication<Application>()).appString(R.string.station_search_did_you_mean, correction),
+                    correction, SuggestionType.KEYWORD))
+            }
+            if (_searchQuery.value == query) _homeSuggestions.value = suggestions
         }
     }
 
@@ -1391,6 +1180,7 @@ class RadioViewModel(
         sleepTimerJob?.cancel()
         reconnectJob?.cancel()
         searchJob?.cancel()
+        locationJob?.cancel()
         suggestionJob?.cancel()
         artworkFetchJob?.cancel()
         super.onCleared()

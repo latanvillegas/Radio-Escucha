@@ -21,7 +21,7 @@ object DiscoverCacheManager {
     }
 
     private fun buildCacheKey(providerKey: String, query: String): String {
-        return "cache_${providerKey}_${query.lowercase().trim()}"
+        return "cache_${providerKey}_${query.trim()}"
     }
 
     fun getMemoryCachedStations(providerKey: String, query: String): List<RadioStation>? {
@@ -34,7 +34,6 @@ object DiscoverCacheManager {
         query: String,
         stations: List<RadioStation>
     ) {
-        if (stations.isEmpty()) return
         val capped = stations.take(60)
         val key = buildCacheKey(providerKey, query)
         memoryCache.put(key, capped)
@@ -57,7 +56,6 @@ object DiscoverCacheManager {
 
     fun saveCachedStations(context: Context, providerKey: String, query: String, stations: List<RadioStation>) {
         try {
-            if (stations.isEmpty()) return
             val capped = stations.take(60)
             val key = buildCacheKey(providerKey, query)
             memoryCache.put(key, capped)
@@ -79,7 +77,11 @@ object DiscoverCacheManager {
                 }
                 jsonArray.put(obj)
             }
-            prefs.edit().putString(key, jsonArray.toString()).apply()
+            // Bound persistent entries; successful empty responses overwrite stale hits.
+            val editor = prefs.edit().putString(key, jsonArray.toString())
+            val keys = prefs.all.keys.filter { it.startsWith("cache_") && it != key }
+            keys.take((keys.size - 47).coerceAtLeast(0)).forEach { editor.remove(it) }
+            editor.apply()
         } catch (e: Exception) {
             // Ignore cache save error
         }

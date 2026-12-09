@@ -22,6 +22,12 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.example.data.StationFilters
+import com.example.data.StationSearch
+import com.example.data.DiscoverMode
+import com.example.data.DiscoverFailure
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
@@ -64,6 +70,9 @@ fun NavigationTabSwitcher(
     bottomBarOffsetHeightPx: Float,
     nestedScrollConnection: NestedScrollConnection
 ) {
+    val tabState = rememberSaveableStateHolder()
+    val allLocalStations by viewModel.stations.collectAsStateWithLifecycle()
+    tabState.SaveableStateProvider(activeTab) {
     when (activeTab) {
         0 -> HomeTab(
             searchQuery = searchQuery,
@@ -76,7 +85,8 @@ fun NavigationTabSwitcher(
             playbackStatus = playbackStatus,
             viewModel = viewModel,
             onShare = onShare,
-            nestedScrollConnection = nestedScrollConnection
+            nestedScrollConnection = nestedScrollConnection,
+            onDiscover = { viewModel.discoverFromHome(); onActiveTabChange(1) }
         )
         1 -> DiscoverTab(
             viewModel = viewModel,
@@ -87,7 +97,7 @@ fun NavigationTabSwitcher(
             nestedScrollConnection = nestedScrollConnection
         )
         2 -> LibraryTab(
-            allStations = filteredStations,
+            allStations = allLocalStations,
             recentHistory = recentHistory,
             currentStation = currentStation,
             playbackStatus = playbackStatus,
@@ -99,6 +109,7 @@ fun NavigationTabSwitcher(
             viewModel = viewModel,
             bottomBarOffsetHeightPx = bottomBarOffsetHeightPx
         )
+    }
     }
 }
 
@@ -114,9 +125,13 @@ fun HomeTab(
     playbackStatus: PlaybackStatus,
     viewModel: RadioViewModel,
     onShare: (RadioStation) -> Unit,
-    nestedScrollConnection: NestedScrollConnection
+    nestedScrollConnection: NestedScrollConnection,
+    onDiscover: () -> Unit = {}
 ) {
     val homeSuggestions by viewModel.homeSuggestions.collectAsStateWithLifecycle()
+    val filters by viewModel.homeFilters.collectAsStateWithLifecycle()
+    val locations by viewModel.homeLocationChoices.collectAsStateWithLifecycle()
+    var filterDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -158,6 +173,15 @@ fun HomeTab(
             )
         )
 
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = { filterDialog = true }) {
+                Icon(Icons.Default.FilterList, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.station_search_filters))
+            }
+        }
+        ActiveStationFilters(filters, viewModel::setHomeFilters)
+        if (locations.size > 1) LocationChoices(locations, viewModel::chooseHomeLocation)
         // Suggestions
         SearchSuggestionsDropdown(
             suggestions = homeSuggestions,
@@ -193,7 +217,13 @@ fun HomeTab(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-
+        if (filteredStations.isNotEmpty() && (searchQuery.isNotBlank() || filters.active)) {
+            Text(stringResource(R.string.station_search_confirmed), color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelMedium)
+        }
+        if (filteredStations.isEmpty() && (searchQuery.isNotBlank() || filters.active)) {
+            TextButton(onClick = onDiscover) { Text(stringResource(R.string.station_search_discover)) }
+        }
         StationsList(
             filteredStations = filteredStations,
             currentStation = currentStation,
@@ -205,6 +235,8 @@ fun HomeTab(
             modifier = Modifier.fillMaxSize()
         )
     }
+    if (filterDialog) SearchFiltersDialog(filters, includeLanguage = false,
+        onDismiss = { filterDialog = false }, onApply = { viewModel.setHomeFilters(it); filterDialog = false })
 }
 
 @Composable
@@ -216,15 +248,19 @@ fun DiscoverTab(
     bottomBarOffsetHeightPx: Float,
     nestedScrollConnection: NestedScrollConnection? = null
 ) {
-    val onlineStations by viewModel.radioBrowserStations.collectAsStateWithLifecycle()
+    val result by viewModel.discover.collectAsStateWithLifecycle()
     val localStations by viewModel.stations.collectAsStateWithLifecycle()
-    val isLoading by viewModel.radioBrowserLoading.collectAsStateWithLifecycle()
-    val errorMsg by viewModel.radioBrowserError.collectAsStateWithLifecycle()
-    val searchQuery by viewModel.radioBrowserSearchQuery.collectAsStateWithLifecycle()
-    val userCountry by viewModel.userLocationCountry.collectAsStateWithLifecycle()
-    val userCity by viewModel.userLocationCity.collectAsStateWithLifecycle()
-    val selectedProvider by viewModel.selectedRadioProvider.collectAsStateWithLifecycle()
-    val visibleCount by viewModel.visibleDiscoverCount.collectAsStateWithLifecycle()
+    val searchQuery = result.criteria.query
+    val selectedProvider = result.criteria.provider
+    val filters = result.criteria.filters
+    val effective = result.effectiveCriteria
+    val localMatches = remember(localStations, effective) {
+        if (effective.constrained && effective.filters.language.isBlank() && selectedProvider != "Curadas")
+            StationSearch.localResults(localStations, effective.query, effective.filters).take(25)
+        else emptyList()
+    }
+    var filterDialog by remember { mutableStateOf(false) }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
 
     val savedUrls = remember(localStations) {
         localStations.filter { it.isFavorite }.map { it.url.lowercase() }.toSet()
@@ -296,20 +332,30 @@ fun DiscoverTab(
             }
         }
 
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = { filterDialog = true }) {
+                Icon(Icons.Default.FilterList, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.station_search_filters))
+            }
+        }
+        ActiveStationFilters(filters, viewModel::setDiscoverFilters)
         // Quick Category Chips
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             item {
-                AssistChip(
+                FilterChip(
+                    selected = selectedProvider == "RadioBrowser" && result.criteria.mode == DiscoverMode.VOTED,
                     onClick = { viewModel.loadRadioBrowserTopVoted() },
                     label = { Text(stringResource(R.string.ui_mas_votadas)) },
                     leadingIcon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp)) }
                 )
             }
             item {
-                AssistChip(
+                FilterChip(
+                    selected = selectedProvider == "RadioBrowser" && result.criteria.mode == DiscoverMode.TRENDING,
                     onClick = { viewModel.loadRadioBrowserTopClicked() },
                     label = { Text(stringResource(R.string.ui_tendencias)) },
                     leadingIcon = { Icon(Icons.Default.TrendingUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
@@ -319,124 +365,163 @@ fun DiscoverTab(
                 AssistChip(
                     onClick = { showLocationDialog = true },
                     label = {
-                        val locLabel = if (userCity.isNotBlank()) "$userCountry ($userCity)" else userCountry
-                        Text(stringResource(R.string.country_label, locLabel))
+                        val locLabel = listOf(filters.city, filters.region, filters.country).filter { it.isNotBlank() }.joinToString(", ")
+                        Text(if (locLabel.isBlank()) stringResource(R.string.ui_seleccionar_ubicacion) else locLabel)
                     },
                     leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp)) }
                 )
             }
             item {
-                AssistChip(
-                    onClick = { viewModel.fetchRadioBrowserByTag("rock") },
+                FilterChip(
+                    selected = StationSearch.normalize(filters.genre) == "rock",
+                    onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "rock") "" else "rock") },
                     label = { Text("Rock") }
                 )
             }
             item {
-                AssistChip(
-                    onClick = { viewModel.fetchRadioBrowserByTag("news") },
+                FilterChip(
+                    selected = StationSearch.normalize(filters.genre) == "news",
+                    onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "news") "" else "news") },
                     label = { Text(stringResource(R.string.ui_noticias)) }
                 )
             }
             item {
-                AssistChip(
-                    onClick = { viewModel.fetchRadioBrowserByTag("pop") },
+                FilterChip(
+                    selected = StationSearch.normalize(filters.genre) == "pop",
+                    onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "pop") "" else "pop") },
                     label = { Text("Pop") }
                 )
             }
             item {
-                AssistChip(
-                    onClick = { viewModel.fetchRadioBrowserByTag("jazz") },
+                FilterChip(
+                    selected = StationSearch.normalize(filters.genre) == "jazz",
+                    onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "jazz") "" else "jazz") },
                     label = { Text("Jazz") }
                 )
             }
             item {
-                AssistChip(
-                    onClick = { viewModel.fetchRadioBrowserByTag("latin") },
+                FilterChip(
+                    selected = StationSearch.normalize(filters.genre) == "latin",
+                    onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "latin") "" else "latin") },
                     label = { Text(stringResource(R.string.ui_latina)) }
                 )
             }
         }
 
-        if (isLoading && onlineStations.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        } else if (errorMsg != null && onlineStations.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(text = errorMsg ?: stringResource(R.string.ui_error_de_conexion), color = MaterialTheme.colorScheme.onErrorContainer)
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { viewModel.loadOnlineStationsForCurrentProvider() }) {
-                        Text(stringResource(R.string.ui_reintentar))
+        if (result.locations.size > 1) {
+            LocationChoices(result.locations, viewModel::chooseDiscoverLocation)
+        }
+        if (result.unsupported.isNotEmpty()) {
+            val fields = result.unsupported.map { field ->
+                stringResource(when (field) {
+                    "city" -> R.string.ui_provincia_ciudad
+                    "region" -> R.string.ui_region_estado
+                    "country" -> R.string.ui_pais
+                    else -> R.string.settings_language
+                })
+            }.joinToString(", ")
+            Text(stringResource(R.string.station_search_unsupported, fields), style = MaterialTheme.typography.bodySmall)
+        }
+        if (effective.constrained && selectedProvider in setOf("SomaFM", "iHeartRadio", "FMStream")) {
+            Text(stringResource(R.string.station_search_partial), style = MaterialTheme.typography.bodySmall)
+        }
+        if (result.cached) Text(stringResource(R.string.station_search_cached), style = MaterialTheme.typography.bodySmall)
+        if (result.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (result.failure != null) {
+            Text(stringResource(if (result.failure == DiscoverFailure.OFFLINE) R.string.station_search_offline
+                else R.string.station_search_source_error), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = {
+                if (result.offset > 0 && !result.cached && result.hasMore) viewModel.loadMoreDiscoverChunk()
+                else viewModel.loadOnlineStationsForCurrentProvider()
+            }) { Text(stringResource(R.string.ui_reintentar)) }
+        }
+        val displayed = result.hits.take(result.visibleCount)
+        var expandedAlternatives by rememberSaveable(result.criteria.cacheKey) { mutableStateOf(false) }
+        var expandedLocal by rememberSaveable(result.criteria.cacheKey) { mutableStateOf(false) }
+        androidx.compose.runtime.key(result.criteria.cacheKey) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 88.dp)
+        ) {
+            if (displayed.isEmpty() && !result.loading && result.failure == null && result.locations.size <= 1) {
+                item {
+                    Text(stringResource(if (result.hasMore) R.string.station_search_empty_page else R.string.ui_no_se_encontraron_radios))
+                    result.corrections.forEach { correction ->
+                        TextButton(onClick = { viewModel.searchRadioBrowser(correction) }) {
+                            Text(stringResource(R.string.station_search_did_you_mean, correction))
+                        }
                     }
-                }
-            }
-        } else {
-            val displayedStations = remember(onlineStations, visibleCount) {
-                onlineStations.take(visibleCount)
-            }
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 88.dp)
-            ) {
-                items(
-                    items = displayedStations,
-                    key = { "${it.id}_${it.url}" },
-                    contentType = { "discover_station" }
-                ) { station ->
-                    val isPlaying = currentStation?.url == station.url && playbackStatus == PlaybackStatus.PLAYING
-                    val isBuffering = currentStation?.url == station.url && playbackStatus == PlaybackStatus.BUFFERING
-                    val isSaved = savedUrls.contains(station.url.lowercase())
-
-                    RadioBrowserStationItem(
-                        station = station,
-                        isPlaying = isPlaying,
-                        isBuffering = isBuffering,
-                        isSaved = isSaved,
-                        onSelect = { viewModel.playStation(it) },
-                        onSave = { viewModel.toggleSaveRadioBrowserStation(station) },
-                        onShare = onShare
-                    )
-                }
-
-                if (onlineStations.size > visibleCount) {
-                    item {
-                        OutlinedButton(
-                            onClick = { viewModel.loadMoreDiscoverChunk() },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp)
-                                .testTag("load_more_discover_button")
-                        ) {
-                            Icon(Icons.Default.ExpandMore, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.more_stations, onlineStations.size - visibleCount))
+                    TextButton(onClick = { filterDialog = true }) { Text(stringResource(R.string.station_search_change_filters)) }
+                    if (!result.hasMore && selectedProvider == "RadioBrowser") {
+                        TextButton(onClick = { uriHandler.openUri("https://www.radio-browser.info/add") }) {
+                            Text(stringResource(R.string.station_search_radio_browser_request))
                         }
                     }
                 }
             }
+            if (displayed.isNotEmpty() && effective.constrained) item {
+                Text(stringResource(R.string.station_search_confirmed), color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium)
+            }
+            items(displayed, key = { "hit:${it.key}" }, contentType = { "discover_station" }) { hit ->
+                val station = hit.station
+                RadioBrowserStationItem(station,
+                    isPlaying = currentStation?.url == station.url && playbackStatus == PlaybackStatus.PLAYING,
+                    isBuffering = currentStation?.url == station.url && playbackStatus == PlaybackStatus.BUFFERING,
+                    isSaved = savedUrls.contains(station.url.lowercase()),
+                    onSelect = viewModel::playStation, onSave = { viewModel.toggleSaveRadioBrowserStation(station) }, onShare = onShare)
+            }
+            if (!result.cached && (result.hasMore || result.hits.size > result.visibleCount)) item {
+                OutlinedButton(onClick = viewModel::loadMoreDiscoverChunk, enabled = !result.loading,
+                    modifier = Modifier.fillMaxWidth().testTag("load_more_discover_button")) {
+                    Text(stringResource(R.string.station_search_more))
+                }
+            }
+            if (result.alternatives.isNotEmpty()) {
+                item {
+                    TextButton(onClick = { expandedAlternatives = !expandedAlternatives }) {
+                        Icon(if (expandedAlternatives) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+                        Text(stringResource(R.string.station_search_alternatives))
+                    }
+                }
+                if (expandedAlternatives) items(result.alternatives.take(60), key = { "other:${it.key}" }) { hit ->
+                    val station = hit.station
+                    RadioBrowserStationItem(station,
+                        isPlaying = currentStation?.url == station.url && playbackStatus == PlaybackStatus.PLAYING,
+                        isBuffering = currentStation?.url == station.url && playbackStatus == PlaybackStatus.BUFFERING,
+                        isSaved = savedUrls.contains(station.url.lowercase()),
+                        onSelect = viewModel::playStation, onSave = { viewModel.toggleSaveRadioBrowserStation(station) }, onShare = onShare)
+                }
+            }
+            if (localMatches.isNotEmpty() && result.locations.size <= 1) {
+                item {
+                    TextButton(onClick = { expandedLocal = !expandedLocal }) {
+                        Icon(if (expandedLocal) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+                        Text(stringResource(R.string.station_search_local_matches))
+                    }
+                }
+                if (expandedLocal) items(localMatches, key = { "local:${it.id}" }) { station ->
+                    StationItem(station = station,
+                        isPlaying = currentStation?.url == station.url && playbackStatus == PlaybackStatus.PLAYING,
+                        isBuffering = currentStation?.url == station.url && playbackStatus == PlaybackStatus.BUFFERING,
+                        onSelect = viewModel::playStation, onToggleFavorite = viewModel::toggleFavorite,
+                        onDelete = viewModel::deleteStation, onShare = onShare)
+                }
+            }
+        }
         }
     }
+    if (filterDialog) SearchFiltersDialog(filters, includeLanguage = true,
+        onDismiss = { filterDialog = false }, onApply = { viewModel.setDiscoverFilters(it); filterDialog = false })
 
     if (showLocationDialog) {
         LocationSelectorDialog(
-            currentLocation = userCountry,
+            currentLocation = filters.country,
             onDismiss = { showLocationDialog = false },
-            onSelectLocation = { country, code, city ->
+            onSelectLocation = { country, code, _ ->
                 showLocationDialog = false
-                viewModel.setUserManualLocation(country, code, "", city)
+                viewModel.setUserManualLocation(country, code, "", "")
             },
             onResetAutoIp = {
                 showLocationDialog = false
@@ -829,18 +914,9 @@ fun LocationSelectorDialog(
     onResetAutoIp: () -> Unit
 ) {
     val countries = listOf(
-        Triple("España", "ES", "Madrid"),
-        Triple("México", "MX", "Ciudad de México"),
-        Triple("Argentina", "AR", "Buenos Aires"),
-        Triple("Colombia", "CO", "Bogotá"),
-        Triple("Perú", "PE", "Lima"),
-        Triple("Chile", "CL", "Santiago"),
-        Triple("Venezuela", "VE", "Caracas"),
-        Triple("Guatemala", "GT", "Ciudad de Guatemala"),
-        Triple("Costa Rica", "CR", "San José"),
-        Triple("Estados Unidos", "US", "Miami"),
-        Triple("Francia", "FR", "París"),
-        Triple("Alemania", "DE", "Berlín")
+        "España" to "ES", "México" to "MX", "Argentina" to "AR", "Colombia" to "CO",
+        "Perú" to "PE", "Chile" to "CL", "Venezuela" to "VE", "Guatemala" to "GT",
+        "Costa Rica" to "CR", "Estados Unidos" to "US", "Francia" to "FR", "Alemania" to "DE"
     )
 
     AlertDialog(
@@ -869,10 +945,10 @@ fun LocationSelectorDialog(
 
                 HorizontalDivider()
 
-                countries.forEach { (country, code, city) ->
+                countries.forEach { (country, code) ->
                     val isSelected = country == currentLocation
                     Surface(
-                        onClick = { onSelectLocation(country, code, city) },
+                        onClick = { onSelectLocation(country, code, "") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
