@@ -1,3 +1,3 @@
-Request: integral validation of accumulated phases 1-6 and 2.1
-Source: 14781faf6f4a80aa43cf2f73a2bd17a070cea9c8
-Scope: dev only; unit tests, Room migration, lint, minified Release, disposable signature, SHA-256; no publishing.
+Request: integral Android validation of phases 7, 7.3 and 7.3.1
+Source: e590dca66f0699e5170372a2828fb0552916c870
+Scope: dev only; Python audits, Android unit tests, lint, minified Release test APK, disposable signature, SHA-256; no publishing.
