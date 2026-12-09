@@ -292,18 +292,25 @@ object MultiSourceRadioClients {
     }
 
     private data class MusicLookup(val match: ITunesSongResult?, val storedAt: Long)
-    private val iTunesMetadataCache = android.util.LruCache<String, MusicLookup>(48)
+    private val songMetadataCache = android.util.LruCache<String, MusicLookup>(48)
 
     internal suspend fun lookupSongCached(track: MusicTrack): ITunesSongResult? {
         val artist = track.artist?.takeIf { it.isNotBlank() } ?: return null
         val key = StationIdentity.digest(MusicMetadata.key(track.title), MusicMetadata.key(artist), MusicMetadata.key(track.album))
         val now = android.os.SystemClock.elapsedRealtime()
-        iTunesMetadataCache.get(key)?.takeIf {
+        songMetadataCache.get(key)?.takeIf {
             now - it.storedAt in 0L..(if (it.match == null) 5 * 60_000L else 60 * 60_000L)
         }?.let { return it.match }
-        val response = iTunesSearchService.searchSong(term = "$artist ${track.title}", limit = 15)
-        val match = MusicMetadata.select(track, response.results.orEmpty())
-        iTunesMetadataCache.put(key, MusicLookup(match, android.os.SystemClock.elapsedRealtime()))
+        val apple = try {
+            val response = iTunesSearchService.searchSong(term = "$artist ${track.title}", limit = 15)
+            MusicMetadata.select(track, response.results.orEmpty())
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        val match = apple ?: if (track.album.isNullOrBlank()) MusicBrainzMetadata.lookup(track) else null
+        songMetadataCache.put(key, MusicLookup(match, android.os.SystemClock.elapsedRealtime()))
         return match
     }
 

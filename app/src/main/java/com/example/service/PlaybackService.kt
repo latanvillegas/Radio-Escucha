@@ -17,6 +17,8 @@ import com.example.data.AdvancedPreferences
 import com.example.data.SettingKey
 import com.example.data.allowExternalLookup
 import com.example.data.allowImages
+import com.example.data.StationLogoIdentity
+import com.example.data.StationLogoResolver
 
 import com.example.data.AppLanguagePreferences
 
@@ -109,6 +111,7 @@ class PlaybackService : MediaLibraryService() {
     private var currentStationCountry: String = ""
     private var currentStationFavicon: String = ""
     private var currentStationUrl: String = ""
+    private var currentLogoIdentity = StationLogoIdentity("", "", null, null)
 
     private val music = MusicMetadataState()
     private var stationGeneration = 0L
@@ -345,6 +348,7 @@ class PlaybackService : MediaLibraryService() {
                     currentStationCountry = ""
                     currentStationFavicon = ""
                     currentStationUrl = ""
+                    currentLogoIdentity = StationLogoIdentity("", "", null, null)
                     currentArtworkBytes = null
                     rebuildAndPublishNotificationMetadata()
                     return
@@ -362,6 +366,9 @@ class PlaybackService : MediaLibraryService() {
                     ?: mediaItem.mediaMetadata.artworkUri?.toString().orEmpty()
                 currentStationUrl = extras?.getString("station_url")
                     ?: mediaItem.localConfiguration?.uri?.toString().orEmpty()
+                currentLogoIdentity = StationLogoIdentity(currentStationName,
+                    extras?.getString("station_original_url") ?: currentStationUrl,
+                    extras?.getString("station_source"), extras?.getString("station_source_id"))
 
                 // Station artwork remains independent of the current music track.
                 imagesAllowed = settings.allowImages(this@PlaybackService)
@@ -731,7 +738,7 @@ class PlaybackService : MediaLibraryService() {
             music.discardEnrichment()
             if (lookupAllowed) enrichSongFromItunesInService()
         }
-        if (imageChanged) {
+        if (imageChanged || lookupChanged) {
             stationArtworkJob?.cancel()
             currentArtworkBytes = generateFallbackStationLogoBytes(currentStationName)
             if (imagesAllowed) loadStationFaviconAsync()
@@ -743,12 +750,22 @@ class PlaybackService : MediaLibraryService() {
         stationArtworkJob?.cancel()
         val logo = currentStationFavicon
         val station = stationGeneration
-        if (logo.isBlank() || !imagesAllowed) return
+        if (!imagesAllowed) return
+        val identity = currentLogoIdentity
         stationArtworkJob = serviceScope.launch {
             try {
                 if (!advancedPreferences.settings.first().allowImages(this@PlaybackService)) return@launch
                 val bytes = withContext(Dispatchers.IO) {
-                    LogoImageLoader.notificationLogo(this@PlaybackService, logo)
+                    val original = LogoImageLoader.notificationLogo(this@PlaybackService, logo)
+                    if (original != null) original
+                    else if (advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService) &&
+                        advancedPreferences.settings.first().allowImages(this@PlaybackService)) {
+                        val recovered = StationLogoResolver.resolve(identity)
+                        if (recovered != null && advancedPreferences.settings.first().allowImages(this@PlaybackService) &&
+                            advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService))
+                            LogoImageLoader.notificationLogo(this@PlaybackService, recovered)
+                        else null
+                    } else null
                 }
                 if (bytes != null && station == stationGeneration && settings.allowImages(this@PlaybackService)) {
                     currentArtworkBytes = bytes

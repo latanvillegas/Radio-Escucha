@@ -13,6 +13,7 @@
         <domain includeSubdomains="false">api.github.com</domain>
         <domain includeSubdomains="false">api.somafm.com</domain>
         <domain includeSubdomains="false">itunes.apple.com</domain>
+        <domain includeSubdomains="false">musicbrainz.org</domain>
         <domain includeSubdomains="false">fmstream.org</domain>
         <domain includeSubdomains="false">de1.api.radio-browser.info</domain>
         <domain includeSubdomains="false">fi1.api.radio-browser.info</domain>

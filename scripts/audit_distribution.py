@@ -24,12 +24,13 @@ PROPRIETARY_GROUPS = (
 REQUIRED_HTTPS_DOMAINS = frozenset((
     "ipapi.co", "ipwho.is", "api.iheart.com",
     "raw.githubusercontent.com", "api.github.com", "api.somafm.com",
-    "itunes.apple.com", "fmstream.org",
+    "itunes.apple.com", "musicbrainz.org", "fmstream.org",
     "de1.api.radio-browser.info", "fi1.api.radio-browser.info",
     "at1.api.radio-browser.info", "www.google.com", "wsrv.nl",
 ))
 API_SOURCES = (
     "app/src/main/java/com/example/data/MultiSourceRadioApi.kt",
+    "app/src/main/java/com/example/data/MusicBrainzMetadata.kt",
     "app/src/main/java/com/example/data/RadioBrowserApi.kt",
     "app/src/main/java/com/example/data/AppUpdates.kt",
 )

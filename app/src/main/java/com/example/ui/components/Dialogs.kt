@@ -222,6 +222,8 @@ fun FullPlayerScreen(
                     stationName = currentStation.name,
                     stationUrl = currentStation.url,
                     faviconUrl = currentStation.faviconUrl,
+                    stationSource = currentStation.source,
+                    stationSourceId = currentStation.sourceId,
                     trackArtworkUrl = currentTrackArtworkUrl,
                     modifier = Modifier
                         .size(artworkSize - 16.dp)

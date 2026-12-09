@@ -196,6 +196,8 @@ object LogoImageLoader {
         }
         val uri = runCatching { URI(sanitized) }.getOrNull() ?: return emptyList()
         val path = uri.path.orEmpty().lowercase(java.util.Locale.ROOT)
+        if (uri.host.equals("a1.sndcdn.com", ignoreCase = true) &&
+            path == "/images/default_avatar_large.png") return emptyList()
         if (!uri.scheme.equals("https", true) || uri.host.isNullOrBlank() || uri.userInfo != null ||
             sanitized.length > 8192 || path.isBlank() || path == "/" ||
             WEBSITE_HTML_EXTENSIONS.any { path.endsWith(it) }) return emptyList()

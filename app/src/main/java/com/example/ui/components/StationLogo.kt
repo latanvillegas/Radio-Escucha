@@ -1,6 +1,12 @@
 package com.example.ui.components
 
 import com.example.ui.theme.LocalImageDownloadsAllowed
+import com.example.ui.theme.LocalAdvancedSettings
+import com.example.data.StationLogoIdentity
+import com.example.data.StationLogoResolver
+import com.example.data.allowExternalLookup
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 
 import com.example.ui.theme.LocalFlatTheme
 import androidx.compose.ui.graphics.SolidColor
@@ -63,7 +69,9 @@ fun StationLogo(
     faviconUrl: String,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-    trackArtworkUrl: String? = null
+    trackArtworkUrl: String? = null,
+    stationSource: String? = null,
+    stationSourceId: String? = null
 ) {
     val context = LocalContext.current
     val allowImages = LocalImageDownloadsAllowed.current
@@ -72,8 +80,19 @@ fun StationLogo(
         if (allowImages) (LogoImageLoader.buildCandidateUrls(trackArtworkUrl.orEmpty()) +
             LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl)).distinct() else emptyList()
     }
-    var candidateIndex by remember(candidateUrls) { mutableIntStateOf(0) }
+    val identity = remember(stationName, stationUrl, stationSource, stationSourceId) {
+        StationLogoIdentity(stationName, stationUrl, stationSource, stationSourceId)
+    }
+    val allowLookup = allowImages && LocalAdvancedSettings.current.allowExternalLookup(context)
+    var candidateIndex by remember(candidateUrls, identity) { mutableIntStateOf(0) }
+    var recoveredUrl by remember(candidateUrls, identity, allowLookup) { mutableStateOf<String?>(null) }
+    LaunchedEffect(identity, candidateUrls, candidateIndex, allowLookup) {
+        if (allowLookup && candidateIndex == candidateUrls.size) {
+            recoveredUrl = StationLogoResolver.resolve(identity)?.takeUnless { it in candidateUrls }
+        }
+    }
     val activeUrl = candidateUrls.getOrNull(candidateIndex)
+        ?: recoveredUrl?.takeIf { allowLookup && candidateIndex == candidateUrls.size }
 
     val gradientColors = remember(stationName) {
         Fallback3DGradients[(stationName.hashCode() and Int.MAX_VALUE) % Fallback3DGradients.size]
@@ -107,6 +126,7 @@ fun StationLogo(
         contentAlignment = Alignment.Center
     ) {
         if (imageRequest != null) {
+            val requestedIndex = candidateIndex
             AsyncImage(
                 model = imageRequest,
                 imageLoader = customImageLoader,
@@ -116,7 +136,7 @@ fun StationLogo(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentScale = ContentScale.Crop,
                 onError = {
-                    candidateIndex += 1
+                    if (candidateIndex == requestedIndex) candidateIndex += 1
                 }
             )
         } else {

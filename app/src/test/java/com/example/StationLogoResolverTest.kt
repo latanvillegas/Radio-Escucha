@@ -1,0 +1,42 @@
+package com.example
+
+import com.example.data.*
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class StationLogoResolverTest {
+    private val identity = StationLogoIdentity("Radio Uno", "https://shared.example/uno", "OpenRadioCurated", "1")
+    private val radio = RadioBrowserStationDto(stationuuid = "uuid-one", name = "Radio Uno",
+        url = identity.stream, favicon = "https://radio.example/logo.png")
+
+    @Test fun matchesExactStationNotSharedHostOrSameName() {
+        assertEquals(radio.favicon, StationLogoMatch.choose(identity, listOf(radio)))
+        assertNull(StationLogoMatch.choose(identity, listOf(radio.copy(url = "https://shared.example/dos"))))
+        assertNull(StationLogoMatch.choose(identity, listOf(radio.copy(name = "Radio Dos"))))
+        assertNull(StationLogoMatch.choose(identity, listOf(radio, radio.copy(stationuuid = "uuid-two"))))
+    }
+
+    @Test fun sameDirectoryIdCanRecoverMovedStream() {
+        val rb = identity.copy(source = "RadioBrowser", sourceId = "uuid-one")
+        assertEquals(radio.favicon, StationLogoMatch.choose(rb, listOf(radio.copy(url = "https://other.example/new"))))
+    }
+
+    @Test fun localAndCredentialBearingStationsAreNotQueried() {
+        assertFalse(StationLogoMatch.eligible(identity.copy(source = "local")))
+        assertFalse(StationLogoMatch.eligible(identity.copy(source = null)))
+        assertFalse(StationLogoMatch.eligible(identity.copy(stream = "https://shared.example/uno?token=secret")))
+        assertFalse(StationLogoMatch.eligible(identity.copy(stream = "https://u:p@shared.example/uno")))
+        assertFalse(StationLogoMatch.eligible(identity.copy(source = "SomaFM")))
+    }
+
+    @Test fun rejectsKnownGenericAvatarAndHtml() {
+        assertNull(StationLogoMatch.choose(identity, listOf(radio.copy(
+            favicon = "https://a1.sndcdn.com/images/default_avatar_large.png"))))
+        assertNull(StationLogoMatch.choose(identity, listOf(radio.copy(favicon = "https://radio.example/index.html"))))
+    }
+}

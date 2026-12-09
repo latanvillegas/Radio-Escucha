@@ -167,6 +167,8 @@ fun StationItem(
                     stationName = station.name,
                     stationUrl = station.url,
                     faviconUrl = station.faviconUrl,
+                    stationSource = station.source,
+                    stationSourceId = station.sourceId,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(12.dp))
@@ -449,6 +451,8 @@ fun RadioBrowserStationItem(
                     stationName = station.name,
                     stationUrl = station.url,
                     faviconUrl = station.faviconUrl,
+                    stationSource = station.source,
+                    stationSourceId = station.sourceId,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(12.dp))
@@ -565,8 +569,10 @@ fun HistoryItem(
             ) {
                 StationLogo(
                     stationName = historyItem.stationName,
-                    stationUrl = "",
+                    stationUrl = historyItem.stationUrl,
                     faviconUrl = faviconUrl,
+                    stationSource = historyItem.stationSource,
+                    stationSourceId = historyItem.stationSourceId,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(8.dp))
