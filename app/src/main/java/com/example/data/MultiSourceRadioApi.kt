@@ -302,7 +302,8 @@ object MultiSourceRadioClients {
             now - it.storedAt in 0L..(if (it.match == null) 5 * 60_000L else 60 * 60_000L)
         }?.let { return it.match }
         val apple = try {
-            val response = iTunesSearchService.searchSong(term = "$artist ${track.title}", limit = 15)
+            val term = "$artist ${track.title}".replace(Regex("[^\\p{L}\\p{N}\\s-]"), " ").trim()
+            val response = iTunesSearchService.searchSong(term = term, limit = 25)
             MusicMetadata.select(track, response.results.orEmpty())
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled

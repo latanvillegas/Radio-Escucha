@@ -30,7 +30,7 @@ import kotlin.coroutines.resume
 /** Public AzuraCast listener routes only. Never probe arbitrary admin paths or send credentials. */
 internal object StationNowPlayingPolicy {
     data class Endpoint(val url: String, val shortcode: String, val stream: String)
-    private val sources = setOf("RadioBrowser", "OpenRadioCurated", "GitHubCurated", "iHeartRadio", "FMStream")
+    private val sources = setOf("RadioBrowser", "OpenRadioCurated", "GitHubCurated", "iHeartRadio", "FMStream", "OpenRadio")
     private val listenPath = Regex("^/listen/([A-Za-z0-9_-]{1,80})/([A-Za-z0-9_.-]{1,150})$")
     private fun uri(value: String): URI? {
         val u = runCatching { URI(value) }.getOrNull() ?: return null

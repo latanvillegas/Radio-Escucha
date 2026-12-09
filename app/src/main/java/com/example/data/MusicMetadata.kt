@@ -36,7 +36,9 @@ internal object MusicMetadata {
         var performer = clean(artist, stationName, stationGenre)
         var song = raw
         // Keep versions, bracketed subtitles and additional hyphens in the title.
-        val split = separator.find(raw)
+        // Preserve slash-containing song titles when an explicit artist is available.
+        val split = separator.find(raw) ?: if (performer == null &&
+            raw.count { it == '/' } == 1) Regex("\\s+/\\s+").find(raw) else null
         if (split != null) {
             val left = raw.substring(0, split.range.first).trim()
             val right = raw.substring(split.range.last + 1).trim()
@@ -53,16 +55,22 @@ internal object MusicMetadata {
     fun sameRecording(a: MusicTrack?, b: MusicTrack?): Boolean =
         a != null && b != null && key(a.title) == key(b.title) && key(a.artist) == key(b.artist)
 
+    // Equivalent typography only: preserve version words, featured artists and other identity clues.
+    private fun catalogKey(value: String?): String = key(value)
+        .replace('’', '\'').replace('‘', '\'').replace('–', '-').replace('—', '-')
+        .replace(Regex("\\s*-\\s*"), "-")
+
     /** A title alone is never enough; ambiguous editions do not supply album/cover metadata. */
     fun select(track: MusicTrack, results: List<ITunesSongResult>): ITunesSongResult? {
-        val artist = key(track.artist)
-        if (artist.isBlank() || key(track.title).isBlank()) return null
-        val matches = results.filter { key(it.trackName) == key(track.title) && key(it.artistName) == artist }
-            .filter { track.album.isNullOrBlank() || key(it.collectionName) == key(track.album) }
-        val albums = matches.map { key(it.collectionName) }.distinct()
-        if (matches.isEmpty() || albums.size != 1 || albums.single().isBlank()) return null
-        val artwork = matches.mapNotNull { it.artworkUrl100?.takeIf(String::isNotBlank) }.distinct()
-        return matches.first().copy(artworkUrl100 = artwork.singleOrNull())
+        val artist = catalogKey(track.artist)
+        if (artist.isBlank() || catalogKey(track.title).isBlank()) return null
+        val matches = results.filter { catalogKey(it.trackName) == catalogKey(track.title) && catalogKey(it.artistName) == artist }
+            .filter { track.album.isNullOrBlank() || catalogKey(it.collectionName) == catalogKey(track.album) }
+        val withAlbum = matches.filter { !it.collectionName.isNullOrBlank() }
+        val albums = withAlbum.map { catalogKey(it.collectionName) }.distinct()
+        if (withAlbum.isEmpty() || albums.size != 1) return null
+        val artwork = withAlbum.mapNotNull { it.artworkUrl100?.takeIf(String::isNotBlank) }.distinct()
+        return withAlbum.first().copy(artworkUrl100 = artwork.singleOrNull())
     }
 
     fun merge(track: MusicTrack, match: ITunesSongResult, allowArtwork: Boolean): MusicTrack {

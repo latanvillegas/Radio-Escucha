@@ -185,9 +185,25 @@ object LogoImageLoader {
         }
     }
 
-    /** Explicit image URLs only. Never infer station identity from a shared stream/CDN host. */
+    // Public catalog image hosts from the working main loader. Never forward user-entered URLs,
+    // query-bearing URLs, credentials, or stream URLs to a third-party image service.
+    private val publicImageHosts = setOf("static.mytuner.mobi", "static2.mytuner.mobi",
+        "www.estacionesfm.com", "estacionesfm.com", "cdn.radoxo.com", "cdn.instant.audio",
+        "images.zeno.fm", "proxy.zeno.fm", "upload.wikimedia.org", "e.rpp-noticias.io",
+        "cr00.epimg.net", "emisorasperu.com", "www.emisorasperu.com")
+    private val sharedHosts = publicImageHosts + setOf("wsrv.nl", "www.google.com", "zeno.fm",
+        "stream.zeno.fm", "a1.sndcdn.com", "radio-browser.info")
+    private val imagePath = Regex("(?i)^/[a-z0-9_./-]{1,512}\\.(png|jpe?g|webp|svg|gif|ico|bmp|avif|jfif)$")
+    private fun safePublicHost(host: String): Boolean =
+        host.length <= 253 && host.contains('.') && host.matches(Regex("[a-z0-9.-]+")) &&
+            !host.matches(Regex("[0-9.]+")) &&
+            !host.endsWith(".local") && !host.endsWith(".localhost") && !host.endsWith(".internal") &&
+            !host.endsWith(".test") && !host.endsWith(".invalid") && !host.endsWith(".example")
+
+    /** Direct explicit image first; narrowly scoped recovery for known public catalog assets. */
     @Suppress("UNUSED_PARAMETER")
-    fun buildCandidateUrls(rawFaviconUrl: String, stationUrl: String = ""): List<String> {
+    fun buildCandidateUrls(rawFaviconUrl: String, stationUrl: String = "",
+                           allowPublicFallbacks: Boolean = false): List<String> {
         val sanitized = sanitizeLogoUrl(rawFaviconUrl)
         if (sanitized.isEmpty()) return emptyList()
         if (sanitized.startsWith("data:image/", ignoreCase = true)) {
@@ -199,9 +215,21 @@ object LogoImageLoader {
         if (uri.host.equals("a1.sndcdn.com", ignoreCase = true) &&
             path == "/images/default_avatar_large.png") return emptyList()
         if (!uri.scheme.equals("https", true) || uri.host.isNullOrBlank() || uri.userInfo != null ||
-            sanitized.length > 8192 || path.isBlank() || path == "/" ||
-            WEBSITE_HTML_EXTENSIONS.any { path.endsWith(it) }) return emptyList()
-        return listOf(sanitized)
+            sanitized.length > 8192) return emptyList()
+        val host = uri.host.lowercase(java.util.Locale.ROOT)
+        val publicFallback = allowPublicFallbacks && safePublicHost(host) &&
+            uri.rawQuery == null && uri.rawFragment == null && (uri.port == -1 || uri.port == 443)
+        if (path.isBlank() || path == "/" || WEBSITE_HTML_EXTENSIONS.any { path.endsWith(it) }) {
+            // Only an explicitly supplied homepage, never a host inferred from the audio stream.
+            if (!publicFallback || host in sharedHosts || (path.isNotBlank() && path != "/")) return emptyList()
+            return listOf("https://$host/favicon.ico", "https://www.google.com/s2/favicons?domain=$host&sz=256")
+        }
+        if (!publicFallback || host !in publicImageHosts ||
+            !imagePath.matches(uri.rawPath.orEmpty()) || uri.rawPath.split('/').any { it == ".." || it == "." }) {
+            return listOf(sanitized)
+        }
+        val encoded = java.net.URLEncoder.encode(sanitized, "UTF-8")
+        return listOf(sanitized, "https://wsrv.nl/?url=$encoded&w=256&h=256&fit=contain&output=png")
     }
 
     /** Same Coil request and cache keys for the list, player and Media3 notification. */
@@ -217,8 +245,9 @@ object LogoImageLoader {
             .build()
     }
 
-    suspend fun notificationLogo(context: Context, rawUrl: String): ByteArray? {
-        for (url in buildCandidateUrls(rawUrl)) {
+    suspend fun notificationLogo(context: Context, rawUrl: String,
+                                 allowPublicFallbacks: Boolean = false): ByteArray? {
+        for (url in buildCandidateUrls(rawUrl, allowPublicFallbacks = allowPublicFallbacks)) {
             val result = get(context).execute(request(context, url)) as? coil.request.SuccessResult ?: continue
             val drawable = result.drawable
             val width = drawable.intrinsicWidth.coerceAtLeast(1)

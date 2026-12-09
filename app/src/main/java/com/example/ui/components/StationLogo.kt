@@ -4,6 +4,7 @@ import com.example.ui.theme.LocalImageDownloadsAllowed
 import com.example.ui.theme.LocalAdvancedSettings
 import com.example.data.StationLogoIdentity
 import com.example.data.StationLogoResolver
+import com.example.data.StationLogoMatch
 import com.example.data.allowExternalLookup
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -76,14 +77,15 @@ fun StationLogo(
     val context = LocalContext.current
     val allowImages = LocalImageDownloadsAllowed.current
     val flat = LocalFlatTheme.current
-    val candidateUrls = remember(faviconUrl, stationUrl, allowImages, trackArtworkUrl) {
-        if (allowImages) (LogoImageLoader.buildCandidateUrls(trackArtworkUrl.orEmpty()) +
-            LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl)).distinct() else emptyList()
-    }
     val identity = remember(stationName, stationUrl, stationSource, stationSourceId) {
         StationLogoIdentity(stationName, stationUrl, stationSource, stationSourceId)
     }
     val allowLookup = allowImages && LocalAdvancedSettings.current.allowExternalLookup(context)
+    val publicFallbacks = allowLookup && StationLogoMatch.eligible(identity)
+    val candidateUrls = remember(faviconUrl, stationUrl, allowImages, trackArtworkUrl, publicFallbacks) {
+        if (allowImages) (LogoImageLoader.buildCandidateUrls(trackArtworkUrl.orEmpty()) +
+            LogoImageLoader.buildCandidateUrls(faviconUrl, stationUrl, publicFallbacks)).distinct() else emptyList()
+    }
     var candidateIndex by remember(candidateUrls, identity) { mutableIntStateOf(0) }
     var recoveredUrl by remember(candidateUrls, identity, allowLookup) { mutableStateOf<String?>(null) }
     LaunchedEffect(identity, candidateUrls, candidateIndex, allowLookup) {
@@ -91,8 +93,12 @@ fun StationLogo(
             recoveredUrl = StationLogoResolver.resolve(identity)?.takeUnless { it in candidateUrls }
         }
     }
+    val recoveredCandidates = remember(recoveredUrl, publicFallbacks, candidateUrls) {
+        recoveredUrl?.let { LogoImageLoader.buildCandidateUrls(it, allowPublicFallbacks = publicFallbacks) }
+            .orEmpty().filterNot { it in candidateUrls }
+    }
     val activeUrl = candidateUrls.getOrNull(candidateIndex)
-        ?: recoveredUrl?.takeIf { allowLookup && candidateIndex == candidateUrls.size }
+        ?: recoveredCandidates.getOrNull(candidateIndex - candidateUrls.size)?.takeIf { allowLookup }
 
     val gradientColors = remember(stationName) {
         Fallback3DGradients[(stationName.hashCode() and Int.MAX_VALUE) % Fallback3DGradients.size]

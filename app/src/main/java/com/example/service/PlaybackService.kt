@@ -60,6 +60,8 @@ import androidx.media3.session.SessionResult
 import com.example.data.MultiSourceRadioClients
 import com.example.data.MusicMetadata
 import com.example.data.MusicMetadataState
+import com.example.data.PlaybackTrackState
+import com.example.data.StationLogoMatch
 import com.example.data.RadioDatabase
 import com.example.data.RadioRepository
 import com.example.data.RadioStation
@@ -814,14 +816,16 @@ class PlaybackService : MediaLibraryService() {
             try {
                 if (!advancedPreferences.settings.first().allowImages(this@PlaybackService)) return@launch
                 val bytes = withContext(Dispatchers.IO) {
-                    val original = LogoImageLoader.notificationLogo(this@PlaybackService, logo)
+                    val publicFallbacks = advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService) &&
+                        StationLogoMatch.eligible(identity)
+                    val original = LogoImageLoader.notificationLogo(this@PlaybackService, logo, publicFallbacks)
                     if (original != null) original
                     else if (advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService) &&
                         advancedPreferences.settings.first().allowImages(this@PlaybackService)) {
                         val recovered = StationLogoResolver.resolve(identity)
                         if (recovered != null && advancedPreferences.settings.first().allowImages(this@PlaybackService) &&
                             advancedPreferences.settings.first().allowExternalLookup(this@PlaybackService))
-                            LogoImageLoader.notificationLogo(this@PlaybackService, recovered)
+                            LogoImageLoader.notificationLogo(this@PlaybackService, recovered, true)
                         else null
                     } else null
                 }
@@ -836,6 +840,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun rebuildAndPublishNotificationMetadata() {
         val track = music.visible
+        PlaybackTrackState.publish(exoPlayer?.currentMediaItem?.mediaId, track)
         val song = track?.title
         val artist = track?.artist
         val album = track?.album
@@ -1100,6 +1105,7 @@ class PlaybackService : MediaLibraryService() {
             mediaLibrarySession = null
         }
         notificationPlayer = null
+        PlaybackTrackState.clear()
         exoPlayer = null
         serviceScope.cancel()
         super.onDestroy()

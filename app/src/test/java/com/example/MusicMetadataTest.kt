@@ -28,6 +28,15 @@ class MusicMetadataTest {
         assertEquals(TrackEvent.Track(MusicTrack("Song")), event("Song", "Rock", "Radio Example", "https://radio.example/logo.png"))
     }
 
+    @Test fun compatibleTypographyAndMissingAlbumResultsDoNotHideValidAlbum() {
+        val track = MusicTrack("Don't Go – Live", "Artist")
+        val result = ITunesSongResult("Don’t Go - Live", "Artist", "Live album", null)
+        assertEquals(result, MusicMetadata.select(track, listOf(result.copy(collectionName = null), result)))
+        assertNull(MusicMetadata.select(track, listOf(result.copy(trackName = "Don't Go"))))
+        assertEquals(TrackEvent.Track(MusicTrack("Song", "Artist")), event("Artist / Song"))
+        assertEquals(TrackEvent.Track(MusicTrack("Song / Part II", "Artist")), event("Song / Part II", "Artist"))
+    }
+
     @Test fun wrongFirstResultDoesNotWinAndOriginalAlbumIsPreserved() {
         val wrong = ITunesSongResult("Canción", "Other artist", "Other album", "https://example.org/wrong.jpg")
         assertEquals(verified, MusicMetadata.select(original, listOf(wrong, verified)))

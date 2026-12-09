@@ -47,6 +47,7 @@ import com.example.data.DiscoverCacheManager
 import com.example.data.MultiSourceRadioClients
 import com.example.data.MusicMetadata
 import com.example.data.MusicMetadataState
+import com.example.data.PlaybackTrackState
 import com.example.data.PlaybackHistory
 import com.example.data.RadioBrowserApiClient
 import com.example.data.RadioRepository
@@ -268,6 +269,7 @@ class RadioViewModel(
     private var searchJob: Job? = null
     private var suggestionJob: Job? = null
     private var artworkFetchJob: Job? = null
+    private var serviceTrackJob: Job? = null
     private var localStationNowPlayingJob: Job? = null
     private val localMusic = MusicMetadataState()
     private var localRawTitleReceived = false
@@ -341,6 +343,11 @@ class RadioViewModel(
                     stopLocalStationNowPlaying()
                     mediaController = controllerFuture?.get()
                     setupPlayerListener(mediaController)
+                    serviceTrackJob?.cancel()
+                    serviceTrackJob = viewModelScope.launch {
+                        PlaybackTrackState.snapshots.collect { syncServiceTrack() }
+                    }
+                    syncServiceTrack()
                     if (pauseOnControllerReady && !appVisible) {
                         pauseOnControllerReady = false
                         pauseForBackground()
@@ -378,7 +385,8 @@ class RadioViewModel(
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun setupPlayerListener(player: Player?) {
         if (player != null) _diagnostics.value = readDiagnostics(player)
-        player?.addListener(object : Player.Listener {
+        if (player == null) return
+        val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) {
                 _diagnostics.value = readDiagnostics(player, _diagnostics.value.lastErrorCode)
             }
@@ -408,6 +416,7 @@ class RadioViewModel(
                     }
                 }
                 if (mediaController == null) refreshLocalStationNowPlaying()
+                else syncServiceTrack()
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -432,12 +441,13 @@ class RadioViewModel(
                     }
                 }
                 if (mediaController == null) refreshLocalStationNowPlaying()
+                else syncServiceTrack()
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 _diagnostics.value = PlaybackDiagnostics()
                 if (mediaItem == null) {
-                    if (mediaController == null) resetLocalTrack()
+                    resetLocalTrack()
                     return
                 }
                 if (mediaController == null) selectAudioTrack(player, null)
@@ -445,6 +455,7 @@ class RadioViewModel(
                 if (playbackSelectionJob?.isActive == true && mediaItem.mediaId != selectedMediaId) return
                 if (mediaItem.mediaId == selectedMediaId && _currentStation.value != null) {
                     if (mediaController == null) refreshLocalStationNowPlaying()
+                    else syncServiceTrack()
                     return
                 }
                 val extras = mediaItem.mediaMetadata.extras
@@ -473,6 +484,7 @@ class RadioViewModel(
                     resetLocalTrack()
                     _currentStation.value = station
                     onPlaybackStateChanged(player.playbackState)
+                    syncServiceTrack()
                 }
             }
 
@@ -493,22 +505,13 @@ class RadioViewModel(
             }
 
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-                if (selectedMediaId != null && player.currentMediaItem?.mediaId != selectedMediaId) return
-                val extras = mediaMetadata.extras
-                if (extras?.getBoolean(PlaybackService.EXTRA_PARSED_BY_SERVICE) == true) {
-                    if (extras.getString(PlaybackService.EXTRA_TRACK_MEDIA_ID) != player.currentMediaItem?.mediaId) return
-                    if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) return
-                    val srvTitle = extras.getString(PlaybackService.EXTRA_TRACK_TITLE)
-                    val srvArtist = extras.getString(PlaybackService.EXTRA_TRACK_ARTIST)
-                    val srvAlbum = extras.getString(PlaybackService.EXTRA_TRACK_ALBUM)
-                    val srvArt = extras.getString(PlaybackService.EXTRA_TRACK_ARTWORK_URL)
-                    _currentTrackTitle.value = srvTitle
-                    _currentTrackArtist.value = srvArtist
-                    _currentTrackAlbum.value = srvAlbum
-                    _currentTrackArtworkUrl.value = srvArt?.takeIf { it.isNotBlank() }
+                if (mediaController != null) {
+                    // The service's replayable snapshot, not callback delivery/order, is authoritative.
+                    syncServiceTrack()
                     return
                 }
-                if (mediaController != null || localRawTitleReceived) return
+                if (selectedMediaId != null && player.currentMediaItem?.mediaId != selectedMediaId) return
+                if (localRawTitleReceived) return
                 handleIncomingStreamMetadata(
                     rawTitle = mediaMetadata.title?.toString(),
                     rawArtist = mediaMetadata.artist?.toString(),
@@ -549,7 +552,26 @@ class RadioViewModel(
                     _errorMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.play_error, error.errorCodeName)
                 }
             }
-        })
+        }
+        player.addListener(listener)
+        // A newly connected controller may already be playing, with no new transition event.
+        player.currentMediaItem?.let { listener.onMediaItemTransition(it, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) }
+        listener.onPlaybackStateChanged(player.playbackState)
+    }
+
+    private fun syncServiceTrack() {
+        val controller = mediaController ?: return
+        val snapshot = PlaybackTrackState.matching(PlaybackTrackState.snapshots.value,
+            selectedMediaId, controller.currentMediaItem?.mediaId,
+            controller.playbackState != Player.STATE_IDLE && controller.playbackState != Player.STATE_ENDED)
+            ?: return
+        val track = snapshot.track
+        _currentTrackTitle.value = track?.title
+        _currentTrackArtist.value = track?.artist
+        _currentTrackAlbum.value = track?.album
+        _currentTrackArtworkUrl.value = track?.artwork?.takeIf {
+            advancedSettings.value.allowImages(getApplication<Application>())
+        }
     }
 
     private fun resetLocalTrack() {
@@ -710,6 +732,7 @@ class RadioViewModel(
         visibilityJob?.cancel()
         if (visible) {
             pauseOnControllerReady = false
+            syncServiceTrack()
             return
         }
         visibilityJob = viewModelScope.launch {
@@ -1296,6 +1319,7 @@ class RadioViewModel(
         suggestionJob?.cancel()
         artworkFetchJob?.cancel()
         localStationNowPlayingJob?.cancel()
+        serviceTrackJob?.cancel()
         super.onCleared()
     }
 }

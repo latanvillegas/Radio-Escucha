@@ -13,7 +13,7 @@ import java.net.URI
 internal data class StationLogoIdentity(val name: String, val stream: String, val source: String?, val sourceId: String?)
 
 internal object StationLogoMatch {
-    private val publicSources = setOf("RadioBrowser", "iHeartRadio", "FMStream", "GitHubCurated", "OpenRadioCurated")
+    private val publicSources = setOf("RadioBrowser", "iHeartRadio", "FMStream", "GitHubCurated", "OpenRadioCurated", "OpenRadio")
 
     private fun safeStream(value: String): String? {
         val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return null
