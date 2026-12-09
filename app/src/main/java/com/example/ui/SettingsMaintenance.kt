@@ -27,7 +27,8 @@ private val profileLabels = linkedMapOf(
 private val groupLabels = linkedMapOf(
     "general" to R.string.settings_general, "appearance" to R.string.settings_appearance,
     "accessibility" to R.string.settings_accessibility, "playback" to R.string.settings_playback, "music" to R.string.settings_music_info,
-    "network" to R.string.settings_network_storage, "privacy" to R.string.settings_privacy
+    "network" to R.string.settings_network_storage, "privacy" to R.string.settings_privacy,
+    "updates" to R.string.settings_updates
 )
 
 @Composable

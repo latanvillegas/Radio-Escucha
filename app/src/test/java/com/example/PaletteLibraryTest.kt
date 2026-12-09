@@ -58,7 +58,7 @@ class PaletteLibraryTest {
             assertEquals(snapshot, SettingsBackup.decode(SettingsBackup.encode(snapshot)))
             assertEquals(saved, snapshot[key])
             val old = JSONObject().put("schema_version", 2)
-                .put("preferences", JSONObject(snapshot - key))
+                .put("preferences", JSONObject(snapshot - setOf(key, SettingKey.BACKGROUND_PLAYBACK.storageKey.name, SettingKey.UPDATE_NOTICES.storageKey.name)))
             val migrated = SettingsBackup.decode(old.toString().toByteArray(Charsets.UTF_8))
             assertFalse(migrated.containsKey(key))
             SettingsBackup.apply(context, migrated)

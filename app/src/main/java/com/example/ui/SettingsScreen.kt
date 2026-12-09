@@ -140,6 +140,7 @@ internal fun SettingsContent(
     var picker by rememberSaveable { mutableStateOf<SettingsPicker?>(null) }
     var showLanguagePacks by rememberSaveable { mutableStateOf(false) }
     var showMaintenance by rememberSaveable { mutableStateOf(false) }
+    var suggestStation by rememberSaveable { mutableStateOf(false) }
     var showCustomTheme by rememberSaveable { mutableStateOf(false) }
     var showThemeSchedule by rememberSaveable { mutableStateOf(false) }
     val customPalette = advanced[SettingKey.CUSTOM_PALETTE]
@@ -153,6 +154,7 @@ internal fun SettingsContent(
     var confirmCache by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val updates = LocalAppUpdates.current
     fun openLink(url: String) {
         runCatching { uriHandler.openUri(url) }.onFailure {
             android.widget.Toast.makeText(context, context.appString(R.string.settings_link_error), android.widget.Toast.LENGTH_SHORT).show()
@@ -274,6 +276,9 @@ internal fun SettingsContent(
                         animationsEnabled, modifier = Modifier.testTag("settings_animations"), onChange = onAnimationsChange)
                 }
                 SettingsGroup("playback", Icons.Default.Headphones, stringResource(R.string.settings_playback), stringResource(R.string.settings_section_playback), false) {
+                    SettingsToggle(Icons.Default.Headphones, R.string.settings_background_playback, null,
+                        advanced.enabled(SettingKey.BACKGROUND_PLAYBACK)) { onAdvancedChange(SettingKey.BACKGROUND_PLAYBACK, if (it) "on" else "off") }
+                    SettingsDivider()
                     SettingsToggle(Icons.Default.Sync, R.string.settings_reconnect, R.string.settings_reconnect_desc,
                         advanced.enabled(SettingKey.RECONNECT)) { onAdvancedChange(SettingKey.RECONNECT, if (it) "on" else "off") }
                     SettingsDivider()
@@ -407,6 +412,14 @@ internal fun SettingsContent(
                     PreferenceRow(Icons.Default.RestartAlt, stringResource(R.string.settings_reset),
                         stringResource(R.string.settings_reset_desc), searchId = R.string.settings_reset, onClick = { confirmReset = true })
                 }
+                SettingsGroup("updates", Icons.Default.SystemUpdate, stringResource(R.string.settings_updates), stringResource(R.string.settings_updates_desc), false) {
+                    SettingsToggle(Icons.Default.Notifications, R.string.settings_update_notices, null,
+                        advanced.enabled(SettingKey.UPDATE_NOTICES)) { onAdvancedChange(SettingKey.UPDATE_NOTICES, if (it) "on" else "off") }
+                    SettingsDivider()
+                    PreferenceRow(Icons.Default.Refresh, stringResource(R.string.settings_check_updates), "",
+                        searchId = R.string.settings_check_updates, onClick = { updates?.requestManual() })
+                    if (settingsRowMatches(R.string.settings_check_updates)) UpdateNotice(showStatus = true)
+                }
                 SettingsGroup("about", Icons.Default.Info, stringResource(R.string.ui_acerca_de), stringResource(R.string.settings_section_about), false) {
                     if (settingsRowMatches(R.string.settings_version)) Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 48.dp),
@@ -429,11 +442,21 @@ internal fun SettingsContent(
                     SettingsDivider()
                     PreferenceRow(Icons.Default.HelpOutline, stringResource(R.string.settings_support), "GitHub Issues",
                         external = true, searchId = R.string.settings_support, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha/issues") })
+                    SettingsDivider()
+                    PreferenceRow(Icons.Default.AddCircleOutline, stringResource(R.string.feedback_suggest), "",
+                        searchId = R.string.feedback_suggest, onClick = { suggestStation = true })
+                }
+                SettingsGroup("support", Icons.Default.FavoriteBorder, stringResource(R.string.settings_support_development),
+                    stringResource(R.string.settings_support_development_desc), false) {
+                    PreferenceRow(Icons.Default.Share, stringResource(R.string.settings_share_app), "",
+                        searchId = R.string.settings_share_app, onClick = { shareOpenRadio(context) })
                 }
                 }
             }
         }
     }
+
+    if (suggestStation) StationFeedbackDialog(onDismiss = { suggestStation = false })
 
     advancedPicker?.let { key ->
         AlertDialog(
@@ -553,6 +576,8 @@ internal fun settingTitle(key: SettingKey): Int = when (key) {
     SettingKey.THEME_SCHEDULE -> R.string.settings_theme_schedule
     SettingKey.APPEARANCE_MODE -> R.string.settings_appearance_mode
     SettingKey.COPY_FORMAT -> R.string.settings_copy_format
+    SettingKey.BACKGROUND_PLAYBACK -> R.string.settings_background_playback
+    SettingKey.UPDATE_NOTICES -> R.string.settings_update_notices
     else -> R.string.ui_ajustes
 }
 

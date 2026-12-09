@@ -262,6 +262,7 @@ fun DiscoverTab(
         else emptyList()
     }
     var filterDialog by remember { mutableStateOf(false) }
+    var suggestStation by rememberSaveable { mutableStateOf(false) }
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
 
     val savedOrigins = remember(localStations) {
@@ -464,6 +465,11 @@ fun DiscoverTab(
                         }
                     }
                     TextButton(onClick = { filterDialog = true }) { Text(stringResource(R.string.station_search_change_filters)) }
+                    if (!result.hasMore) {
+                        TextButton(onClick = { suggestStation = true }) {
+                            Text(stringResource(R.string.feedback_suggest))
+                        }
+                    }
                     if (!result.hasMore && selectedProvider == "RadioBrowser") {
                         TextButton(onClick = { uriHandler.openUri("https://www.radio-browser.info/add") }) {
                             Text(stringResource(R.string.station_search_radio_browser_request))
@@ -522,6 +528,16 @@ fun DiscoverTab(
             }
         }
         }
+    }
+    if (suggestStation) {
+        val f = effective.filters
+        val location = listOf(f.city, f.region, f.country).filter(String::isNotBlank).distinct().joinToString(", ")
+        com.example.ui.StationFeedbackDialog(
+            initial = com.example.data.StationFeedback(com.example.data.FeedbackKind.SUGGEST,
+                name = effective.query.take(150), location = location.take(240), genre = f.genre.take(100),
+                language = f.language.take(100)),
+            onDismiss = { suggestStation = false }
+        )
     }
     if (filterDialog) SearchFiltersDialog(filters, includeLanguage = true,
         onDismiss = { filterDialog = false }, onApply = { viewModel.setDiscoverFilters(it); filterDialog = false })

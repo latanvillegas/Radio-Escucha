@@ -24,7 +24,9 @@ enum class SettingKey(val defaultValue: String, val allowed: Set<String>) {
     CUSTOM_PALETTE("off", setOf("off")),
     THEME_SCHEDULE("off", setOf("off")),
     APPEARANCE_MODE("manual", setOf("manual", "custom", "schedule")),
-    PALETTE_LIBRARY("", setOf(""));
+    PALETTE_LIBRARY("", setOf("")),
+    BACKGROUND_PLAYBACK("on", setOf("off", "on")),
+    UPDATE_NOTICES("on", setOf("off", "on"));
 
     fun accepts(value: String): Boolean = when (this) {
         CUSTOM_PALETTE -> value == "off" || CustomThemePalette.parse(value) != null

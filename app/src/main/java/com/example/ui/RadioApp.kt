@@ -189,6 +189,7 @@ fun RadioApp(
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
+                Column {
                 TopAppBar(
                     title = {
                         Row(
@@ -285,6 +286,8 @@ fun RadioApp(
                         titleContentColor = MaterialTheme.colorScheme.onBackground
                     )
                 )
+                if (advanced.enabled(SettingKey.UPDATE_NOTICES)) UpdateNotice(showStatus = false)
+                }
             },
             floatingActionButton = {
                 if (!isTablet) {

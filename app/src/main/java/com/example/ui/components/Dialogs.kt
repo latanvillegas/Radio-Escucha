@@ -76,6 +76,14 @@ fun FullPlayerScreen(
 ) {
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
     val isBuffering = playbackStatus == PlaybackStatus.BUFFERING
+    var stationActions by remember { mutableStateOf(false) }
+    var feedbackKind by remember(currentStation.source, currentStation.sourceId, currentStation.id) {
+        mutableStateOf<com.example.data.FeedbackKind?>(null)
+    }
+    feedbackKind?.let { kind ->
+        com.example.ui.StationFeedbackDialog(com.example.data.StationFeedback.forStation(kind, currentStation),
+            onDismiss = { feedbackKind = null })
+    }
 
     val animationsEnabled = LocalStationAnimationsEnabled.current
     val rotationAngle = if (isPlaying && animationsEnabled) {
@@ -173,18 +181,20 @@ fun FullPlayerScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                    IconButton(
-                        onClick = { onShare(currentStation) },
-                        modifier = Modifier
-                            .size(38.dp)
-                            .glassCircle3D(elevation = 3.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = stringResource(R.string.ui_compartir),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    Box {
+                        IconButton(onClick = { stationActions = true },
+                            modifier = Modifier.size(38.dp).glassCircle3D(elevation = 3.dp)) {
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.feedback_station_actions),
+                                tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
+                        }
+                        DropdownMenu(expanded = stationActions, onDismissRequest = { stationActions = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.ui_compartir)) },
+                                onClick = { stationActions = false; onShare(currentStation) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.feedback_report)) },
+                                onClick = { stationActions = false; feedbackKind = com.example.data.FeedbackKind.REPORT })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.feedback_correct)) },
+                                onClick = { stationActions = false; feedbackKind = com.example.data.FeedbackKind.CORRECT })
+                        }
                     }
                 }
             }

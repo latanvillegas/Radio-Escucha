@@ -19,7 +19,10 @@ android {
             requireNotNull(requestedCode.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }) {
                 "APP_VERSION_CODE must be a positive Android versionCode"
             }
-        versionName = providers.gradleProperty("APP_VERSION_NAME").orNull ?: "1.0.0"
+        val requestedName = providers.gradleProperty("APP_VERSION_NAME").orNull
+        versionName = requestedName ?: "1.0.0"
+        // Branch test APKs deliberately omit release version properties and use disposable keys.
+        buildConfigField("boolean", "OFFICIAL_RELEASE", (requestedCode != null && requestedName != null).toString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -3,6 +3,12 @@ package com.example
 import com.example.data.LanguagePacks
 import com.example.ui.LocalLanguagePack
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.data.AppUpdateCoordinator
+import com.example.ui.LocalAppUpdates
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +92,21 @@ class MainActivity : ComponentActivity() {
             val settingsViewModel: SettingsViewModel = viewModel(factory = settingsFactory)
             val advanced by settingsViewModel.advancedSettings.collectAsStateWithLifecycle()
             val radioViewModel: RadioViewModel = viewModel(factory = radioFactory)
+            val updates = remember { AppUpdateCoordinator(applicationContext) }
+            DisposableEffect(radioViewModel) {
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_START -> radioViewModel.setAppVisible(true)
+                        Lifecycle.Event.ON_STOP -> if (!isChangingConfigurations) radioViewModel.setAppVisible(false)
+                        else -> Unit
+                    }
+                }
+                lifecycle.addObserver(observer)
+                onDispose { lifecycle.removeObserver(observer) }
+            }
+            LaunchedEffect(updates) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { updates.whileVisible() }
+            }
             val network by radioViewModel.networkDetails.collectAsStateWithLifecycle()
             val allowImages = remember(advanced, network) { advanced.allowImages(this@MainActivity) }
             val appTheme by settingsViewModel.appTheme.collectAsStateWithLifecycle()
@@ -98,7 +119,8 @@ class MainActivity : ComponentActivity() {
                 windowInsetsController.isAppearanceLightNavigationBars = appTheme.isPaper
             }
 
-            CompositionLocalProvider(LocalLanguagePack provides packs.active, LocalLayoutDirection provides direction) {
+            CompositionLocalProvider(LocalLanguagePack provides packs.active, LocalLayoutDirection provides direction,
+                LocalAppUpdates provides updates) {
                 MyApplicationTheme(
                     appTheme = appTheme,
                     appFontSize = appFontSize,

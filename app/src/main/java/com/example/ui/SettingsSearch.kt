@@ -27,6 +27,7 @@ private val settingsSearchIndex = mapOf(
         listOf(R.string.station_animations, R.string.station_animations_description)
     )),
     "playback" to SearchSection(listOf(R.string.settings_playback, R.string.settings_section_playback), listOf(
+        listOf(R.string.settings_background_playback),
         listOf(R.string.settings_reconnect, R.string.settings_reconnect_desc),
         listOf(R.string.settings_quality, R.string.settings_auto, R.string.settings_single_track, R.string.settings_quality_unavailable)
     )),
@@ -69,11 +70,19 @@ private val settingsSearchIndex = mapOf(
         listOf(R.string.settings_copy_diagnostics, R.string.settings_diagnostics_desc),
         listOf(R.string.settings_reset, R.string.settings_reset_desc)
     )),
+    "updates" to SearchSection(listOf(R.string.settings_updates, R.string.settings_updates_desc), listOf(
+        listOf(R.string.settings_update_notices),
+        listOf(R.string.settings_check_updates)
+    )),
     "about" to SearchSection(listOf(R.string.ui_acerca_de, R.string.settings_section_about), listOf(
         listOf(R.string.settings_version),
         listOf(R.string.settings_source),
         listOf(R.string.settings_licenses),
-        listOf(R.string.settings_support)
+        listOf(R.string.settings_support),
+        listOf(R.string.feedback_suggest)
+    )),
+    "support" to SearchSection(listOf(R.string.settings_support_development, R.string.settings_support_development_desc), listOf(
+        listOf(R.string.settings_share_app)
     ))
 )
 

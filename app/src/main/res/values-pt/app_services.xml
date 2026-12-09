@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_background_playback">Reproduzir em segundo plano</string>
+    <string name="settings_updates">Atualizações</string>
+    <string name="settings_updates_desc">Versões oficiais e avisos</string>
+    <string name="settings_update_notices">Avisar-me de novas versões</string>
+    <string name="settings_check_updates">Verificar agora</string>
+    <string name="update_available">Nova versão disponível: %1$s</string>
+    <string name="update_open">Atualizar</string>
+    <string name="update_skip">Ignorar esta versão</string>
+    <string name="update_checking">A verificar atualizações…</string>
+    <string name="update_current">Tem a versão mais recente disponível.</string>
+    <string name="update_failed">Não foi possível verificar a versão. Tente novamente.</string>
+    <string name="update_test_build">Esta compilação de teste não recebe atualizações de produção.</string>
+    <string name="update_store_managed">Verifique as atualizações na loja ou gestor de origem.</string>
+    <string name="update_open_store">Abrir loja</string>
+    <string name="settings_support_development">Apoiar o desenvolvimento</string>
+    <string name="settings_support_development_desc">Apoio voluntário e partilha</string>
+    <string name="settings_share_app">Partilhar OpenRadio</string>
+    <string name="feedback_suggest">Sugerir estação para o catálogo</string>
+    <string name="feedback_report">Comunicar um problema</string>
+    <string name="feedback_correct">Corrigir dados da estação</string>
+    <string name="feedback_station_actions">Ações da estação</string>
+    <string name="feedback_privacy">Será aberto um rascunho público no GitHub. Não inclua dados pessoais, palavras-passe ou ligações privadas. Reveja o conteúdo antes de o enviar.</string>
+    <string name="feedback_incomplete">Pode enviar propostas incompletas para revisão. Não são adicionadas automaticamente ao catálogo.</string>
+    <string name="feedback_name">Nome oficial</string>
+    <string name="feedback_location">Localização (país, região, cidade)</string>
+    <string name="feedback_website">Site oficial</string>
+    <string name="feedback_stream">Ligação pública direta do áudio</string>
+    <string name="feedback_logo">Ligação do logótipo</string>
+    <string name="feedback_logo_source">Fonte e autorização do logótipo</string>
+    <string name="feedback_frequency">Frequência</string>
+    <string name="feedback_contact">Contacto oficial público (opcional)</string>
+    <string name="feedback_details">Detalhes adicionais</string>
+    <string name="feedback_no_play">Não reproduz</string>
+    <string name="feedback_interruptions">Interrupções na reprodução</string>
+    <string name="feedback_wrong_station">Reproduz outra estação</string>
+    <string name="feedback_other">Outro problema de reprodução</string>
+    <string name="feedback_invalid">Preencha alguns dados ou selecione um problema. Verifique as ligações públicas e o comprimento do texto.</string>
+    <string name="feedback_review_github">Rever no GitHub</string>
+</resources>

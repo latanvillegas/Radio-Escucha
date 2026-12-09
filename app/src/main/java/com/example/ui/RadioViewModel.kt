@@ -120,6 +120,9 @@ class RadioViewModel(
     private var resumeAfterNetworkLoss = false
     private var startupChecked = false
     private var userRequestedPlayback = false
+    private var appVisible = true
+    private var pauseOnControllerReady = false
+    private var visibilityJob: Job? = null
 
     fun changeAudioTrack(option: AudioTrackOption?) {
         val player = getActivePlayer() ?: return
@@ -133,11 +136,13 @@ class RadioViewModel(
         startupChecked = true
         viewModelScope.launch {
             val settings = advancedPreferences.settings.first()
-            if (!settings.enabled(SettingKey.STARTUP) || userRequestedPlayback ||
+            if ((!appVisible && !settings.enabled(SettingKey.BACKGROUND_PLAYBACK)) ||
+                !settings.enabled(SettingKey.STARTUP) || userRequestedPlayback ||
                 player.currentMediaItem != null || _currentStation.value != null) return@launch
             val last = repository.recentHistory.first().firstOrNull() ?: return@launch
             val station = repository.resolveHistory(last) ?: return@launch
-            if (!userRequestedPlayback && player.currentMediaItem == null && _currentStation.value == null) playStation(station)
+            if (!userRequestedPlayback && player.currentMediaItem == null && _currentStation.value == null &&
+                (appVisible || settings.enabled(SettingKey.BACKGROUND_PLAYBACK))) playStation(station)
         }
     }
 
@@ -332,6 +337,10 @@ class RadioViewModel(
                 try {
                     mediaController = controllerFuture?.get()
                     setupPlayerListener(mediaController)
+                    if (pauseOnControllerReady && !appVisible) {
+                        pauseOnControllerReady = false
+                        pauseForBackground()
+                    }
                     maybeResumeLastStation(mediaController)
                 } catch (e: Exception) {
                     setupFallbackExoPlayer(application)
@@ -626,6 +635,37 @@ class RadioViewModel(
         playbackSelectionJob = null
     }
 
+    /** The Activity is the foreground boundary; navigation inside it is not a departure. */
+    fun setAppVisible(visible: Boolean) {
+        appVisible = visible
+        visibilityJob?.cancel()
+        if (visible) {
+            pauseOnControllerReady = false
+            return
+        }
+        visibilityJob = viewModelScope.launch {
+            val settings = advancedPreferences.settings.first()
+            if (!appVisible && !settings.enabled(SettingKey.BACKGROUND_PLAYBACK)) {
+                pauseForBackground()
+                pauseOnControllerReady = getActivePlayer() == null
+            }
+        }
+    }
+
+    private fun pauseForBackground() {
+        val player = getActivePlayer()
+        val pending = playbackSelectionJob?.isActive == true
+        val active = player?.playWhenReady == true || player?.isPlaying == true
+        userRequestedPlayback = true
+        cancelPlaybackSelection()
+        reconnectJob?.cancel()
+        resumeAfterNetworkLoss = false
+        player?.pause()
+        if ((active || pending) && _currentStation.value != null) {
+            _playbackStatus.value = PlaybackStatus.PAUSED
+        }
+    }
+
     fun playStation(station: RadioStation) {
         cancelPlaybackSelection()
         val request = playbackGeneration.next()
@@ -660,6 +700,11 @@ class RadioViewModel(
                         getActivePlayer()
                     }
                 } ?: error("PLAYER_UNAVAILABLE")
+                if (!playbackGeneration.isCurrent(request)) return@launch
+                if (!appVisible && !advancedPreferences.settings.first().enabled(SettingKey.BACKGROUND_PLAYBACK)) {
+                    if (playbackGeneration.isCurrent(request)) pauseForBackground()
+                    return@launch
+                }
                 if (!playbackGeneration.isCurrent(request)) return@launch
                 val extras = Bundle().apply {
                     putString("station_name", station.name)
@@ -1162,6 +1207,7 @@ class RadioViewModel(
     }
 
     override fun onCleared() {
+        visibilityJob?.cancel()
         cancelPlaybackSelection()
         localPlayer?.release()
         localPlayer = null

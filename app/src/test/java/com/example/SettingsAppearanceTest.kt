@@ -96,7 +96,7 @@ class SettingsAppearanceTest {
             val scheduleKey = SettingKey.THEME_SCHEDULE.storageKey.name
             assertTrue(runCatching { SettingsBackup.encode(current + (paletteKey to "off")) }.isFailure)
             val libraryKey = SettingKey.PALETTE_LIBRARY.storageKey.name
-            val legacy = current - setOf(modeKey, paletteKey, scheduleKey, libraryKey)
+            val legacy = current - setOf(modeKey, paletteKey, scheduleKey, libraryKey, SettingKey.BACKGROUND_PLAYBACK.storageKey.name, SettingKey.UPDATE_NOTICES.storageKey.name)
             val v1 = JSONObject().put("schema_version", 1).put("preferences", JSONObject(legacy))
             val migrated = SettingsBackup.decode(v1.toString().toByteArray())
             assertEquals(legacy, migrated - setOf(modeKey, paletteKey, scheduleKey))

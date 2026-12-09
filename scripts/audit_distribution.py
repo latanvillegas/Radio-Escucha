@@ -23,7 +23,7 @@ PROPRIETARY_GROUPS = (
 )
 REQUIRED_HTTPS_DOMAINS = frozenset((
     "ipapi.co", "ipwho.is", "api.iheart.com",
-    "raw.githubusercontent.com", "api.somafm.com",
+    "raw.githubusercontent.com", "api.github.com", "api.somafm.com",
     "itunes.apple.com", "fmstream.org",
     "de1.api.radio-browser.info", "fi1.api.radio-browser.info",
     "at1.api.radio-browser.info", "www.google.com", "wsrv.nl",
@@ -31,6 +31,7 @@ REQUIRED_HTTPS_DOMAINS = frozenset((
 API_SOURCES = (
     "app/src/main/java/com/example/data/MultiSourceRadioApi.kt",
     "app/src/main/java/com/example/data/RadioBrowserApi.kt",
+    "app/src/main/java/com/example/data/AppUpdates.kt",
 )
 
 
@@ -82,6 +83,10 @@ def check_project(root: Path) -> list[str]:
             errors.append(f"Unencrypted Retrofit endpoint in {relative_path}")
         if not re.search(r"\.followSslRedirects\(false\)", source):
             errors.append(f"API client must block HTTPS-to-HTTP redirects: {relative_path}")
+
+    updates = (root / "app/src/main/java/com/example/data/AppUpdates.kt").read_text(encoding="utf-8")
+    if '.url("http://' in updates or ".followRedirects(false)" not in updates:
+        errors.append("Update endpoint must remain HTTPS-only without redirects")
 
     geo = (root / "app/src/main/java/com/example/ui/RadioViewModel.kt").read_text(encoding="utf-8")
     if "detectAutoIpLocation(triggerFetch = false)" in geo:

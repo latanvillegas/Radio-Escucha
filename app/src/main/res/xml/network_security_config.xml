@@ -10,6 +10,7 @@
         <domain includeSubdomains="false">ipwho.is</domain>
         <domain includeSubdomains="false">api.iheart.com</domain>
         <domain includeSubdomains="false">raw.githubusercontent.com</domain>
+        <domain includeSubdomains="false">api.github.com</domain>
         <domain includeSubdomains="false">api.somafm.com</domain>
         <domain includeSubdomains="false">itunes.apple.com</domain>
         <domain includeSubdomains="false">fmstream.org</domain>

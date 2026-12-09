@@ -77,10 +77,10 @@ internal fun settingsMatches(query: String, vararg values: String): Boolean {
 }
 
 @Composable
-internal fun SettingsToggle(icon: ImageVector, @StringRes title: Int, @StringRes description: Int, checked: Boolean,
+internal fun SettingsToggle(icon: ImageVector, @StringRes title: Int, @StringRes description: Int?, checked: Boolean,
     modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     val label = stringResource(title)
-    val detail = stringResource(description)
+    val detail = description?.let { stringResource(it) }.orEmpty()
     if (!settingsRowMatches(title)) return
     Row(
         modifier.fillMaxWidth().heightIn(min = 64.dp)
@@ -184,7 +184,7 @@ internal fun PreferenceIcon(icon: ImageVector) {
 internal fun PreferenceText(title: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (value.isNotBlank()) Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
