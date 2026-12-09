@@ -199,6 +199,7 @@ fun PlaybackDashboard(
                             faviconUrl = currentStation.faviconUrl,
                             stationSource = currentStation.source,
                             stationSourceId = currentStation.sourceId,
+                            trackArtworkUrl = currentTrackArtworkUrl,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape)
@@ -430,6 +431,7 @@ fun PlaybackDashboard(
                                 faviconUrl = currentStation.faviconUrl,
                                 stationSource = currentStation.source,
                                 stationSourceId = currentStation.sourceId,
+                                trackArtworkUrl = currentTrackArtworkUrl,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -110,23 +111,28 @@ fun FullPlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Surface3D.ambientScreenBrush())
+            .testTag("full_player_viewport")
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(vertical = 16.dp)
     ) {
+        // Measure the actual usable viewport after system insets and padding.
+        // Large text controls wrapping, not whether the content is packed at the top.
         val accessibleLayout = maxHeight < 760.dp || LocalDensity.current.fontScale > 1.25f ||
             MaterialTheme.typography.bodyMedium.fontSize.value > 18f
         val horizontalPadding = if (maxWidth < 360.dp) 12.dp else 24.dp
-        val artworkSize = minOf(maxWidth - horizontalPadding * 2, if (accessibleLayout) 208.dp else 284.dp)
+        val artworkSize = minOf(maxWidth - horizontalPadding * 2, if (maxHeight < 600.dp) 208.dp else 284.dp)
             .coerceAtLeast(96.dp)
         val playLabel = stringResource(if (isPlaying || isBuffering) R.string.ui_pausar else R.string.ui_reproducir)
         val favoriteState = stringResource(if (isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = horizontalPadding, vertical = 16.dp)
-                .then(if (accessibleLayout) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = horizontalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = if (accessibleLayout) Arrangement.spacedBy(16.dp) else Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Top Bar with 3D Glass Orbs
             Row(
@@ -372,7 +378,7 @@ fun FullPlayerScreen(
 
             // 3D Transport Controls
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("full_player_transport"),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(

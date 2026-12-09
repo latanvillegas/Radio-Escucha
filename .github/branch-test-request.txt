@@ -1,3 +1,3 @@
-Request: restore musical album cover and main-ranked release in both playback surfaces
-Source: 25dc265b8bc2f26ec33143594e1e33fbf78d7d0f
+Request: restore dashboard album cover and full-screen vertical distribution in dev
+Source: 30b0f5606fb2724eec13c9341c6f667f83e26a11
 Scope: dev only; Python audit, Android unit tests, lint, minified Release test APK, disposable signature, SHA-256; no publishing.
