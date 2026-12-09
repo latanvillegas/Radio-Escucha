@@ -51,6 +51,20 @@ def check_dependency_graph(graph: str) -> list[str]:
     return errors
 
 
+def check_action_pins(directory: Path) -> list[str]:
+    """Reject mutable external action and reusable-workflow references."""
+    errors = []
+    for workflow in sorted([*directory.glob("*.yml"), *directory.glob("*.yaml")]):
+        for line_number, line in enumerate(workflow.read_text(encoding="utf-8").splitlines(), start=1):
+            match = re.match(r"\s*(?:-\s*)?uses:\s*['\"]?([^#\s'\"]+)", line)
+            if not match:
+                continue
+            ref = match.group(1)
+            if not ref.startswith("./") and not re.fullmatch(r"[^@]+@[0-9a-f]{40}", ref):
+                errors.append(f"Unpinned Action in {workflow.name}:{line_number}")
+    return errors
+
+
 def check_project(root: Path) -> list[str]:
     errors = []
     manifest = ET.parse(root / "app/src/main/AndroidManifest.xml").getroot()
@@ -72,12 +86,7 @@ def check_project(root: Path) -> list[str]:
         if len(paths) != 1 or paths[0].tag != "cache-path" or paths[0].get("path") != "shared_exports/":
             errors.append("FileProvider must expose only shared_exports/")
 
-    # Pin all external actions to immutable commits, including release-signing actions.
-    for workflow in sorted((root / ".github/workflows").glob("*.yml")):
-        for line_number, line in enumerate(workflow.read_text(encoding="utf-8").splitlines(), start=1):
-            match = re.match(r"\\s*(?:-\\s*)?uses:\\s*([^#\\s]+)", line)
-            if match and not match.group(1).startswith("./") and not re.fullmatch(r"[^@]+@[0-9a-f]{40}", match.group(1)):
-                errors.append(f"Unpinned Action in {workflow.name}:{line_number}")
+    errors += check_action_pins(root / ".github/workflows")
 
     config = ET.parse(root / "app/src/main/res/xml/network_security_config.xml").getroot()
     base = config.find("base-config")
