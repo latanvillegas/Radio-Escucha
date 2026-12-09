@@ -19,4 +19,8 @@
     <string name="station_search_did_you_mean">Did you mean %1$s?</string>
     <string name="station_search_city">City / district</string>
     <string name="station_search_interpreted">Interpreted location: %1$s · use as filters</string>
+    <string name="station_search_match_label">Matches filters</string>
+    <string name="station_search_conflict">The location conflicts with an active filter. Edit the query or filter.</string>
+    <string name="station_search_location_failed">Could not determine location. Your filters are unchanged.</string>
+    <string name="station_search_data_saver">Data saver: automatic request skipped. You can search manually.</string>
 </resources>

@@ -19,4 +19,8 @@
     <string name="station_search_did_you_mean">Intendevi %1$s?</string>
     <string name="station_search_city">Città / distretto</string>
     <string name="station_search_interpreted">Località interpretata: %1$s · usa come filtri</string>
+    <string name="station_search_match_label">Corrisponde ai filtri</string>
+    <string name="station_search_conflict">La località è in conflitto con un filtro attivo. Modifica la ricerca o il filtro.</string>
+    <string name="station_search_location_failed">Impossibile determinare la località. I filtri non sono cambiati.</string>
+    <string name="station_search_data_saver">Risparmio dati: richiesta automatica saltata. Puoi cercare manualmente.</string>
 </resources>

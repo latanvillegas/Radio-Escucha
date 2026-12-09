@@ -21,14 +21,17 @@ internal data class DiscoverCriteria(
     val mode: DiscoverMode = DiscoverMode.VOTED
 ) {
     val constrained get() = query.isNotBlank() || filters.active
-    val cacheKey get() = "search-v2:" + listOf(provider, query, filters.country, filters.region,
+    val cacheKey get() = "search-v3:" + listOf(provider, query, filters.country, filters.region,
         filters.city, filters.genre, filters.language, mode.name).joinToString("") {
         val value = it.trim()
         "${value.length}:$value"
     }
 }
 internal data class SearchHit(val key: String, val station: RadioStation)
-internal enum class DiscoverFailure { OFFLINE, SOURCE }
+internal enum class DiscoverFailure { OFFLINE, SOURCE, DATA_SAVER }
+internal data class HomeSearchResult(val query: String = "", val filters: StationFilters = StationFilters(),
+    val effective: DiscoverCriteria = DiscoverCriteria(), val locations: List<StationFilters> = emptyList(),
+    val hits: List<RadioStation> = emptyList(), val conflict: Boolean = false)
 internal data class DiscoverResult(
     val criteria: DiscoverCriteria = DiscoverCriteria(),
     val effectiveCriteria: DiscoverCriteria = criteria,
@@ -42,7 +45,10 @@ internal data class DiscoverResult(
     val cached: Boolean = false,
     val offset: Int = 0,
     val hasMore: Boolean = false,
-    val visibleCount: Int = 25
+    val visibleCount: Int = 25,
+    val locationConflict: Boolean = false,
+    val initialized: Boolean = false,
+    val locationFailed: Boolean = false
 )
 internal data class DiscoverPage(
     val hits: List<SearchHit>,
@@ -127,7 +133,7 @@ internal object StationSearch {
                     same(location.region, part) || sameCountry(location.country, part)
                 }
             }
-        }.take(12)
+        }
     }
 
     fun mergeLocation(filters: StationFilters, location: StationFilters) = filters.copy(
@@ -135,23 +141,95 @@ internal object StationSearch {
         region = filters.region.ifBlank { location.region },
         city = filters.city.ifBlank { location.city }
     )
-    fun effective(criteria: DiscoverCriteria, known: List<RadioStation>): Pair<DiscoverCriteria, List<StationFilters>> {
-        val choices = locationChoices(criteria.query, known).filter {
-            (criteria.filters.country.isBlank() || sameCountry(criteria.filters.country, it.country)) &&
-            (criteria.filters.region.isBlank() || same(criteria.filters.region, it.region)) &&
-            (criteria.filters.city.isBlank() || same(criteria.filters.city, it.city))
+    /** Comma-qualified place syntax, never a decimal frequency or arbitrary station text. */
+    fun qualifiedLocation(query: String): StationFilters? {
+        val parts = query.split(',').map(String::trim)
+        if (parts.size !in 2..3 || parts.any { it.isBlank() || it.any(Char::isDigit) || !it.any(Char::isLetter) }) return null
+        if (parts.size == 3) {
+            if (countryCode(parts[2]) == null) return null
+            return StationFilters(country = parts[2], region = parts[1], city = parts[0])
         }
-        return if (choices.size == 1) criteria.copy(query = "", filters = mergeLocation(criteria.filters, choices.single())) to emptyList()
-        else criteria to choices
+        return if (countryCode(parts[1]) != null) StationFilters(country = parts[1], city = parts[0])
+            else StationFilters(region = parts[1], city = parts[0])
     }
-    fun localResults(stations: List<RadioStation>, query: String, filters: StationFilters): List<RadioStation> {
-        val (effective, choices) = effective(DiscoverCriteria(query = query, filters = filters), stations)
-        return stations.filter { station ->
-            if (choices.size > 1) choices.any { matches(station, "", mergeLocation(filters, it)) }
-            else matches(station, effective.query, effective.filters)
-        }.sortedWith(compareByDescending<RadioStation> { same(it.name, query) }
-            .thenByDescending { normalize(it.name).startsWith(normalize(query)) }
-            .thenBy { normalize(it.name) })
+
+    private fun compatible(filters: StationFilters, place: StationFilters): Boolean =
+        (filters.country.isBlank() || place.country.isBlank() || sameCountry(filters.country, place.country)) &&
+        (filters.region.isBlank() || place.region.isBlank() || same(filters.region, place.region)) &&
+        (filters.city.isBlank() || place.city.isBlank() || same(filters.city, place.city))
+
+    private fun interpretedPlaces(query: String, known: List<RadioStation>): List<StationFilters> {
+        // A known exact station name takes precedence over comma syntax.
+        if (known.any { same(it.name, query) }) return emptyList()
+        return locationChoices(query, known).ifEmpty {
+            if (tokens(query).any { it in setOf("radio", "fm", "am") }) emptyList()
+            else listOfNotNull(qualifiedLocation(query))
+        }
+    }
+
+    fun locationConflict(criteria: DiscoverCriteria, known: List<RadioStation>): Boolean {
+        val places = interpretedPlaces(criteria.query, known)
+        return places.isNotEmpty() && places.none { compatible(criteria.filters, it) }
+    }
+
+    fun effective(criteria: DiscoverCriteria, known: List<RadioStation>): Pair<DiscoverCriteria, List<StationFilters>> {
+        val choices = interpretedPlaces(criteria.query, known).filter { compatible(criteria.filters, it) }
+        return if (choices.size == 1) criteria.copy(query = "", filters = mergeLocation(criteria.filters, choices.single())) to emptyList()
+        else criteria to choices.take(12)
+    }
+
+    fun homeResult(stations: List<RadioStation>, query: String, filters: StationFilters): HomeSearchResult {
+        val criteria = DiscoverCriteria(query = query, filters = filters)
+        val (effective, choices) = effective(criteria, stations)
+        val conflict = locationConflict(criteria, stations)
+        val hits = if (conflict || choices.size > 1) emptyList() else stations.filter {
+            matches(it, effective.query, effective.filters)
+        }.let { rows ->
+            if (!criteria.constrained) rows
+            else rows.sortedWith(compareByDescending<RadioStation> { same(it.name, query) }
+                .thenByDescending { normalize(it.name).startsWith(normalize(query)) }
+                .thenBy { normalize(it.name) })
+        }
+        return HomeSearchResult(query, filters, effective, choices, hits, conflict)
+    }
+
+    fun localResults(stations: List<RadioStation>, query: String, filters: StationFilters): List<RadioStation> =
+        homeResult(stations, query, filters).hits
+
+    /** Preserve server-side criteria; only vary equivalent spelling and decimal punctuation. */
+    fun equivalentRemoteCriteria(criteria: DiscoverCriteria): List<DiscoverCriteria> {
+        fun spelling(text: String): String = normalize(text).replace(Regex("(?<=\\d),(?=\\d)"), ".")
+        val f = criteria.filters
+        return listOf(criteria, criteria.copy(query = spelling(criteria.query), filters = f.copy(
+            country = spelling(f.country), region = spelling(f.region), genre = spelling(f.genre),
+            language = spelling(f.language)))).distinctBy {
+            listOf(it.query, it.filters.country, it.filters.region, it.filters.genre, it.filters.language)
+                .map { value -> value.lowercase(Locale.ROOT) }
+        }
+    }
+
+    fun providerKeywords(criteria: DiscoverCriteria): List<String> {
+        val f = supportedCriteria(criteria).filters
+        return listOf(criteria.query, f.city, f.genre, f.country).map(String::trim)
+            .filter(String::isNotBlank).distinctBy(::normalize).take(4)
+    }
+
+    fun isCurrentGeneration(expected: Long, current: Long): Boolean = expected == current
+
+    /** Central page reducer; stale successes and stale failures must not alter the active search. */
+    fun updateIfCurrent(result: DiscoverResult, expected: Long, current: Long,
+                        update: (DiscoverResult) -> DiscoverResult): DiscoverResult =
+        if (isCurrentGeneration(expected, current)) update(result) else result
+
+    fun mergePage(result: DiscoverResult, page: DiscoverPage, appendPage: Boolean): DiscoverResult {
+        val hits = rank(append(if (appendPage) result.hits else emptyList(), page.hits), result.effectiveCriteria.query)
+        val keys = hits.mapTo(hashSetOf()) { it.key }
+        val alternatives = append(if (appendPage) result.alternatives else emptyList(), page.alternatives)
+            .filterNot { it.key in keys }
+        return result.copy(hits = hits, alternatives = alternatives, cached = false, failure = null,
+            offset = (if (appendPage) result.offset else 0) + page.consumed,
+            hasMore = page.hasMore && page.consumed > 0,
+            visibleCount = if (appendPage) result.visibleCount + PAGE_SIZE else PAGE_SIZE)
     }
 
     /** Suggestions are optional, bounded and derived only from local, known metadata. */
@@ -187,7 +265,7 @@ internal object StationSearch {
         // sources only expose a subset, and cannot apply all filters server-side.
         if (f.city.isNotBlank() && criteria.provider !in setOf("Curadas", "FMStream")) add("city")
         if (f.region.isNotBlank() && criteria.provider !in setOf("Curadas", "RadioBrowser")) add("region")
-        if (f.country.isNotBlank() && criteria.provider == "iHeartRadio") add("country")
+        if (f.country.isNotBlank() && criteria.provider in setOf("iHeartRadio", "SomaFM")) add("country")
         if (f.language.isNotBlank() && criteria.provider != "RadioBrowser") add("language")
     }
 

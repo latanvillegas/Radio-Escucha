@@ -71,4 +71,73 @@ class StationSearchTest {
         assertEquals(2, merged.size)
         assertEquals(exact, StationSearch.rank(merged, "Horizonte").first())
     }
+
+    @Test fun unknownQualifiedPlaceNeverMatchesAnUnrelatedStationName() {
+        val misleading = other.copy(name = "Radio Chachapoyas Amazonas", country = "Perú")
+        val result = StationSearch.homeResult(listOf(misleading), "Chachapoyas, Amazonas, Perú", StationFilters())
+        assertTrue(result.hits.isEmpty())
+        assertEquals("Chachapoyas", result.effective.filters.city)
+        assertEquals("Amazonas", result.effective.filters.region)
+        assertEquals("", result.effective.query)
+        assertEquals(listOf(jaen), StationSearch.localResults(catalog, "88,3", StationFilters(country = "PE")))
+    }
+
+    @Test fun conflictingLocationAndAmbiguousCityNeverFallThroughToText() {
+        val conflict = StationSearch.homeResult(catalog, "Jaén, Cajamarca", StationFilters(country = "ES"))
+        assertTrue(conflict.conflict)
+        assertTrue(conflict.hits.isEmpty())
+        val ambiguous = StationSearch.homeResult(catalog, "Jaén", StationFilters())
+        assertEquals(2, ambiguous.locations.size)
+        assertTrue(ambiguous.hits.isEmpty())
+        val chosen = StationSearch.homeResult(catalog, "", StationFilters(country = "PE", region = "Cajamarca", city = "Jaén"))
+        assertEquals(listOf(jaen), chosen.hits)
+    }
+
+    @Test fun qualifiedSyntaxDoesNotConsumeFrequencyOrKnownStationName() {
+        val commaName = jaen.copy(name = "Horizonte, Rock")
+        assertEquals(listOf(commaName), StationSearch.localResults(listOf(commaName), "Horizonte, Rock", StationFilters()))
+        assertNull(StationSearch.qualifiedLocation("88,3"))
+        assertEquals(listOf(other, jaen), StationSearch.localResults(listOf(other, jaen), "", StationFilters()))
+    }
+
+    @Test fun equivalentSpellingAndProviderKeywordsRetainConstraints() {
+        val criteria = DiscoverCriteria(query = "Música 88,3", filters = StationFilters(country = "PE",
+            region = "Áncash", city = "Huaraz", genre = "Rock", language = "Spanish"))
+        val variants = StationSearch.equivalentRemoteCriteria(criteria)
+        assertEquals(2, variants.size)
+        assertEquals("musica 88.3", variants.last().query)
+        assertEquals("ancash", variants.last().filters.region)
+        assertEquals("Huaraz", variants.last().filters.city)
+        assertEquals("PE", StationSearch.countryCode(variants.last().filters.country))
+        assertEquals(listOf("Música 88,3", "Huaraz", "Rock", "PE"),
+            StationSearch.providerKeywords(criteria.copy(provider = "FMStream")))
+        assertEquals(listOf("Música 88,3", "Rock"),
+            StationSearch.providerKeywords(criteria.copy(provider = "iHeartRadio")))
+    }
+
+    @Test fun paginatedResultsPromoteConfirmedIdentityAndRetainRawOffset() {
+        val confirmed = SearchHit("rb:a", jaen)
+        val alternate = SearchHit("rb:b", other)
+        val start = DiscoverResult(criteria = DiscoverCriteria(query = "Radio"))
+        val first = StationSearch.mergePage(start, DiscoverPage(listOf(confirmed), listOf(alternate), 25, true), false)
+        val next = StationSearch.mergePage(first, DiscoverPage(listOf(confirmed, alternate), listOf(confirmed), 25, true), true)
+        assertEquals(2, next.hits.size)
+        assertTrue(next.alternatives.isEmpty())
+        assertEquals(50, next.offset)
+        assertTrue(next.hasMore)
+        assertFalse(StationSearch.mergePage(next, DiscoverPage(emptyList(), emptyList(), 0, false), true).hasMore)
+    }
+
+    @Test fun oldCompletionCannotReplaceNewResultsOrClearNewLoadingState() {
+        val current = DiscoverResult(criteria = DiscoverCriteria(query = "new"), loading = true)
+        val stale = StationSearch.updateIfCurrent(current, 1L, 2L) {
+            StationSearch.mergePage(it, DiscoverPage(listOf(SearchHit("old", jaen)), emptyList(), 25, true), false)
+                .copy(loading = false, failure = DiscoverFailure.SOURCE)
+        }
+        assertEquals(current, stale)
+        val finished = StationSearch.updateIfCurrent(stale, 2L, 2L) { it.copy(loading = false) }
+        assertFalse(finished.loading)
+        assertEquals("new", finished.criteria.query)
+    }
+
 }

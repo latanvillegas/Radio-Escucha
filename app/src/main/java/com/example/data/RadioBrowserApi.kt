@@ -26,7 +26,8 @@ data class RadioBrowserStationDto(
     @Json(name = "language") val language: String = "",
     @Json(name = "votes") val votes: Int = 0,
     @Json(name = "codec") val codec: String = "",
-    @Json(name = "bitrate") val bitrate: Int = 0
+    @Json(name = "bitrate") val bitrate: Int = 0,
+    @Json(name = "clickcount") val clickcount: Int = 0
 ) {
     fun toRadioStation(): RadioStation {
         val streamUrl = urlResolved.ifBlank { url }

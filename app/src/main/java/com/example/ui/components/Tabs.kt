@@ -132,7 +132,10 @@ fun HomeTab(
 ) {
     val homeSuggestions by viewModel.homeSuggestions.collectAsStateWithLifecycle()
     val filters by viewModel.homeFilters.collectAsStateWithLifecycle()
-    val locations by viewModel.homeLocationChoices.collectAsStateWithLifecycle()
+    val home by viewModel.homeSearch.collectAsStateWithLifecycle()
+    val current = home.query == searchQuery && home.filters == filters
+    val locations = if (current) home.locations else emptyList()
+    val matches = if (current) home.hits else emptyList()
     var filterDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -184,6 +187,14 @@ fun HomeTab(
         }
         ActiveStationFilters(filters, viewModel::setHomeFilters)
         if (locations.size > 1) LocationChoices(locations, viewModel::chooseHomeLocation)
+        if (current && home.conflict) Text(stringResource(R.string.station_search_conflict), color = MaterialTheme.colorScheme.error)
+        if (current && home.effective.filters != filters && searchQuery.isNotBlank()) {
+            val label = listOf(home.effective.filters.city, home.effective.filters.region, home.effective.filters.country)
+                .filter(String::isNotBlank).joinToString(", ")
+            TextButton(onClick = { viewModel.chooseHomeLocation(home.effective.filters) }) {
+                Text(stringResource(R.string.station_search_interpreted, label))
+            }
+        }
         // Suggestions
         SearchSuggestionsDropdown(
             suggestions = homeSuggestions,
@@ -219,22 +230,23 @@ fun HomeTab(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        if (filteredStations.isNotEmpty() && locations.size <= 1 && (searchQuery.isNotBlank() || filters.active)) {
+        if (matches.isNotEmpty() && (searchQuery.isNotBlank() || filters.active)) {
             Text(stringResource(R.string.station_search_confirmed), color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelMedium)
         }
-        if (filteredStations.isEmpty() && (searchQuery.isNotBlank() || filters.active)) {
+        if (current && matches.isEmpty() && locations.size <= 1 && !home.conflict && (searchQuery.isNotBlank() || filters.active)) {
             TextButton(onClick = onDiscover) { Text(stringResource(R.string.station_search_discover)) }
         }
-        StationsList(
-            filteredStations = filteredStations,
+        if (!current) LinearProgressIndicator(Modifier.fillMaxWidth())
+        else if (locations.size <= 1 && !home.conflict) StationsList(
+            filteredStations = matches,
             currentStation = currentStation,
             playbackStatus = playbackStatus,
             onStationSelect = { viewModel.playStation(it) },
             onToggleFavorite = { viewModel.toggleFavorite(it) },
             onDeleteStation = { viewModel.deleteStation(it) },
             onShare = onShare,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(), confirmedMatch = searchQuery.isNotBlank() || filters.active
         )
     }
     if (filterDialog) SearchFiltersDialog(filters, includeLanguage = false,
@@ -251,14 +263,18 @@ fun DiscoverTab(
     nestedScrollConnection: NestedScrollConnection? = null
 ) {
     val result by viewModel.discover.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.ensureDiscoverLoaded() }
     val localStations by viewModel.stations.collectAsStateWithLifecycle()
     val searchQuery = result.criteria.query
     val selectedProvider = result.criteria.provider
     val filters = result.criteria.filters
     val effective = result.effectiveCriteria
-    val localMatches = remember(localStations, effective) {
-        if (effective.constrained && effective.filters.language.isBlank() && selectedProvider != "Curadas")
-            StationSearch.localResults(localStations, effective.query, effective.filters).take(25)
+    val remoteOrigins = remember(result.hits) { result.hits.mapNotNull { StationIdentity.origin(it.station) }.toSet() }
+    val localMatches = remember(localStations, effective, result.locations, result.locationConflict, remoteOrigins) {
+        if (effective.constrained && effective.filters.language.isBlank() && selectedProvider != "Curadas" &&
+            result.locations.size <= 1 && !result.locationConflict)
+            StationSearch.localResults(localStations, effective.query, effective.filters)
+                .filterNot { StationIdentity.origin(it)?.let { origin -> origin in remoteOrigins } == true }
         else emptyList()
     }
     var filterDialog by remember { mutableStateOf(false) }
@@ -420,6 +436,8 @@ fun DiscoverTab(
             }
         }
 
+        if (result.locationConflict) Text(stringResource(R.string.station_search_conflict), color = MaterialTheme.colorScheme.error)
+        if (result.locationFailed) Text(stringResource(R.string.station_search_location_failed), color = MaterialTheme.colorScheme.error)
         if (result.locations.size > 1) {
             LocationChoices(result.locations, viewModel::chooseDiscoverLocation)
         }
@@ -440,8 +458,11 @@ fun DiscoverTab(
         if (result.cached) Text(stringResource(R.string.station_search_cached), style = MaterialTheme.typography.bodySmall)
         if (result.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (result.failure != null) {
-            Text(stringResource(if (result.failure == DiscoverFailure.OFFLINE) R.string.station_search_offline
-                else R.string.station_search_source_error), color = MaterialTheme.colorScheme.error)
+            Text(stringResource(when (result.failure) {
+                DiscoverFailure.OFFLINE -> R.string.station_search_offline
+                DiscoverFailure.DATA_SAVER -> R.string.station_search_data_saver
+                else -> R.string.station_search_source_error
+            }), color = MaterialTheme.colorScheme.error)
             TextButton(onClick = {
                 if (result.offset > 0 && !result.cached && result.hasMore) viewModel.loadMoreDiscoverChunk()
                 else viewModel.loadOnlineStationsForCurrentProvider()
@@ -449,14 +470,29 @@ fun DiscoverTab(
         }
         val displayed = result.hits.take(result.visibleCount)
         var expandedAlternatives by rememberSaveable(result.criteria.cacheKey) { mutableStateOf(false) }
-        var expandedLocal by rememberSaveable(result.criteria.cacheKey) { mutableStateOf(false) }
+        var expandedLocal by rememberSaveable(result.criteria.cacheKey) { mutableStateOf(true) }
         androidx.compose.runtime.key(result.criteria.cacheKey) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 88.dp)
         ) {
-            if (displayed.isEmpty() && !result.loading && result.failure == null && result.locations.size <= 1) {
+            if (localMatches.isNotEmpty() && result.locations.size <= 1) {
+                item {
+                    TextButton(onClick = { expandedLocal = !expandedLocal }) {
+                        Icon(if (expandedLocal) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+                        Text(stringResource(R.string.station_search_local_matches))
+                    }
+                }
+                if (expandedLocal) items(localMatches, key = { "local:${it.id}" }) { station ->
+                    StationItem(station = station,
+                        isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
+                        isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
+                        onSelect = viewModel::playStation, onToggleFavorite = viewModel::toggleFavorite,
+                        onDelete = viewModel::deleteStation, onShare = onShare, confirmedMatch = true)
+                }
+            }
+            if (result.initialized && displayed.isEmpty() && localMatches.isEmpty() && !result.loading && result.failure == null && result.locations.size <= 1 && !result.locationConflict) {
                 item {
                     Text(stringResource(if (result.hasMore) R.string.station_search_empty_page else R.string.ui_no_se_encontraron_radios))
                     result.corrections.forEach { correction ->
@@ -487,7 +523,8 @@ fun DiscoverTab(
                     isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
                     isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
                     isSaved = StationIdentity.origin(station)?.let { it in savedOrigins } == true,
-                    onSelect = viewModel::playStation, onSave = { viewModel.saveRadioBrowserStation(station, refresh = !result.cached) }, onShare = onShare)
+                    onSelect = viewModel::playStation, onSave = { viewModel.saveRadioBrowserStation(station, refresh = !result.cached) }, onShare = onShare,
+                    confirmedMatch = effective.constrained)
             }
             if (!result.cached && (result.hasMore || result.hits.size > result.visibleCount)) item {
                 OutlinedButton(onClick = viewModel::loadMoreDiscoverChunk, enabled = !result.loading,
@@ -511,21 +548,7 @@ fun DiscoverTab(
                         onSelect = viewModel::playStation, onSave = { viewModel.saveRadioBrowserStation(station, refresh = !result.cached) }, onShare = onShare)
                 }
             }
-            if (localMatches.isNotEmpty() && result.locations.size <= 1) {
-                item {
-                    TextButton(onClick = { expandedLocal = !expandedLocal }) {
-                        Icon(if (expandedLocal) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
-                        Text(stringResource(R.string.station_search_local_matches))
-                    }
-                }
-                if (expandedLocal) items(localMatches, key = { "local:${it.id}" }) { station ->
-                    StationItem(station = station,
-                        isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
-                        isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
-                        onSelect = viewModel::playStation, onToggleFavorite = viewModel::toggleFavorite,
-                        onDelete = viewModel::deleteStation, onShare = onShare)
-                }
-            }
+
         }
         }
     }

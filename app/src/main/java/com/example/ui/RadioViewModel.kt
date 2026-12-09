@@ -53,6 +53,7 @@ import com.example.data.StationIdentity
 import com.example.data.StationTransfer
 import com.example.data.StationFilters
 import com.example.data.StationSearch
+import com.example.data.HomeSearchResult
 import com.example.data.DiscoverCriteria
 import com.example.data.DiscoverMode
 import com.example.data.DiscoverResult
@@ -204,13 +205,12 @@ class RadioViewModel(
         _selectedGenre.value = filters.genre.ifBlank { "Todas" }
         generateHomeSuggestions(_searchQuery.value)
     }
-    internal val homeLocationChoices = combine(stations, _searchQuery, _homeFilters) { local, query, filters ->
-        StationSearch.effective(DiscoverCriteria(query = query, filters = filters), local).second
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    internal val homeSearch = combine(stations, _searchQuery, _homeFilters) { local, query, filters ->
+        StationSearch.homeResult(local, query, filters)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeSearchResult())
 
-    val filteredStations: StateFlow<List<RadioStation>> = combine(stations, _searchQuery, _homeFilters) { local, query, filters ->
-        StationSearch.localResults(local, query, filters)
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val filteredStations: StateFlow<List<RadioStation>> = homeSearch.map { it.hits }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val genresList: StateFlow<List<String>> = stations.map { list ->
         val genres = list.map { it.genre }
@@ -324,7 +324,6 @@ class RadioViewModel(
                 }
             }
         }
-        loadRadioBrowserTopVoted()
     }
 
     private fun initPlayer(application: Application) {
@@ -923,17 +922,22 @@ class RadioViewModel(
         }
     }
 
-    private fun startDiscover(criteria: DiscoverCriteria, debounce: Boolean = false) {
+    internal fun ensureDiscoverLoaded() {
+        if (!_discover.value.initialized) startDiscover(_discover.value.criteria, automatic = true)
+    }
+
+    private fun startDiscover(criteria: DiscoverCriteria, debounce: Boolean = false, automatic: Boolean = false) {
         searchJob?.cancel()
         locationJob?.cancel()
         val generation = ++discoverGeneration
         val known = stations.value + knownSearchCatalog
         val (effective, choices) = StationSearch.effective(criteria, known)
         val unsupported = StationSearch.unsupported(effective)
+        val conflict = StationSearch.locationConflict(criteria, known)
         val context = getApplication<Application>()
         _discover.value = DiscoverResult(criteria = criteria, effectiveCriteria = effective, locations = choices, unsupported = unsupported,
-            loading = choices.size <= 1)
-        if (choices.size > 1) return
+            loading = choices.size <= 1 && !conflict, locationConflict = conflict, initialized = true)
+        if (choices.size > 1 || conflict) return
         searchJob = viewModelScope.launch {
             try {
                 if (debounce) delay(350)
@@ -941,7 +945,7 @@ class RadioViewModel(
                     val cached = try { DiscoverCacheManager.readPage(context, effective) }
                         catch (cancelled: CancellationException) { throw cancelled }
                         catch (_: Exception) { null }
-                    if (generation != discoverGeneration) return@launch
+                    if (!StationSearch.isCurrentGeneration(generation, discoverGeneration)) return@launch
                     if (cached != null) {
                         _discover.value = _discover.value.copy(
                             hits = StationSearch.rank(StationSearch.append(emptyList(), cached.hits), effective.query),
@@ -950,17 +954,22 @@ class RadioViewModel(
                         )
                     }
                 }
+                if (automatic && criteria.provider != "Curadas" &&
+                    advancedPreferences.settings.first().enabled(SettingKey.DATA_SAVER) &&
+                    !networkDetails.value.unmetered) {
+                    if (StationSearch.isCurrentGeneration(generation, discoverGeneration)) {
+                        _discover.value = _discover.value.copy(failure = if (networkDetails.value.online)
+                            DiscoverFailure.DATA_SAVER else DiscoverFailure.OFFLINE)
+                    }
+                    return@launch
+                }
                 val page = withContext(Dispatchers.IO) { DiscoverSearchSource.fetch(effective, 0) }
                 val corrections = if (page.hits.isEmpty() && criteria.query.isNotBlank()) withContext(Dispatchers.Default) {
                     StationSearch.corrections(criteria.query, known, criteria.filters)
                 } else emptyList()
-                if (generation != discoverGeneration) return@launch
-                _discover.value = _discover.value.copy(
-                    hits = StationSearch.rank(StationSearch.append(emptyList(), page.hits), effective.query),
-                    alternatives = StationSearch.append(emptyList(), page.alternatives).filterNot { alternative -> page.hits.any { it.key == alternative.key } },
-                    cached = false, corrections = corrections, offset = page.consumed,
-                    hasMore = page.hasMore && page.consumed > 0
-                )
+                if (!StationSearch.isCurrentGeneration(generation, discoverGeneration)) return@launch
+                _discover.value = StationSearch.mergePage(_discover.value, page, appendPage = false)
+                    .copy(corrections = corrections)
                 if (criteria.provider != "Curadas") {
                     try { DiscoverCacheManager.writePage(context, effective, page) }
                     catch (cancelled: CancellationException) { throw cancelled }
@@ -969,12 +978,14 @@ class RadioViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                if (generation == discoverGeneration) {
+                if (StationSearch.isCurrentGeneration(generation, discoverGeneration)) {
                     _discover.value = _discover.value.copy(failure =
                         if (!networkDetails.value.online) DiscoverFailure.OFFLINE else DiscoverFailure.SOURCE)
                 }
             } finally {
-                if (generation == discoverGeneration) _discover.value = _discover.value.copy(loading = false)
+                _discover.value = StationSearch.updateIfCurrent(_discover.value, generation, discoverGeneration) {
+                    it.copy(loading = false)
+                }
             }
         }
     }
@@ -1017,6 +1028,7 @@ class RadioViewModel(
 
     private fun detectAutoIpLocation(triggerFetch: Boolean) {
         locationJob?.cancel()
+        _discover.value = _discover.value.copy(locationFailed = false)
         val generation = discoverGeneration
         locationJob = viewModelScope.launch {
             val geo = try {
@@ -1029,8 +1041,13 @@ class RadioViewModel(
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { null }
-            if (generation != discoverGeneration || _isManualLocation.value) return@launch
-            val country = geo?.resolvedCountry().orEmpty().ifBlank { _userLocationCountry.value }
+            if (!StationSearch.isCurrentGeneration(generation, discoverGeneration) || _isManualLocation.value) return@launch
+            val country = geo?.resolvedCountry().orEmpty()
+            if (country.isBlank()) {
+                _discover.value = _discover.value.copy(locationFailed = true)
+                return@launch
+            }
+            _discover.value = _discover.value.copy(locationFailed = false)
             _userLocationCountry.value = country
             geo?.resolvedCountryCode()?.takeIf { it.isNotBlank() }?.let { _userLocationCountryCode.value = it }
             _userLocationCity.value = geo?.resolvedCity().orEmpty()
@@ -1046,8 +1063,8 @@ class RadioViewModel(
     fun loadMoreStations() = loadMoreDiscoverChunk()
     fun loadMoreDiscoverChunk() {
         val current = _discover.value
-        if (current.loading || current.cached || current.locations.size > 1) return
-        if (current.visibleCount < current.hits.size) {
+        if (current.loading || current.cached || current.locations.size > 1 || current.locationConflict) return
+        if (current.failure == null && current.visibleCount < current.hits.size) {
             _discover.value = current.copy(visibleCount = current.visibleCount + StationSearch.PAGE_SIZE)
             return
         }
@@ -1058,21 +1075,16 @@ class RadioViewModel(
         searchJob = viewModelScope.launch {
             try {
                 val page = withContext(Dispatchers.IO) { DiscoverSearchSource.fetch(effective, current.offset) }
-                if (generation != discoverGeneration) return@launch
-                val merged = StationSearch.rank(StationSearch.append(current.hits, page.hits), effective.query)
-                val confirmedKeys = merged.mapTo(hashSetOf()) { it.key }
-                val alternatives = StationSearch.append(current.alternatives, page.alternatives)
-                    .filterNot { it.key in confirmedKeys }
-                _discover.value = _discover.value.copy(hits = merged,
-                    alternatives = alternatives,
-                    offset = current.offset + page.consumed, hasMore = page.hasMore && page.consumed > 0,
-                    visibleCount = current.visibleCount + StationSearch.PAGE_SIZE)
+                if (!StationSearch.isCurrentGeneration(generation, discoverGeneration)) return@launch
+                _discover.value = StationSearch.mergePage(_discover.value, page, appendPage = true)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) {
-                if (generation == discoverGeneration) _discover.value = _discover.value.copy(failure =
+                if (StationSearch.isCurrentGeneration(generation, discoverGeneration)) _discover.value = _discover.value.copy(failure =
                     if (!networkDetails.value.online) DiscoverFailure.OFFLINE else DiscoverFailure.SOURCE)
             } finally {
-                if (generation == discoverGeneration) _discover.value = _discover.value.copy(loading = false)
+                _discover.value = StationSearch.updateIfCurrent(_discover.value, generation, discoverGeneration) {
+                    it.copy(loading = false)
+                }
             }
         }
     }

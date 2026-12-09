@@ -13,7 +13,7 @@ import java.util.Locale
 /** Versioned, bounded first-page cache. Preserves original provider identities and classification. */
 object DiscoverCacheManager {
     private const val PREF_NAME = "discover_cache_prefs"
-    private const val PREFIX = "page_v4_"
+    private const val PREFIX = "page_v5_"
     private const val CAPACITY = 24
     private const val MAX_ROWS = 60
     private const val MAX_BYTES = 256 * 1024
@@ -83,7 +83,7 @@ object DiscoverCacheManager {
                     .map { (k, v) -> k to runCatching { JSONObject(v as String).getLong("time") }.getOrDefault(0L) }
                     .sortedByDescending { it.second }
                 old.drop(CAPACITY - 1).forEach { (k, _) -> editor.remove(k); memory.remove(k) }
-                prefs.all.keys.filter { it.startsWith("cache_") || it.startsWith("page_v3_") }.forEach { editor.remove(it) }
+                prefs.all.keys.filter { it.startsWith("cache_") || it.startsWith("page_v3_") || it.startsWith("page_v4_") }.forEach { editor.remove(it) }
                 editor.apply()
                 memory.put(key, Cached(now, page))
             }

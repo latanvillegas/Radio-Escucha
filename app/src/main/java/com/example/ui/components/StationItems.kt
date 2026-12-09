@@ -9,6 +9,7 @@ import com.example.ui.stringResource
 import com.example.R
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,7 +58,8 @@ fun StationItem(
     onToggleFavorite: (RadioStation) -> Unit,
     onDelete: (RadioStation) -> Unit,
     onShare: (RadioStation) -> Unit,
-    onTogglePinned: ((RadioStation) -> Unit)? = null
+    onTogglePinned: ((RadioStation) -> Unit)? = null,
+    confirmedMatch: Boolean = false
 ) {
     val iconScale = LocalIconScale.current
     val savedState = stringResource(if (station.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
@@ -67,7 +69,8 @@ fun StationItem(
         else -> R.string.settings_idle
     })
     val playLabel = stringResource(R.string.ui_reproducir)
-    val statusLabel = "$playbackState · $savedState"
+    val statusLabel = listOfNotNull(playbackState, savedState,
+        if (confirmedMatch) stringResource(R.string.station_search_match_label) else null).joinToString(" · ")
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -76,6 +79,7 @@ fun StationItem(
                 isSelectedOrPlaying = isPlaying,
                 elevation = if (isPlaying) 9.dp else 4.dp
             )
+            .then(if (confirmedMatch) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)) else Modifier)
             .clickable(role = Role.Button, onClickLabel = playLabel) { onSelect(station) }
             .semantics { stateDescription = statusLabel }
             .testTag("station_card_${station.id}")
@@ -249,6 +253,8 @@ fun StationItem(
             }
                 if (!stacked) controls()
             }
+            if (confirmedMatch) Text(stringResource(R.string.station_search_match_label),
+                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
             if (stacked) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically) { controls() }
         }
@@ -265,7 +271,8 @@ fun StationsList(
     onDeleteStation: (RadioStation) -> Unit,
     onShare: (RadioStation) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = 80.dp)
+    contentPadding: PaddingValues = PaddingValues(bottom = 80.dp),
+    confirmedMatch: Boolean = false
 ) {
     if (filteredStations.isEmpty()) {
         Box(
@@ -323,7 +330,7 @@ fun StationsList(
                             onSelect = onStationSelect,
                             onToggleFavorite = onToggleFavorite,
                             onDelete = onDeleteStation,
-                            onShare = onShare
+                            onShare = onShare, confirmedMatch = confirmedMatch
                         )
                     }
                 }
@@ -347,7 +354,7 @@ fun StationsList(
                             onSelect = onStationSelect,
                             onToggleFavorite = onToggleFavorite,
                             onDelete = onDeleteStation,
-                            onShare = onShare
+                            onShare = onShare, confirmedMatch = confirmedMatch
                         )
                     }
                 }
@@ -364,7 +371,8 @@ fun RadioBrowserStationItem(
     isSaved: Boolean,
     onSelect: (RadioStation) -> Unit,
     onSave: () -> Unit,
-    onShare: (RadioStation) -> Unit
+    onShare: (RadioStation) -> Unit,
+    confirmedMatch: Boolean = false
 ) {
     val iconScale = LocalIconScale.current
     val savedState = stringResource(if (isSaved) R.string.ui_guardada else R.string.ui_guardar_radio)
@@ -374,7 +382,8 @@ fun RadioBrowserStationItem(
         else -> R.string.settings_idle
     })
     val playLabel = stringResource(R.string.ui_reproducir)
-    val statusLabel = "$playbackState · $savedState"
+    val statusLabel = listOfNotNull(playbackState, savedState,
+        if (confirmedMatch) stringResource(R.string.station_search_match_label) else null).joinToString(" · ")
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -383,6 +392,7 @@ fun RadioBrowserStationItem(
                 isSelectedOrPlaying = isPlaying,
                 elevation = if (isPlaying) 9.dp else 4.dp
             )
+            .then(if (confirmedMatch) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)) else Modifier)
             .clickable(role = Role.Button, onClickLabel = playLabel) { onSelect(station) }
             .semantics { stateDescription = statusLabel }
             .testTag("radio_browser_item_${station.id}")
@@ -514,6 +524,8 @@ fun RadioBrowserStationItem(
             }
                 if (!stacked) controls()
             }
+            if (confirmedMatch) Text(stringResource(R.string.station_search_match_label),
+                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
             if (stacked) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically) { controls() }
         }

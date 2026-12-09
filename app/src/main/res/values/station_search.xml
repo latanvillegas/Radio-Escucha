@@ -19,4 +19,8 @@
     <string name="station_search_did_you_mean">¿Quisiste decir %1$s?</string>
     <string name="station_search_city">Ciudad / distrito</string>
     <string name="station_search_interpreted">Ubicación interpretada: %1$s · usar como filtros</string>
+    <string name="station_search_match_label">Coincide con los filtros</string>
+    <string name="station_search_conflict">La ubicación contradice un filtro activo. Corrige la consulta o el filtro.</string>
+    <string name="station_search_location_failed">No se pudo obtener la ubicación. Se conservan tus filtros.</string>
+    <string name="station_search_data_saver">Ahorro de datos: consulta automática omitida. Puedes consultar manualmente.</string>
 </resources>
