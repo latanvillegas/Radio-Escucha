@@ -459,7 +459,6 @@ fun LibraryTab(
     var selectedSection by remember { mutableStateOf(0) }
     val favorites = remember(allStations) { allStations.filter { it.isFavorite }.sortedByDescending { it.isPinned } }
     val stationsById = remember(allStations) { allStations.associateBy { it.id.toLong() } }
-    val stationsByName = remember(allStations) { allStations.associateBy { it.name.lowercase() } }
 
     Column(
         modifier = Modifier
@@ -584,7 +583,7 @@ fun LibraryTab(
                             key = { it.id },
                             contentType = { "history_item" }
                         ) { item ->
-                            val matched = stationsById[item.stationId] ?: stationsByName[item.stationName.lowercase()]
+                            val matched = stationsById[item.stationId]?.takeIf { it.name == item.stationName }
                             HistoryItem(
                                 historyItem = item,
                                 faviconUrl = matched?.faviconUrl.orEmpty(),

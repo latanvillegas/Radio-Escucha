@@ -62,6 +62,9 @@ import com.example.data.RadioStation
 import com.example.util.LogoImageLoader
 import com.example.util.RadioAudioDspEngine
 import com.example.util.StreamFormatHelper
+import com.example.util.PlaybackRequestGeneration
+import com.example.util.PlaybackRequestPolicy
+import kotlinx.coroutines.CancellationException
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -94,6 +97,10 @@ class PlaybackService : MediaLibraryService() {
     private var metadataEnrichJob: Job? = null
     private var stationArtworkJob: Job? = null
     private var reconnectJob: Job? = null
+    private val selectionGeneration = PlaybackRequestGeneration()
+    private var serviceSelectionJob: Job? = null
+    private var catalogSelectionJob: Job? = null
+    private var catalogSelectionFuture: SettableFuture<MutableList<MediaItem>>? = null
     private var retryAttempt = 0
     private var pendingNetworkRecovery = false
     private var connection = ConnectionSnapshot()
@@ -416,25 +423,42 @@ class PlaybackService : MediaLibraryService() {
                 session: MediaSession,
                 controller: MediaSession.ControllerInfo
             ): MediaSession.ConnectionResult {
-                val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
-                    .add(prevCommand)
-                    .add(nextCommand)
-                    .add(favoriteCommand)
-                    .add(randomCommand)
-                    .add(stopCommand)
-                    .add(sleepTimerCommand)
-                    .build()
-                val playerCommands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
-                    .add(Player.COMMAND_SEEK_TO_PREVIOUS)
-                    .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                    .add(Player.COMMAND_SEEK_TO_NEXT)
-                    .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-                    .build()
+                val own = controller.uid == applicationInfo.uid
+                val notification = session.isMediaNotificationController(controller)
+                if (!PlaybackRequestPolicy.canConnect(own, controller.isTrusted, notification)) {
+                    return MediaSession.ConnectionResult.reject()
+                }
+                val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                if (own || notification) {
+                    sessionCommands.add(prevCommand).add(nextCommand).add(favoriteCommand).add(randomCommand).add(stopCommand)
+                }
+                if (own) sessionCommands.add(sleepTimerCommand)
+                val playerCommands = if (own) MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS else
+                    Player.Commands.Builder().addAll(
+                        Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE, Player.COMMAND_STOP,
+                        Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA,
+                        Player.COMMAND_GET_AUDIO_ATTRIBUTES, Player.COMMAND_GET_VOLUME, Player.COMMAND_GET_DEVICE_VOLUME,
+                        Player.COMMAND_GET_TRACKS, Player.COMMAND_SET_MEDIA_ITEM, Player.COMMAND_CHANGE_MEDIA_ITEMS,
+                        Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                        Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                        Player.COMMAND_SEEK_TO_DEFAULT_POSITION
+                    ).build()
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                    .setAvailableSessionCommands(sessionCommands)
+                    .setAvailableSessionCommands(sessionCommands.build())
                     .setAvailablePlayerCommands(playerCommands)
-                    .setCustomLayout(ImmutableList.of(favoriteButton(), randomButton(), stopButton()))
+                    .setCustomLayout(if (own || notification) ImmutableList.of(favoriteButton(), randomButton(), stopButton())
+                        else ImmutableList.of())
                     .build()
+            }
+
+            @Suppress("DEPRECATION")
+            override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
+                if (playerCommand == Player.COMMAND_STOP) {
+                    cancelServiceSelection()
+                } else if (playerCommand == Player.COMMAND_PLAY_PAUSE && serviceSelectionJob?.isActive == true) {
+                    cancelServiceSelection()
+                }
+                return SessionResult.RESULT_SUCCESS
             }
 
             override fun onCustomCommand(
@@ -443,6 +467,15 @@ class PlaybackService : MediaLibraryService() {
                 customCommand: SessionCommand,
                 args: Bundle
             ): ListenableFuture<SessionResult> {
+                val own = controller.uid == applicationInfo.uid
+                val notification = session.isMediaNotificationController(controller)
+                val notificationAction = customCommand.customAction in setOf(
+                    CUSTOM_COMMAND_PREVIOUS, CUSTOM_COMMAND_NEXT, CUSTOM_COMMAND_FAVORITE,
+                    CUSTOM_COMMAND_RANDOM, CUSTOM_COMMAND_STOP
+                )
+                if (!PlaybackRequestPolicy.allowsCustomCommand(own, notification, notificationAction)) {
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_PERMISSION_DENIED))
+                }
                 when (customCommand.customAction) {
                     CUSTOM_COMMAND_PREVIOUS -> playPreviousStationInService()
                     CUSTOM_COMMAND_NEXT -> playNextStationInService()
@@ -451,8 +484,10 @@ class PlaybackService : MediaLibraryService() {
                     CUSTOM_COMMAND_STOP -> stopPlaybackInService()
                     CUSTOM_COMMAND_SLEEP_TIMER -> {
                         val minutes = args.getInt(ARG_SLEEP_MINUTES, 0)
+                        if (minutes !in 0..1440) return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE))
                         scheduleServiceSleepTimer(minutes)
                     }
+                    else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
@@ -496,7 +531,7 @@ class PlaybackService : MediaLibraryService() {
                         }
                         FOLDER_FAVORITES -> {
                             val all = repository.allStations.first()
-                            val favs = all.filter { it.isFavorite }.ifEmpty { all }
+                            val favs = all.filter { it.isFavorite }
                             val items = favs.map { mapStationToMediaItem(it) }
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
                         }
@@ -504,16 +539,17 @@ class PlaybackService : MediaLibraryService() {
                             val all = repository.allStations.first()
                             val recent = repository.recentHistory.first()
                             val matched = recent.mapNotNull { h ->
-                                all.find { it.id.toLong() == h.stationId || it.name == h.stationName }
-                            }.distinctBy { it.id }.ifEmpty { all.take(10) }
+                                all.find { it.id.toLong() == h.stationId && it.name == h.stationName }
+                            }.distinctBy { it.id }
                             val items = matched.map { mapStationToMediaItem(it) }
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
                         }
-                        else -> {
+                        FOLDER_ALL -> {
                             val stations = repository.allStations.first()
                             val mediaItems = stations.map { mapStationToMediaItem(it) }
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), params))
                         }
+                        else -> future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
                     }
                 }
                 return future
@@ -542,38 +578,56 @@ class PlaybackService : MediaLibraryService() {
                 controller: MediaSession.ControllerInfo,
                 mediaItems: MutableList<MediaItem>
             ): ListenableFuture<MutableList<MediaItem>> {
+                cancelServiceSelection()
+                val own = controller.uid == applicationInfo.uid
+                if (!PlaybackRequestPolicy.canConnect(own, controller.isTrusted, mediaSession.isMediaNotificationController(controller))) {
+                    return Futures.immediateFailedFuture(SecurityException("Untrusted media controller"))
+                }
+                // In-app selections carry their already resolved URL and metadata.
+                // Completing synchronously avoids racing a later in-app selection.
+                fun explicitUrl(item: MediaItem): String? = item.localConfiguration?.uri?.toString()
+                    ?: item.mediaMetadata.extras?.getString("station_url")
+                if (own && mediaItems.all { !explicitUrl(it).isNullOrBlank() }) {
+                    return try {
+                        Futures.immediateFuture(mediaItems.map { item ->
+                            val url = checkNotNull(explicitUrl(item))
+                            require(PlaybackRequestPolicy.validStreamUrl(url))
+                            StreamFormatHelper.buildMediaItem(item.mediaId, url, item.mediaMetadata)
+                        }.toMutableList())
+                    } catch (error: Exception) {
+                        Futures.immediateFailedFuture(error)
+                    }
+                }
+                val request = selectionGeneration.next()
                 val future = SettableFuture.create<MutableList<MediaItem>>()
-                serviceScope.launch(Dispatchers.IO) {
-                    val allStations = repository.allStations.first()
-                    val resolved = mediaItems.map { item ->
-                        val existingUri = item.localConfiguration?.uri?.toString()
-                        val extraUrl = item.mediaMetadata.extras?.getString("station_url")
-                        val id = item.mediaId.toIntOrNull()
-                        val station = allStations.find { it.id == id }
-
-                        val rawTargetUrl = when {
-                            !existingUri.isNullOrBlank() -> existingUri
-                            !extraUrl.isNullOrBlank() -> extraUrl
-                            station != null -> station.url
-                            else -> allStations.firstOrNull()?.url.orEmpty()
+                catalogSelectionFuture = future
+                catalogSelectionJob = serviceScope.launch {
+                    try {
+                        val resolved = withContext(Dispatchers.IO) {
+                            val all = repository.allStations.first()
+                            mediaItems.map { item ->
+                                // External controllers may select catalog IDs, not inject URLs.
+                                val station = PlaybackRequestPolicy.catalogStation(item.mediaId, all)
+                                    ?: throw IllegalArgumentException("Unknown station ID")
+                                val url = StreamFormatHelper.normalizeStreamUrl(station.url)
+                                require(PlaybackRequestPolicy.validStreamUrl(url))
+                                val playable = StreamFormatHelper.resolvePlayableStreamUrl(url)
+                                require(PlaybackRequestPolicy.validStreamUrl(playable))
+                                mapStationToMediaItem(station, playable)
+                            }.toMutableList()
                         }
-
-                        if (rawTargetUrl.isNotBlank()) {
-                            val playableUrl = StreamFormatHelper.resolvePlayableStreamUrl(rawTargetUrl)
-                            if (station != null) {
-                                mapStationToMediaItem(station, playableUrl)
-                            } else {
-                                StreamFormatHelper.buildMediaItem(
-                                    mediaId = item.mediaId,
-                                    streamUrl = playableUrl,
-                                    mediaMetadata = item.mediaMetadata
-                                )
-                            }
-                        } else {
-                            item
+                        if (selectionGeneration.isCurrent(request)) future.set(resolved) else future.cancel(false)
+                    } catch (cancelled: CancellationException) {
+                        future.cancel(false)
+                        throw cancelled
+                    } catch (error: Exception) {
+                        future.setException(error)
+                    } finally {
+                        if (catalogSelectionFuture === future) {
+                            catalogSelectionFuture = null
+                            catalogSelectionJob = null
                         }
-                    }.toMutableList()
-                    future.set(resolved)
+                    }
                 }
                 return future
             }
@@ -901,6 +955,8 @@ class PlaybackService : MediaLibraryService() {
             putString("station_name", station.name)
             putString("station_genre", station.genre)
             putString("station_url", resolvedUrl)
+            putString("station_original_url", station.url)
+            putInt("station_original_id", station.id)
             putString("station_country", station.country)
             putString("station_region", station.region)
             putString("station_favicon", station.faviconUrl)
@@ -932,59 +988,61 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun playNextStationInService() {
-        serviceScope.launch {
-            val currentId = exoPlayer?.currentMediaItem?.mediaId?.toIntOrNull()
-            val nextStation = withContext(Dispatchers.IO) {
-                val stations = repository.allStations.first()
-                if (stations.isEmpty()) return@withContext null
-                val currentIndex = stations.indexOfFirst { it.id == currentId }
-                val nextIndex = if (currentIndex in 0 until stations.size - 1) currentIndex + 1 else 0
-                stations[nextIndex]
-            } ?: return@launch
-            playStationInService(nextStation)
-        }
+    private fun cancelServiceSelection() {
+        selectionGeneration.next()
+        serviceSelectionJob?.cancel()
+        serviceSelectionJob = null
+        catalogSelectionJob?.cancel()
+        catalogSelectionJob = null
+        catalogSelectionFuture?.cancel(false)
+        catalogSelectionFuture = null
     }
 
-    private fun playPreviousStationInService() {
-        serviceScope.launch {
-            val currentId = exoPlayer?.currentMediaItem?.mediaId?.toIntOrNull()
-            val prevStation = withContext(Dispatchers.IO) {
-                val stations = repository.allStations.first()
-                if (stations.isEmpty()) return@withContext null
-                val currentIndex = stations.indexOfFirst { it.id == currentId }
-                val prevIndex = if (currentIndex > 0) currentIndex - 1 else stations.size - 1
-                stations[prevIndex]
-            } ?: return@launch
-            playStationInService(prevStation)
-        }
+    private fun playNextStationInService() = selectStationInService { stations, currentId ->
+        val index = stations.indexOfFirst { it.id == currentId }
+        stations.getOrNull(if (index in 0 until stations.lastIndex) index + 1 else 0)
     }
 
-    private fun playRandomStationInService() {
-        serviceScope.launch {
-            val randomStation = withContext(Dispatchers.IO) {
-                val stations = repository.allStations.first()
-                if (stations.isNotEmpty()) stations.random() else null
-            } ?: return@launch
-            playStationInService(randomStation)
+    private fun playPreviousStationInService() = selectStationInService { stations, currentId ->
+        val index = stations.indexOfFirst { it.id == currentId }
+        stations.getOrNull(if (index > 0) index - 1 else stations.lastIndex)
+    }
+
+    private fun playRandomStationInService() = selectStationInService { stations, _ -> stations.randomOrNull() }
+
+    private fun selectStationInService(select: (List<RadioStation>, Int?) -> RadioStation?) {
+        cancelServiceSelection()
+        val request = selectionGeneration.next()
+        val currentId = exoPlayer?.currentMediaItem?.mediaId?.toIntOrNull()
+        serviceSelectionJob = serviceScope.launch {
+            try {
+                val station = withContext(Dispatchers.IO) { select(repository.allStations.first(), currentId) }
+                    ?: return@launch
+                val normalized = StreamFormatHelper.normalizeStreamUrl(station.url)
+                require(PlaybackRequestPolicy.validStreamUrl(normalized))
+                val playable = StreamFormatHelper.resolvePlayableStreamUrl(normalized)
+                require(PlaybackRequestPolicy.validStreamUrl(playable))
+                if (!selectionGeneration.isCurrent(request)) return@launch
+                val player = exoPlayer ?: return@launch
+                player.setMediaItem(mapStationToMediaItem(station, playable))
+                player.prepare()
+                player.play()
+                withContext(Dispatchers.IO) {
+                    if (advancedPreferences.settings.first().enabled(SettingKey.HISTORY)) repository.insertHistory(station)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Failed resolution leaves the current station unchanged; never choose a substitute.
+            }
         }
     }
 
     private fun stopPlaybackInService() {
+        cancelServiceSelection()
         reconnectJob?.cancel()
         pendingNetworkRecovery = false
         exoPlayer?.let { it.pause(); it.stop() }
-    }
-
-    private suspend fun playStationInService(station: RadioStation) {
-        val playableUrl = StreamFormatHelper.resolvePlayableStreamUrl(station.url)
-        val mediaItem = mapStationToMediaItem(station, playableUrl)
-        exoPlayer?.setMediaItem(mediaItem)
-        exoPlayer?.prepare()
-        exoPlayer?.play()
-        withContext(Dispatchers.IO) {
-            if (advancedPreferences.settings.first().enabled(SettingKey.HISTORY)) repository.insertHistory(station)
-        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -992,6 +1050,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        cancelServiceSelection()
         serviceSleepTimerJob?.cancel()
         metadataEnrichJob?.cancel()
         stationArtworkJob?.cancel()

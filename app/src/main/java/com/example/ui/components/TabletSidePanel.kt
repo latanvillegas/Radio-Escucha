@@ -162,7 +162,7 @@ fun TabletSidePanel(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 recentHistory.take(8).forEach { historyItem ->
-                    val station = stationsById[historyItem.stationId]
+                    val station = stationsById[historyItem.stationId]?.takeIf { it.name == historyItem.stationName }
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
