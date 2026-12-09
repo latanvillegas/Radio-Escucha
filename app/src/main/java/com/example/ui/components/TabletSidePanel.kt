@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.PlaybackHistory
 import com.example.data.RadioStation
+import com.example.data.StationIdentity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -53,7 +54,6 @@ fun TabletSidePanel(
 ) {
     val dateFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val favoritesCount = remember(allStations) { allStations.count { it.isFavorite } }
-    val stationsById = remember(allStations) { allStations.associateBy { it.id.toLong() } }
 
     Column(
         modifier = modifier
@@ -162,7 +162,7 @@ fun TabletSidePanel(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 recentHistory.take(8).forEach { historyItem ->
-                    val station = stationsById[historyItem.stationId]?.takeIf { it.name == historyItem.stationName }
+                    val station = StationIdentity.historyStation(historyItem, allStations)
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()

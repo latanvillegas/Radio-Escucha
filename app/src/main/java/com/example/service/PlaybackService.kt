@@ -59,6 +59,7 @@ import com.example.data.MultiSourceRadioClients
 import com.example.data.RadioDatabase
 import com.example.data.RadioRepository
 import com.example.data.RadioStation
+import com.example.data.StationIdentity
 import com.example.util.LogoImageLoader
 import com.example.util.RadioAudioDspEngine
 import com.example.util.StreamFormatHelper
@@ -539,7 +540,7 @@ class PlaybackService : MediaLibraryService() {
                             val all = repository.allStations.first()
                             val recent = repository.recentHistory.first()
                             val matched = recent.mapNotNull { h ->
-                                all.find { it.id.toLong() == h.stationId && it.name == h.stationName }
+                                StationIdentity.historyStation(h, all, allowSnapshot = false)
                             }.distinctBy { it.id }
                             val items = matched.map { mapStationToMediaItem(it) }
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
@@ -778,7 +779,7 @@ class PlaybackService : MediaLibraryService() {
 
         val notificationAlbum = album ?: currentStationName
 
-        val extras = Bundle().apply {
+        val extras = Bundle(exoPlayer?.currentMediaItem?.mediaMetadata?.extras ?: Bundle.EMPTY).apply {
             putBoolean(EXTRA_PARSED_BY_SERVICE, true)
             putString("station_name", currentStationName)
             putString("station_genre", currentStationGenre)
@@ -959,6 +960,10 @@ class PlaybackService : MediaLibraryService() {
             putInt("station_original_id", station.id)
             putString("station_country", station.country)
             putString("station_region", station.region)
+            putString("station_province", station.province)
+            putString("station_district", station.district)
+            putString("station_source", station.source)
+            putString("station_source_id", station.sourceId)
             putString("station_favicon", station.faviconUrl)
         }
         val metadata = MediaMetadata.Builder()
@@ -979,11 +984,23 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun toggleFavorite() {
+        val item = exoPlayer?.currentMediaItem ?: return
         serviceScope.launch {
-            val currentMediaId = exoPlayer?.currentMediaItem?.mediaId?.toLongOrNull() ?: return@launch
-            withContext(Dispatchers.IO) {
-                val station = repository.getStationById(currentMediaId) ?: return@withContext
-                repository.toggleFavorite(station.id)
+            val numericId = item.mediaId.toLongOrNull()
+            if (numericId != null) {
+                repository.getStationById(numericId)?.let { repository.toggleFavorite(it.id) }
+            } else {
+                val extras = item.mediaMetadata.extras ?: return@launch
+                val identity = StationIdentity.origin(extras.getString("station_source"),
+                    extras.getString("station_source_id")) ?: return@launch
+                val url = extras.getString("station_original_url").orEmpty()
+                if (!PlaybackRequestPolicy.validStreamUrl(url)) return@launch
+                val station = RadioStation(name = extras.getString("station_name").orEmpty(), url = url,
+                    genre = extras.getString("station_genre").orEmpty(), faviconUrl = extras.getString("station_favicon").orEmpty(),
+                    country = extras.getString("station_country").orEmpty(), region = extras.getString("station_region").orEmpty(),
+                    province = extras.getString("station_province").orEmpty(), district = extras.getString("station_district").orEmpty(),
+                    isCustom = true, source = identity.source, sourceId = identity.originalId)
+                repository.saveFavorite(station)
             }
         }
     }

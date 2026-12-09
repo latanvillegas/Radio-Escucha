@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.PlaybackHistory
 import com.example.data.RadioStation
+import com.example.data.StationIdentity
 import com.example.ui.PlaybackStatus
 import com.example.ui.RadioViewModel
 import com.example.ui.theme.card3D
@@ -263,8 +264,8 @@ fun DiscoverTab(
     var filterDialog by remember { mutableStateOf(false) }
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
 
-    val savedUrls = remember(localStations) {
-        localStations.filter { it.isFavorite }.map { it.url.lowercase() }.toSet()
+    val savedOrigins = remember(localStations) {
+        localStations.mapNotNull(StationIdentity::origin).toSet()
     }
 
     var showLocationDialog by remember { mutableStateOf(false) }
@@ -477,10 +478,10 @@ fun DiscoverTab(
             items(displayed, key = { "hit:${it.key}" }, contentType = { "discover_station" }) { hit ->
                 val station = hit.station
                 RadioBrowserStationItem(station,
-                    isPlaying = currentStation?.url == station.url && playbackStatus == PlaybackStatus.PLAYING,
-                    isBuffering = currentStation?.url == station.url && playbackStatus == PlaybackStatus.BUFFERING,
-                    isSaved = savedUrls.contains(station.url.lowercase()),
-                    onSelect = viewModel::playStation, onSave = { viewModel.toggleSaveRadioBrowserStation(station) }, onShare = onShare)
+                    isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
+                    isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
+                    isSaved = StationIdentity.origin(station)?.let { it in savedOrigins } == true,
+                    onSelect = viewModel::playStation, onSave = { viewModel.saveRadioBrowserStation(station, refresh = !result.cached) }, onShare = onShare)
             }
             if (!result.cached && (result.hasMore || result.hits.size > result.visibleCount)) item {
                 OutlinedButton(onClick = viewModel::loadMoreDiscoverChunk, enabled = !result.loading,
@@ -498,10 +499,10 @@ fun DiscoverTab(
                 if (expandedAlternatives) items(result.alternatives, key = { "other:${it.key}" }) { hit ->
                     val station = hit.station
                     RadioBrowserStationItem(station,
-                        isPlaying = currentStation?.url == station.url && playbackStatus == PlaybackStatus.PLAYING,
-                        isBuffering = currentStation?.url == station.url && playbackStatus == PlaybackStatus.BUFFERING,
-                        isSaved = savedUrls.contains(station.url.lowercase()),
-                        onSelect = viewModel::playStation, onSave = { viewModel.toggleSaveRadioBrowserStation(station) }, onShare = onShare)
+                        isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
+                        isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
+                        isSaved = StationIdentity.origin(station)?.let { it in savedOrigins } == true,
+                        onSelect = viewModel::playStation, onSave = { viewModel.saveRadioBrowserStation(station, refresh = !result.cached) }, onShare = onShare)
                 }
             }
             if (localMatches.isNotEmpty() && result.locations.size <= 1) {
@@ -513,8 +514,8 @@ fun DiscoverTab(
                 }
                 if (expandedLocal) items(localMatches, key = { "local:${it.id}" }) { station ->
                     StationItem(station = station,
-                        isPlaying = currentStation?.url == station.url && playbackStatus == PlaybackStatus.PLAYING,
-                        isBuffering = currentStation?.url == station.url && playbackStatus == PlaybackStatus.BUFFERING,
+                        isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
+                        isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
                         onSelect = viewModel::playStation, onToggleFavorite = viewModel::toggleFavorite,
                         onDelete = viewModel::deleteStation, onShare = onShare)
                 }
@@ -551,9 +552,9 @@ fun LibraryTab(
     onShare: (RadioStation) -> Unit,
     nestedScrollConnection: NestedScrollConnection? = null
 ) {
-    var selectedSection by remember { mutableStateOf(0) }
+    var selectedSection by rememberSaveable { mutableStateOf(0) }
     val favorites = remember(allStations) { allStations.filter { it.isFavorite }.sortedByDescending { it.isPinned } }
-    val stationsById = remember(allStations) { allStations.associateBy { it.id.toLong() } }
+    val savedStations = remember(allStations) { allStations.filter { it.isCustom } }
 
     Column(
         modifier = Modifier
@@ -562,8 +563,9 @@ fun LibraryTab(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Section selector
-        TabRow(
+        ScrollableTabRow(
             selectedTabIndex = selectedSection,
+            edgePadding = 0.dp,
             containerColor = MaterialTheme.colorScheme.background
         ) {
             Tab(
@@ -578,9 +580,32 @@ fun LibraryTab(
                 text = { Text(stringResource(R.string.history_count, recentHistory.size)) },
                 icon = { Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp)) }
             )
+            Tab(
+                selected = selectedSection == 2,
+                onClick = { selectedSection = 2 },
+                text = { Text(stringResource(R.string.library_saved_count, savedStations.size)) },
+                icon = { Icon(Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(18.dp)) }
+            )
         }
 
-        if (selectedSection == 0) {
+        if (selectedSection == 2) {
+            if (savedStations.isEmpty()) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.library_saved_empty), style = MaterialTheme.typography.bodyMedium)
+                }
+            } else {
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)) {
+                    items(savedStations, key = { it.id }, contentType = { "saved_station" }) { station ->
+                        StationItem(station = station,
+                            isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
+                            isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
+                            onSelect = viewModel::playStation, onToggleFavorite = viewModel::toggleFavorite,
+                            onDelete = viewModel::deleteStation, onShare = onShare, onTogglePinned = viewModel::togglePinned)
+                    }
+                }
+            }
+        } else if (selectedSection == 0) {
             if (favorites.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -622,8 +647,8 @@ fun LibraryTab(
                         key = { it.id },
                         contentType = { "favorite_station" }
                     ) { station ->
-                        val isPlaying = currentStation?.id == station.id && playbackStatus == PlaybackStatus.PLAYING
-                        val isBuffering = currentStation?.id == station.id && playbackStatus == PlaybackStatus.BUFFERING
+                        val isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING
+                        val isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING
 
                         StationItem(
                             station = station,
@@ -678,10 +703,11 @@ fun LibraryTab(
                             key = { it.id },
                             contentType = { "history_item" }
                         ) { item ->
-                            val matched = stationsById[item.stationId]?.takeIf { it.name == item.stationName }
+                            val matched = StationIdentity.historyStation(item, allStations)
                             HistoryItem(
                                 historyItem = item,
                                 faviconUrl = matched?.faviconUrl.orEmpty(),
+                                enabled = matched != null,
                                 onSelect = {
                                     if (matched != null) {
                                         viewModel.playStation(matched)

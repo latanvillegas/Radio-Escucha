@@ -16,7 +16,8 @@ class DiscoverCacheTest {
     @Test fun cachePreservesSourceIdentityAndIsolatedCriteriaIncludingEmptyResults() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val criteria = DiscoverCriteria(query = "radio", filters = StationFilters(country = "PE", region = "Cajamarca"))
-        val station = RadioStation(id = 1, name = "Radio", url = "https://radio.example/live")
+        val station = RadioStation(id = 1, name = "Radio", url = "https://radio.example/live",
+            source = "RadioBrowser", sourceId = "uuid")
         val page = DiscoverPage(listOf(SearchHit("RadioBrowser:uuid", station)),
             listOf(SearchHit("RadioBrowser:other", station.copy(id = 2))), 25, true)
         val empty = DiscoverPage(emptyList(), emptyList(), 0, false)

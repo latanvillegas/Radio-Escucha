@@ -1,7 +1,6 @@
 package com.example.data
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 
 class RadioRepository(
     private val radioDao: RadioDao,
@@ -11,7 +10,7 @@ class RadioRepository(
     val recentHistory: Flow<List<PlaybackHistory>> = playbackHistoryDao.getRecentHistory()
 
     suspend fun insert(station: RadioStation): Long {
-        return radioDao.insertStation(station)
+        return radioDao.insertStation(StationIdentity.ensureLocalOrigin(station))
     }
 
     suspend fun togglePinned(id: Int) = radioDao.togglePinned(id)
@@ -34,12 +33,33 @@ class RadioRepository(
         return radioDao.getStationById(id)
     }
 
+    suspend fun saveFavorite(station: RadioStation, toggle: Boolean = true, refresh: Boolean = false): RadioStation =
+        radioDao.saveFavorite(station, toggle, refresh, keepExistingFavorite = false)
+
+    suspend fun saveToLibrary(station: RadioStation, refresh: Boolean = true): RadioStation =
+        radioDao.saveFavorite(station, toggle = false, refresh = refresh, keepExistingFavorite = true)
+
+    suspend fun findLocal(station: RadioStation): RadioStation? {
+        val origin = StationIdentity.origin(station)
+        return if (origin != null) radioDao.getByOrigin(origin.source, origin.originalId)
+        else radioDao.getStationById(station.id.toLong())?.takeIf { StationIdentity.same(it, station) }
+    }
+
+    suspend fun resolveHistory(entry: PlaybackHistory): RadioStation? =
+        StationIdentity.historyStation(entry, radioDao.snapshot())
+
     suspend fun insertHistory(station: RadioStation) {
+        val local = findLocal(station)
+        val origin = StationIdentity.origin(station)
         playbackHistoryDao.recordStationPlay(
             PlaybackHistory(
-                stationId = station.id.toLong(),
+                stationId = local?.id?.toLong() ?: 0L,
                 stationName = station.name,
-                stationGenre = station.genre
+                stationGenre = station.genre,
+                stationSource = origin?.source, stationSourceId = origin?.originalId,
+                stationUrl = station.url, stationFaviconUrl = station.faviconUrl,
+                stationCountry = station.country, stationRegion = station.region,
+                stationProvince = station.province, stationDistrict = station.district
             )
         )
     }
@@ -48,115 +68,11 @@ class RadioRepository(
         playbackHistoryDao.clearHistory()
     }
 
-    private fun normalizeKey(value: String): String {
-        val decomposed = java.text.Normalizer.normalize(value.trim().lowercase(), java.text.Normalizer.Form.NFD)
-        return decomposed.replace(DIACRITICS_REGEX, "")
-    }
-
     suspend fun checkAndPrepopulate() {
-        val current = radioDao.getAllStations().first()
-        val defaults = getDefaultStations()
-        if (current.isEmpty()) {
-            radioDao.insertStations(defaults)
-            return
-        }
-
-        // Remove deprecated stations ("quitar estas radios") and legacy renamed duplicates
-        val removedNamesNormalized = REMOVED_AND_LEGACY_STATION_NAMES.map { normalizeKey(it) }.toSet()
-        current.filter { station ->
-            normalizeKey(station.name) in removedNamesNormalized ||
-                (normalizeKey(station.name) == "la cheverisima" && station.region == "Regional") ||
-                (normalizeKey(station.name) == "radio activa" && station.region == "Regional")
-        }.forEach { toDelete ->
-            radioDao.deleteStation(toDelete)
-        }
-
-        val refreshedCurrent = radioDao.getAllStations().first()
-        val missingToInsert = mutableListOf<RadioStation>()
-        val matchedIds = mutableSetOf<Int>()
-        val defaultMatches = mutableMapOf<Int, RadioStation>()
-
-        // Pass 1: Match strictly by normalized name + province, or normalized name first
-        // so stations sharing the same stream URL never steal each other's row
-        for ((index, def) in defaults.withIndex()) {
-            val defNameNorm = normalizeKey(def.name)
-            val defProvNorm = normalizeKey(def.province)
-
-            val byName = refreshedCurrent.find {
-                it.id !in matchedIds &&
-                    normalizeKey(it.name) == defNameNorm &&
-                    normalizeKey(it.province) == defProvNorm
-            } ?: refreshedCurrent.find {
-                it.id !in matchedIds && normalizeKey(it.name) == defNameNorm
-            }
-
-            if (byName != null) {
-                matchedIds.add(byName.id)
-                defaultMatches[index] = byName
-            }
-        }
-
-        // Pass 2: Fallback URL match for renamed or user-added stations, then update or insert
-        for ((index, def) in defaults.withIndex()) {
-            val defUrlClean = def.url.trim().lowercase()
-            val existing = defaultMatches[index] ?: refreshedCurrent.find {
-                it.id !in matchedIds && it.url.trim().lowercase() == defUrlClean
-            }
-
-            if (existing == null) {
-                missingToInsert.add(def)
-            } else {
-                matchedIds.add(existing.id)
-                if (
-                    existing.name != def.name ||
-                    existing.url != def.url ||
-                    existing.faviconUrl != def.faviconUrl ||
-                    existing.genre != def.genre ||
-                    existing.country != def.country ||
-                    existing.region != def.region ||
-                    existing.province != def.province ||
-                    existing.district != def.district
-                ) {
-                    radioDao.updateStation(
-                        existing.copy(
-                            name = def.name,
-                            url = def.url,
-                            genre = def.genre,
-                            country = def.country,
-                            region = def.region,
-                            province = def.province,
-                            district = def.district,
-                            faviconUrl = def.faviconUrl
-                        )
-                    )
-                }
-            }
-        }
-
-        // Pass 3: Delete any leftover non-custom stations (duplicates or legacy entries from older APKs)
-        // and deduplicate any custom stations with identical (name, url)
-        val seenCustomKeys = mutableSetOf<String>()
-        for (station in refreshedCurrent) {
-            if (!station.isCustom) {
-                if (station.id !in matchedIds) {
-                    radioDao.deleteStation(station)
-                }
-            } else {
-                val customKey = "${normalizeKey(station.name)}|${station.url.trim().lowercase()}"
-                if (!seenCustomKeys.add(customKey)) {
-                    radioDao.deleteStation(station)
-                }
-            }
-        }
-
-        if (missingToInsert.isNotEmpty()) {
-            radioDao.insertStations(missingToInsert)
-        }
+        radioDao.reconcileCatalog(getDefaultStations())
     }
 
     companion object {
-        private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
-
         // List of stations explicitly requested to be removed + legacy duplicate names
         val REMOVED_AND_LEGACY_STATION_NAMES = listOf(
             // Explicitly requested to remove ("quitar estas radios")
@@ -204,6 +120,8 @@ class RadioRepository(
                 // === 1. Emisoras de Cajamarca, Perú (Catálogo Satelital Web) ===
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0001",
                     name = "Radio La Cheverísima 88.3 FM",
                     url = "https://sp.onliveperu.com/8114/stream",
                     genre = "Cumbia / Tropical",
@@ -217,6 +135,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0002",
                     name = "Radio Campesina 760 AM",
                     url = "https://panel.innovatestream.pe:10943/stream",
                     genre = "Música / Noticias",
@@ -230,6 +150,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0003",
                     name = "Radio Ciberplus",
                     url = "https://naxradiopanel.com/proxy/radiocib/stream",
                     genre = "Cumbia / Salsa / Reggaetón",
@@ -243,6 +165,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0004",
                     name = "Radio Coremarca 100.5 FM",
                     url = "https://streaming.servernorte.com/8152/stream",
                     genre = "Cumbia / Folklor / Noticias",
@@ -256,6 +180,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0005",
                     name = "Radio El Edén 96.3 FM",
                     url = "https://stream-176.surfernetwork.com/r3qbtr8fxxhvv?zt=eyJhbGciOiJIUzI1NiJ9.eyJzdHJlYW0iOiJyM3FidHI4Znh4aHZ2IiwiaG9zdCI6InN0cmVhbS0xNzYuc3VyZmVybmV0d29yay5jb20iLCJydHRsIjo1LCJqdGkiOiJVZXh0SHQ0QlFTcU5ZanJEUlJfMkRRIiwiaWF0IjoxNzkwMjY5MjQ1LCJleHAiOjE3OTAyNjkzMDV9.9_VuPC7kEdxqLuKMPeMz7_1P9MoGZhutcUL8YsHIFPw",
                     genre = "Noticias / Música",
@@ -269,6 +195,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0006",
                     name = "Radio Internacional del Perú 103.3 FM",
                     url = "https://naxradiopanel.com/proxy/chuquili/stream",
                     genre = "Variada",
@@ -282,6 +210,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0007",
                     name = "Radio Ilucán",
                     url = "https://live.radioilucan.com/listen/radio_ilucan/radio.mp3",
                     genre = "Variada / Tropical",
@@ -295,6 +225,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0008",
                     name = "Radio Onda Popular",
                     url = "https://envivo.top:8443/am",
                     genre = "Informativa / Música",
@@ -308,6 +240,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0009",
                     name = "Radio Súper Latina",
                     url = "https://streaming.serviclictecnologia.com/8018/stream",
                     genre = "Cumbia / Tropical / Folklor",
@@ -321,6 +255,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0010",
                     name = "Radio San Francisco",
                     url = "https://cajradiosf.radioca.st/stream",
                     genre = "Rock / Pop 80s 90s",
@@ -334,6 +270,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0011",
                     name = "Radio Stereo TV",
                     url = "https://sp.onliveperu.com:7046/;",
                     genre = "Música / Noticias",
@@ -347,6 +285,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0012",
                     name = "Radio Stereo Morán",
                     url = "https://stream.zeno.fm/rytx8fwfny8uv",
                     genre = "Cumbia Sanjuanera / Huayno / Folklor",
@@ -360,6 +300,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0013",
                     name = "Radio La Palma",
                     url = "https://sp.onliveperu.com:7038/;",
                     genre = "Cumbia / Sanjuanera / Tropical",
@@ -373,6 +315,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0014",
                     name = "Radio Activa",
                     url = "https://sp.onliveperu.com/8108/stream",
                     genre = "Cumbia / Sanjuanera / Variada",
@@ -386,6 +330,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0015",
                     name = "Radio Sudamérica",
                     url = "https://sp.onliveperu.com:7078/;",
                     genre = "Cumbia / Folklor / Huayno / Noticias",
@@ -399,6 +345,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0016",
                     name = "Radio Visión",
                     url = "https://panel.innovatestream.pe/7024/stream",
                     genre = "Variada / Educativa / Juvenil",
@@ -412,6 +360,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0017",
                     name = "Radio La Kuadra (Cutervo)",
                     url = "https://dattavolt.com/8046/stream",
                     genre = "Cumbia / Salsa / Reggaetón",
@@ -425,6 +375,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0018",
                     name = "Radio Swing Latino",
                     url = "https://sp.onliveperu.com/8142/stream",
                     genre = "Cumbia / Salsa / Reggaetón / Huayno",
@@ -438,6 +390,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0019",
                     name = "Radio Mega Star",
                     url = "https://stream.zeno.fm/kdv9pertarzuv",
                     genre = "Cumbia / Tropical / Sanjuanera",
@@ -451,6 +405,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0020",
                     name = "Radio Onda Mix",
                     url = "https://sp.onliveperu.com/8126/stream",
                     genre = "Cumbia / Folklor / Huayno / Noticias",
@@ -464,6 +420,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0021",
                     name = "Radio El Ochentero",
                     url = "https://stream.cajamarcahost.com/8154/;",
                     genre = "Rock 80s / 90s",
@@ -477,6 +435,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0022",
                     name = "Radio La Nueva",
                     url = "https://sp.onliveperu.com/8110/stream",
                     genre = "Noticias / Entretenimiento",
@@ -490,6 +450,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0023",
                     name = "Radio Virus",
                     url = "https://sp.onliveperu.com:7078/;",
                     genre = "Rock 80s 90s / Cumbia / Variada",
@@ -503,6 +465,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0024",
                     name = "Radio Mega Mix",
                     url = "https://sp.onliveperu.com/8120/stream",
                     genre = "Salsa / Cumbia / Reggaetón / Electro",
@@ -516,6 +480,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0025",
                     name = "Diario Perú",
                     url = "https://mpc1.mediacp.eu:8112/stream",
                     genre = "Música / Noticias / Actualidad",
@@ -529,6 +495,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0026",
                     name = "JC Radio",
                     url = "https://stream.zeno.fm/2vzna2c52d0uv",
                     genre = "Cumbia / Tropical / Sanjuanera / Folklor",
@@ -542,6 +510,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0027",
                     name = "Cadena Radio Visión",
                     url = "https://radio.magozoft.com/;stream.mp3",
                     genre = "Religiosa / Evangélica",
@@ -555,6 +525,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0028",
                     name = "Radio Atikam",
                     url = "https://sp.onliveperu.com/8070/stream",
                     genre = "Cumbia / Folklor",
@@ -568,6 +540,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0029",
                     name = "Radio Frecuencia Popular (Jaén)",
                     url = "https://sp.onliveperu.com/8122/stream",
                     genre = "Cumbia / Tropical",
@@ -581,6 +555,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0030",
                     name = "Radio Mega Stelar",
                     url = "https://sp.dattavolt.com:7080/;",
                     genre = "Cumbia / Reggaetón / Salsa",
@@ -594,6 +570,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0031",
                     name = "Radio La Kuadra (Jaén)",
                     url = "https://sp.dattavolt.com/8014/stream",
                     genre = "Cumbia / Reggaetón / Salsa",
@@ -607,6 +585,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0032",
                     name = "Radio Jelvi",
                     url = "https://sp.onliveperu.com/8040/stream",
                     genre = "Alabanzas / Cultura / Música",
@@ -620,6 +600,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0033",
                     name = "Radio San Pablo",
                     url = "https://streaming.servernorte.com/8148/stream",
                     genre = "Folklor Cajamarquino / Cumbia",
@@ -633,6 +615,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0034",
                     name = "Radio Galaxia",
                     url = "https://sp.onliveperu.com:7082/;",
                     genre = "Cumbia / Tropical",
@@ -646,6 +630,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0035",
                     name = "Radio Jireh Internacional",
                     url = "https://radiostreaming.pro/8286/stream",
                     genre = "Cristiana / Religiosa",
@@ -659,6 +645,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0036",
                     name = "Radio Disco Plus",
                     url = "https://streaming.servernorte.com/8146/stream",
                     genre = "Cumbia / Tropical",
@@ -672,6 +660,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0037",
                     name = "Radio Onda Celestial",
                     url = "https://stream.zeno.fm/tinyrerwdtuvv",
                     genre = "Cristiana / Religiosa",
@@ -685,6 +675,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0038",
                     name = "Radio La Caprichosa",
                     url = "https://sp.onliveperu.com/8058/stream",
                     genre = "Cumbia / Tropical / Sanjuanera",
@@ -698,6 +690,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0039",
                     name = "Radio Frecuencia Popular (Bambamarca)",
                     url = "https://stream-149.zeno.fm/bep3fair4lptv",
                     genre = "Cumbia / Tropical / Folklor",
@@ -711,6 +705,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0040",
                     name = "Radio Santa Lucía",
                     url = "https://sp.dattavolt.com/8014/stream",
                     genre = "Cumbia / Tropical / Folklor",
@@ -724,6 +720,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0041",
                     name = "Radio Laser",
                     url = "https://stream-150.zeno.fm/5ympr191schvv",
                     genre = "Cumbia / Rock / Salsa / Tropical",
@@ -739,6 +737,8 @@ class RadioRepository(
                 // === 2. Emisoras Nacionales de Perú (Lima y Puno) ===
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0042",
                     name = "Radio Corazón",
                     url = "https://mdstrm.com/audio/5fada514fc16c006bd63370f/live.m3u8",
                     genre = "Romántica / Bachata / Latina",
@@ -752,6 +752,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0043",
                     name = "La Zona",
                     url = "https://mdstrm.com/audio/5fada54116646e098d97e6a5/live.m3u8",
                     genre = "Reggaetón / Trap / Salsa / Bachata",
@@ -765,6 +767,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0044",
                     name = "Radio Disney",
                     url = "https://24283.live.streamtheworld.com/DISNEY_PER_LM_SC",
                     genre = "Reggaetón / Baladas / Romántica",
@@ -778,6 +782,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0045",
                     name = "Radio Enamorados",
                     url = "https://stream.zeno.fm/gnybbqc1fnruv",
                     genre = "Baladas / Romántica",
@@ -791,6 +797,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0046",
                     name = "Radio del Amor",
                     url = "https://stream.zeno.fm/dzed0u64gd0uv",
                     genre = "Romántica / Baladas",
@@ -804,6 +812,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0047",
                     name = "Retro Ritmos Latinos",
                     url = "https://stream.zeno.fm/b10btvx2dxhvv",
                     genre = "Pop Latino / Clásicos",
@@ -817,6 +827,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0048",
                     name = "Retro Baladas en Inglés",
                     url = "https://stream.zeno.fm/xy5zqsdnnnruv",
                     genre = "Baladas en Inglés / Power Ballads",
@@ -830,6 +842,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0049",
                     name = "Retro Baladas en Español",
                     url = "https://stream.zeno.fm/zre2prvhaxwuv",
                     genre = "Romántica / Baladas del Recuerdo",
@@ -843,6 +857,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0050",
                     name = "KPop Love Radio",
                     url = "https://stream.zeno.fm/0gmdtr2rsf9uv",
                     genre = "K-Pop / Romántica / Baladas",
@@ -856,6 +872,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0051",
                     name = "Radio Cristianos",
                     url = "https://stream.zeno.fm/erg33shws98uv",
                     genre = "Alabanza y Adoración / Cristiana",
@@ -869,6 +887,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0052",
                     name = "Radio TV Sureña",
                     url = "https://stream.zeno.fm/p7d5fpx4xnhvv",
                     genre = "Cumbia Sureña / Folklore / Tropical",
@@ -884,6 +904,8 @@ class RadioRepository(
                 // === 3. Emisoras Internacionales Actualizadas ===
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0053",
                     name = "ABC Radio en vivo 760",
                     url = "https://streamingcwsradio30.com/8292/stream",
                     genre = "Noticias / Deportes / Variado",
@@ -897,6 +919,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0054",
                     name = "AB 95 FM",
                     url = "https://stream.zenolive.com/szskq9dxs98uv",
                     genre = "Pop / Reggaetón",
@@ -910,6 +934,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0055",
                     name = "Abriendo Los Cielos",
                     url = "https://stream-177.zeno.fm/a8uwe88svy8uv",
                     genre = "Religiosa",
@@ -923,6 +949,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0056",
                     name = "Acacio de Chile",
                     url = "https://sonic.portalfoxmix.cl:7057/",
                     genre = "Folklore",
@@ -936,6 +964,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0057",
                     name = "Acción 100.1 FM",
                     url = "https://stream-151.zeno.fm/4tcnaczn7bluv?zs=cHYcU1_WTzi5v-K0mW2ikA",
                     genre = "Pop / Variada",
@@ -949,6 +979,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0058",
                     name = "Ach Kuxlejal 100.3",
                     url = "https://stream-178.zeno.fm/md6tfkaaechvv",
                     genre = "Religiosa",
@@ -962,6 +994,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0059",
                     name = "Aclo Chuquisaca",
                     url = "https://cloudstream2030.conectarhosting.com/8192/stream",
                     genre = "Noticias / Música Latina",
@@ -975,6 +1009,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0060",
                     name = "Aclo Tarija 101.5 FM",
                     url = "https://cloudstream2030.conectarhosting.com/8234/stream",
                     genre = "Crossover / Noticias",
@@ -988,6 +1024,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0061",
                     name = "Acqua 100.1",
                     url = "https://strcdn.klm99.com:10983/acquapinamar",
                     genre = "Variada",
@@ -1001,6 +1039,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0062",
                     name = "Radio Actitud 89.7 FM",
                     url = "https://streaming.servicioswebmx.com/8158/stream",
                     genre = "Latino / Pop / Salsa / Religión",
@@ -1014,6 +1054,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0063",
                     name = "Actitud 100.9 FM",
                     url = "https://ss.redradios.net:8002/stream",
                     genre = "Religiosa",
@@ -1027,6 +1069,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0064",
                     name = "Acseri 107.7 FM",
                     url = "https://stream-178.zeno.fm/rmnr2cphyxhvv",
                     genre = "Baladas / Pop / Latino",
@@ -1040,6 +1084,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0065",
                     name = "COPE Emisión Nacional",
                     url = "https://flucast33-h-cloud.flumotion.com/cope/net1.mp3?referrer_url=https%3A%2F%2Fwww.cope.es%2F&player_type=mobile&domain=www.cope.es",
                     genre = "Noticias",
@@ -1053,6 +1099,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0066",
                     name = "Estéreo Abejorral 107.4 FM",
                     url = "https://icecasthd.net/proxy/abejorral/live",
                     genre = "Variada",
@@ -1066,6 +1114,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0067",
                     name = "La Mega",
                     url = "https://acp4.lorini.net:2050/stream",
                     genre = "Pop / Rock / Latino",
@@ -1079,6 +1129,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0068",
                     name = "RFI Internacional",
                     url = "https://rfienespagnol64k.ice.infomaniak.ch/rfienespagnol-64.mp3",
                     genre = "Noticias / Entrevistas",
@@ -1092,6 +1144,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0069",
                     name = "RNE Radio Nacional",
                     url = "https://dispatcher.rndfnk.com/crtve/rne5/main/mp3/high?aggregator=tunein",
                     genre = "Noticias",
@@ -1105,6 +1159,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0070",
                     name = "Radio AFRONTAR",
                     url = "https://vigo-copesedes-rrcast.flumotion.com/copesedes/vigo-low.mp3",
                     genre = "Noticias",
@@ -1118,6 +1174,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0071",
                     name = "Acceso Total",
                     url = "https://us10a.serverse.com/proxy/acce8712?mp=/",
                     genre = "Pop / Reggaetón",
@@ -1131,6 +1189,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0072",
                     name = "EsRadio 99.1 FM",
                     url = "https://libertaddigital-radio-live1.flumotion.com/libertaddigital/ld-live1-low.mp3",
                     genre = "Deportes / Noticias",
@@ -1144,6 +1204,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0073",
                     name = "Viva Voz",
                     url = "https://rr5100.globalhost1.com/8006/stream",
                     genre = "Salsa",
@@ -1157,6 +1219,8 @@ class RadioRepository(
                 ),
                 RadioStation(
                     id = 0,
+                    source = "OpenRadio",
+                    sourceId = "catalog-0074",
                     name = "TV Perú (Modo Radio)",
                     url = "https://www.tvperu.gob.pe/play",
                     genre = "TV en Vivo / Noticias / Cultura",

@@ -13,7 +13,7 @@ import java.util.Locale
 /** Versioned, bounded first-page cache. Preserves original provider identities and classification. */
 object DiscoverCacheManager {
     private const val PREF_NAME = "discover_cache_prefs"
-    private const val PREFIX = "page_v3_"
+    private const val PREFIX = "page_v4_"
     private const val CAPACITY = 24
     private const val MAX_ROWS = 60
     private const val MAX_BYTES = 256 * 1024
@@ -83,7 +83,7 @@ object DiscoverCacheManager {
                     .map { (k, v) -> k to runCatching { JSONObject(v as String).getLong("time") }.getOrDefault(0L) }
                     .sortedByDescending { it.second }
                 old.drop(CAPACITY - 1).forEach { (k, _) -> editor.remove(k); memory.remove(k) }
-                prefs.all.keys.filter { it.startsWith("cache_") }.forEach { editor.remove(it) }
+                prefs.all.keys.filter { it.startsWith("cache_") || it.startsWith("page_v3_") }.forEach { editor.remove(it) }
                 editor.apply()
                 memory.put(key, Cached(now, page))
             }
@@ -98,6 +98,7 @@ object DiscoverCacheManager {
                 put("genre", s.genre); put("favorite", s.isFavorite); put("custom", s.isCustom)
                 put("country", s.country); put("region", s.region); put("province", s.province)
                 put("district", s.district); put("favicon", s.faviconUrl); put("pinned", s.isPinned)
+                put("source", s.source ?: JSONObject.NULL); put("sourceId", s.sourceId ?: JSONObject.NULL)
             })
         }
     }
@@ -112,7 +113,9 @@ object DiscoverCacheManager {
                 isCustom = row.getBoolean("custom"), country = row.getString("country"),
                 region = row.getString("region"), province = row.getString("province"),
                 district = row.getString("district"), faviconUrl = row.getString("favicon"),
-                isPinned = row.getBoolean("pinned")
+                isPinned = row.getBoolean("pinned"),
+                source = if (row.isNull("source")) null else row.getString("source"),
+                sourceId = if (row.isNull("sourceId")) null else row.getString("sourceId")
             ))
         }
     }

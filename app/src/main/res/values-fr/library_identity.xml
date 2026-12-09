@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_saved_count">Enregistrées (%1$d)</string>
+    <string name="library_saved_empty">Aucune station enregistrée dans votre bibliothèque.</string>
+</resources>

@@ -2,6 +2,11 @@ package com.example.data
 
 /** One query path per source. Never replace an empty result with another provider. */
 internal object DiscoverSearchSource {
+    private fun hit(station: RadioStation): SearchHit {
+        val origin = requireNotNull(StationIdentity.origin(station))
+        return SearchHit("${origin.source}:${origin.originalId}", station)
+    }
+
     suspend fun fetch(criteria: DiscoverCriteria, offset: Int): DiscoverPage {
         val f = criteria.filters
         if (criteria.provider == "RadioBrowser") {
@@ -18,8 +23,7 @@ internal object DiscoverSearchSource {
             )
             val pairs = dto.filter { it.urlResolved.isNotBlank() || it.url.isNotBlank() }.map {
                 val station = it.toRadioStation()
-                it to SearchHit(it.stationuuid.takeIf(String::isNotBlank)?.let { uuid -> "RadioBrowser:$uuid" }
-                    ?: StationSearch.fallbackKey("RadioBrowser", station), station)
+                it to hit(station)
             }
             val confirmed = pairs.filter { StationSearch.radioBrowserMatch(it.first, criteria) }
             val other = pairs.filter { StationSearch.radioBrowserAlternative(it.first, criteria) }
@@ -31,8 +35,7 @@ internal object DiscoverSearchSource {
         val candidates = when (criteria.provider) {
             "SomaFM" -> MultiSourceRadioClients.somaFmService.getChannels().channels.orEmpty().map {
                 val station = it.toRadioStation().copy(country = "Estados Unidos", region = "", province = "", district = "")
-                SearchHit(it.id.takeIf(String::isNotBlank)?.let { id -> "SomaFM:$id" }
-                    ?: StationSearch.fallbackKey("SomaFM", station), station)
+                hit(station)
             }
             "iHeartRadio" -> MultiSourceRadioClients.iHeartService.getLiveStations(
                 keywords = keyword.ifBlank { "music" }, limit = 40
@@ -42,17 +45,17 @@ internal object DiscoverSearchSource {
                 val knownGenres = it.genres.orEmpty().map { genre -> genre.name }.filter { name -> name.isNotBlank() }.joinToString(" / ")
                 val station = original.copy(country = "", region = "", province = "", district = "",
                     genre = knownGenres.ifBlank { if (f.genre.isBlank()) original.genre else "" })
-                SearchHit(if (it.id > 0) "iHeartRadio:${it.id}" else StationSearch.fallbackKey("iHeartRadio", station), station)
+                hit(station)
             }
             "FMStream" -> MultiSourceRadioClients.fmStreamService.searchFmStream(query = keyword.ifBlank { "pop" }).map {
                 val station = it.toRadioStation().copy(country = it.country.trim(), region = "", province = "", district = it.city.trim())
-                SearchHit(if (it.id > 0) "FMStream:${it.id}" else StationSearch.fallbackKey("FMStream", station), station)
+                hit(station)
             }
             "Curadas" -> {
                 val curated = RadioRepository.getDefaultStations().mapIndexed { index, s -> s.copy(id = 9500 + index) } +
                     (MultiSourceRadioClients.fallbackGitHubCuratedList + MultiSourceRadioClients.fallbackFmStreamList)
                         .map { it.copy(region = "") }
-                curated.map { SearchHit(StationSearch.fallbackKey("Curadas", it), it) }
+                curated.map(::hit)
             }
             else -> error("Unknown radio provider")
         }.filter { it.station.url.isNotBlank() }

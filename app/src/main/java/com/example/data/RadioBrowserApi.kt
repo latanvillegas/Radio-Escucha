@@ -37,8 +37,8 @@ data class RadioBrowserStationDto(
             .joinToString(" / ")
             .ifBlank { "Radio Online" }
 
-        return RadioStation(
-            id = (stationuuid.hashCode() and 0x7FFFFFFF), // Ensure positive integer
+        return StationIdentity.fromProvider(RadioStation(
+            id = (stationuuid.hashCode() and 0x7FFFFFFF), // Transient UI ID only
             name = name.trim().ifBlank { "Radio Sin Nombre" },
             url = streamUrl,
             genre = genreStr,
@@ -47,7 +47,7 @@ data class RadioBrowserStationDto(
             country = country.trim(),
             region = state.trim(),
             faviconUrl = favicon.trim()
-        )
+        ), "RadioBrowser", stationuuid)
     }
 }
 

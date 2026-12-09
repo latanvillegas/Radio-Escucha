@@ -47,6 +47,7 @@ import com.example.data.PlaybackHistory
 import com.example.data.RadioBrowserApiClient
 import com.example.data.RadioRepository
 import com.example.data.RadioStation
+import com.example.data.StationIdentity
 import com.example.data.StationFilters
 import com.example.data.StationSearch
 import com.example.data.DiscoverCriteria
@@ -132,7 +133,7 @@ class RadioViewModel(
             if (!settings.enabled(SettingKey.STARTUP) || userRequestedPlayback ||
                 player.currentMediaItem != null || _currentStation.value != null) return@launch
             val last = repository.recentHistory.first().firstOrNull() ?: return@launch
-            val station = repository.getStationById(last.stationId)?.takeIf { it.name == last.stationName } ?: return@launch
+            val station = repository.resolveHistory(last) ?: return@launch
             if (!userRequestedPlayback && player.currentMediaItem == null && _currentStation.value == null) playStation(station)
         }
     }
@@ -278,6 +279,15 @@ class RadioViewModel(
         viewModelScope.launch {
             repository.checkAndPrepopulate()
         }
+        viewModelScope.launch {
+            repository.allStations.collect { local ->
+                val current = _currentStation.value ?: return@collect
+                val saved = StationIdentity.localMatch(current, local)
+                _currentStation.value = current.copy(
+                    isFavorite = saved?.isFavorite ?: false, isPinned = saved?.isPinned ?: false
+                )
+            }
+        }
         initPlayer(application)
         viewModelScope.launch {
             advancedSettings.collect { settings ->
@@ -415,7 +425,11 @@ class RadioViewModel(
                         genre = extras?.getString("station_genre") ?: mediaItem.mediaMetadata.subtitle?.toString().orEmpty(),
                         country = extras?.getString("station_country").orEmpty(),
                         region = extras?.getString("station_region").orEmpty(),
-                        faviconUrl = extras?.getString("station_favicon") ?: mediaItem.mediaMetadata.artworkUri?.toString().orEmpty()
+                        faviconUrl = extras?.getString("station_favicon") ?: mediaItem.mediaMetadata.artworkUri?.toString().orEmpty(),
+                        province = extras?.getString("station_province").orEmpty(),
+                        district = extras?.getString("station_district").orEmpty(),
+                        source = extras?.getString("station_source"),
+                        sourceId = extras?.getString("station_source_id")
                     )
                 }
                 if (station != null) {
@@ -640,7 +654,8 @@ class RadioViewModel(
         getActivePlayer()?.pause()
         selectedMediaId = PlaybackRequestPolicy.mediaId(station, stations.value)
         val mediaId = checkNotNull(selectedMediaId)
-        _currentStation.value = station
+        val saved = StationIdentity.localMatch(station, stations.value)
+        _currentStation.value = station.copy(isFavorite = saved?.isFavorite ?: false, isPinned = saved?.isPinned ?: false)
         _errorMessage.value = null
         _playbackStatus.value = PlaybackStatus.BUFFERING
         _currentTrackTitle.value = null
@@ -673,6 +688,10 @@ class RadioViewModel(
                     putInt("station_original_id", station.id)
                     putString("station_country", station.country)
                     putString("station_region", station.region)
+                    putString("station_province", station.province)
+                    putString("station_district", station.district)
+                    putString("station_source", station.source)
+                    putString("station_source_id", station.sourceId)
                     putString("station_favicon", station.faviconUrl)
                 }
                 val metadata = MediaMetadata.Builder()
@@ -690,9 +709,8 @@ class RadioViewModel(
                 // History persistence must not turn successful playback into a stream error.
                 viewModelScope.launch {
                     if (advancedPreferences.settings.first().enabled(SettingKey.HISTORY)) {
-                        // Unsaved remote stations have no safe Room ID yet; keep the history label
-                        // without creating a false reference to a different local station.
-                        repository.insertHistory(PlaybackRequestPolicy.localMatch(station, stations.value) ?: station.copy(id = 0))
+                        // Repository resolves the local ID by origin; remote history retains its snapshot.
+                        repository.insertHistory(station)
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -752,7 +770,7 @@ class RadioViewModel(
         val list = filteredStations.value
         if (list.isEmpty()) return
         val current = _currentStation.value
-        val currentIndex = list.indexOfFirst { it.id == current?.id }
+        val currentIndex = list.indexOfFirst { StationIdentity.same(it, current) }
         val nextIndex = if (currentIndex in 0 until list.size - 1) currentIndex + 1 else 0
         playStation(list[nextIndex])
     }
@@ -761,7 +779,7 @@ class RadioViewModel(
         val list = filteredStations.value
         if (list.isEmpty()) return
         val current = _currentStation.value
-        val currentIndex = list.indexOfFirst { it.id == current?.id }
+        val currentIndex = list.indexOfFirst { StationIdentity.same(it, current) }
         val prevIndex = if (currentIndex > 0) currentIndex - 1 else list.size - 1
         playStation(list[prevIndex])
     }
@@ -856,27 +874,19 @@ class RadioViewModel(
 
     fun toggleFavorite(station: RadioStation) {
         viewModelScope.launch {
-            repository.toggleFavorite(station.id)
-            val updated = repository.getStationById(station.id.toLong())
-            if (updated != null && _currentStation.value?.id == station.id) {
-                _currentStation.value = updated
-            }
+            repository.saveFavorite(station)
         }
     }
 
     fun togglePinned(station: RadioStation) {
         viewModelScope.launch {
-            repository.togglePinned(station.id)
-            val updated = repository.getStationById(station.id.toLong())
-            if (updated != null && _currentStation.value?.id == station.id) {
-                _currentStation.value = updated
-            }
+            repository.findLocal(station)?.let { repository.togglePinned(it.id) }
         }
     }
 
     fun deleteStation(station: RadioStation) {
         viewModelScope.launch {
-            repository.delete(station)
+            repository.findLocal(station)?.takeIf { it.isCustom }?.let { repository.delete(it) }
         }
     }
 
@@ -1041,26 +1051,12 @@ class RadioViewModel(
     }
     fun resetDiscoverChunk() { _discover.value = _discover.value.copy(visibleCount = StationSearch.PAGE_SIZE) }
 
-    fun toggleSaveRadioBrowserStation(station: RadioStation) {
-        viewModelScope.launch {
-            val existing = stations.value.find {
-                it.url.equals(station.url, ignoreCase = true) ||
-                        (it.name.equals(station.name, ignoreCase = true) && it.country.equals(station.country, ignoreCase = true))
-            }
-            if (existing != null) {
-                if (existing.isCustom) {
-                    repository.delete(existing)
-                } else {
-                    repository.toggleFavorite(existing.id)
-                }
-            } else {
-                repository.insert(station.copy(id = 0, isCustom = true, isFavorite = true))
-            }
-        }
-    }
+    fun toggleSaveRadioBrowserStation(station: RadioStation) = saveRadioBrowserStation(station)
 
-    fun saveRadioBrowserStation(station: RadioStation) {
-        toggleSaveRadioBrowserStation(station)
+    fun saveRadioBrowserStation(station: RadioStation, refresh: Boolean = true) {
+        viewModelScope.launch {
+            repository.saveToLibrary(station, refresh)
+        }
     }
 
     // Export / Import for SyncTab
@@ -1086,11 +1082,13 @@ class RadioViewModel(
                 if (!json.isNullOrBlank()) {
                     val imported = stationListAdapter.fromJson(json).orEmpty()
                     var addedCount = 0
-                    val currentUrls = stations.value.map { it.url.lowercase() }.toSet()
                     imported.forEach { station ->
-                        if (station.url.isNotBlank() && !currentUrls.contains(station.url.lowercase())) {
-                            repository.insert(station.copy(id = 0, isFavorite = true, isCustom = true))
-                            addedCount++
+                        if (PlaybackRequestPolicy.validStreamUrl(station.url)) {
+                            val identified = if (StationIdentity.origin(station) != null) station
+                                else StationIdentity.fromProvider(station, "import", null)
+                            val existing = repository.findLocal(identified)
+                            repository.saveFavorite(identified, toggle = false)
+                            if (existing == null) addedCount++
                         }
                     }
                     _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.import_success, addedCount)

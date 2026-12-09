@@ -1,8 +1,8 @@
 package com.example.util
 
 import com.example.data.RadioStation
+import com.example.data.StationIdentity
 import java.net.URI
-import java.security.MessageDigest
 
 /** Main-thread generation guard: only the latest selection may commit a resolved stream. */
 internal class PlaybackRequestGeneration {
@@ -13,12 +13,12 @@ internal class PlaybackRequestGeneration {
 
 internal object PlaybackRequestPolicy {
     fun localMatch(station: RadioStation, local: List<RadioStation>): RadioStation? =
-        local.firstOrNull { it.id == station.id && it.id > 0 && it.url.trim() == station.url.trim() && it.name == station.name }
+        StationIdentity.localMatch(station, local)
 
     fun mediaId(station: RadioStation, local: List<RadioStation>): String =
-        localMatch(station, local)?.id?.toString() ?: "external:" + MessageDigest.getInstance("SHA-256")
-            .digest((station.id.toString() + "\u0000" + station.name + "\u0000" + station.url).toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(java.util.Locale.ROOT, it.toInt() and 255) }
+        localMatch(station, local)?.id?.toString() ?: "external:" + (StationIdentity.origin(station)?.let {
+            StationIdentity.digest(it.source, it.originalId)
+        } ?: StationIdentity.digest(station.id.toString(), station.name, station.url))
 
     /** A numeric local ID is accepted only when it actually resolves to a saved station. */
     fun catalogStation(mediaId: String, local: List<RadioStation>): RadioStation? {

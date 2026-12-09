@@ -15,15 +15,20 @@ interface PlaybackHistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHistoryEntry(historyEntry: PlaybackHistory)
 
-    @Query("DELETE FROM playback_history WHERE stationName = :stationName")
-    suspend fun deleteByStationName(stationName: String)
+    @Query("DELETE FROM playback_history WHERE stationSource = :source AND stationSourceId = :sourceId")
+    suspend fun deleteByOrigin(source: String, sourceId: String)
+
+    @Query("DELETE FROM playback_history WHERE stationId = :stationId AND stationName = :stationName AND stationSource IS NULL")
+    suspend fun deleteLegacy(stationId: Long, stationName: String)
 
     @Query("DELETE FROM playback_history WHERE id NOT IN (SELECT id FROM playback_history ORDER BY timestamp DESC LIMIT 50)")
     suspend fun trimOldHistory()
 
     @Transaction
     suspend fun recordStationPlay(historyEntry: PlaybackHistory) {
-        deleteByStationName(historyEntry.stationName)
+        val origin = StationIdentity.origin(historyEntry.stationSource, historyEntry.stationSourceId)
+        if (origin != null) deleteByOrigin(origin.source, origin.originalId)
+        if (historyEntry.stationId > 0) deleteLegacy(historyEntry.stationId, historyEntry.stationName)
         insertHistoryEntry(historyEntry)
         trimOldHistory()
     }

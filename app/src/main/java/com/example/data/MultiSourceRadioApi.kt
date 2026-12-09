@@ -38,7 +38,7 @@ data class IHeartStationDto(
             else -> "https://stream.revma.ihrhls.com/zc$id"
         }
         val genreStr = genres?.firstOrNull()?.name ?: description.takeIf { it.isNotBlank() } ?: "iHeartRadio Live"
-        return RadioStation(
+        return StationIdentity.fromProvider(RadioStation(
             id = if (id > 0) id.toInt() else (name.hashCode() and 0x7FFFFFFF),
             name = name.ifBlank { "iHeart Station" },
             url = streamUrl,
@@ -48,7 +48,7 @@ data class IHeartStationDto(
             country = marketName.ifBlank { "International" },
             region = "iHeartMedia",
             faviconUrl = logo.trim()
-        )
+        ), "iHeartRadio", id.takeIf { it > 0 }?.toString())
     }
 }
 
@@ -75,7 +75,7 @@ data class GitHubRadioItem(
     @Json(name = "favicon") val favicon: String = ""
 ) {
     fun toRadioStation(): RadioStation {
-        return RadioStation(
+        return StationIdentity.fromProvider(RadioStation(
             id = (name.hashCode() and 0x7FFFFFFF),
             name = name.trim().ifBlank { "Radio GitHub" },
             url = url.trim(),
@@ -85,7 +85,7 @@ data class GitHubRadioItem(
             country = country.trim().ifBlank { "Mundial" },
             region = "Curada (Sin caídas)",
             faviconUrl = favicon.trim()
-        )
+        ), "GitHubCurated", null)
     }
 }
 
@@ -111,7 +111,7 @@ data class SomaFmChannelDto(
 ) {
     fun toRadioStation(): RadioStation {
         val streamUrl = "https://ice1.somafm.com/${id}-128-mp3"
-        return RadioStation(
+        return StationIdentity.fromProvider(RadioStation(
             id = (id.hashCode() and 0x7FFFFFFF),
             name = "SomaFM: $title",
             url = streamUrl,
@@ -121,7 +121,7 @@ data class SomaFmChannelDto(
             country = "Estados Unidos (San Francisco)",
             region = "SomaFM Radio",
             faviconUrl = image.trim()
-        )
+        ), "SomaFM", id)
     }
 }
 
@@ -150,7 +150,7 @@ data class FmStreamStationDto(
         val streamUrl = stream.ifBlank { url }
         val logoUrl = logo.ifBlank { icon }
         val genreStr = genre.ifBlank { style }.ifBlank { "FMStream Live" }
-        return RadioStation(
+        return StationIdentity.fromProvider(RadioStation(
             id = if (id > 0) (id + 98000).toInt() else (name.hashCode() and 0x7FFFFFFF),
             name = name.ifBlank { "FMStream Station" },
             url = streamUrl,
@@ -160,7 +160,7 @@ data class FmStreamStationDto(
             country = country.ifBlank { "Internacional" },
             region = city.ifBlank { "FMStream Directory" },
             faviconUrl = logoUrl.trim()
-        )
+        ), "FMStream", id.takeIf { it > 0 }?.toString())
     }
 }
 
@@ -333,33 +333,33 @@ object MultiSourceRadioClients {
 
     // Static fallback list of FMStream curated high quality streams with logos
     val fallbackFmStreamList = listOf(
-        RadioStation(id = 9801, name = "Cadena SER España", url = "https://21633.live.streamtheworld.com/CADENASER.mp3", genre = "Noticias / Deportes", country = "España", region = "FMStream", faviconUrl = "https://cadenaser.com/static/cadenaser/main/logo.png"),
-        RadioStation(id = 9802, name = "Radio Disney Latinoamérica", url = "https://27433.live.streamtheworld.com/DISNEY_PER_LM_SC", genre = "Pop / Hits", country = "Perú", region = "FMStream", faviconUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Radio_Disney_logo.svg/1200px-Radio_Disney_logo.svg.png"),
-        RadioStation(id = 9803, name = "Studio 92", url = "https://26503.live.streamtheworld.com/STUDIO92_AAC.aac", genre = "Pop / Rock / Urbano", country = "Perú", region = "FMStream", faviconUrl = "https://e.rpp-noticias.io/static/images/s92-logo.png"),
-        RadioStation(id = 9804, name = "Z Rock & Pop", url = "https://26503.live.streamtheworld.com/Z_ROCKANDPOP_AAC.aac", genre = "Classic Rock / 80s 90s", country = "Perú", region = "FMStream", faviconUrl = "https://cr00.epimg.net/radio/imagenes/2020/03/30/logo_z.png"),
-        RadioStation(id = 9805, name = "Alfa 91.3 México", url = "https://18323.live.streamtheworld.com/XHFAJ_FM.mp3", genre = "Pop / Top 40", country = "México", region = "FMStream", faviconUrl = "https://alfa913.com.mx/static/images/logo.png"),
-        RadioStation(id = 9806, name = "W Radio México", url = "https://18323.live.streamtheworld.com/XEW_AM.mp3", genre = "Noticias / Hablemos", country = "México", region = "FMStream", faviconUrl = "https://wradio.com.mx/static/wradio/main/logo.png"),
-        RadioStation(id = 9807, name = "Rock & Pop Chile", url = "https://21633.live.streamtheworld.com/ROCK_AND_POP.mp3", genre = "Rock & Pop", country = "Chile", region = "FMStream", faviconUrl = "https://www.rockandpop.cl/static/rockandpop/main/logo.png"),
-        RadioStation(id = 9808, name = "FM Dos Chile", url = "https://24393.live.streamtheworld.com/FMDOS.mp3", genre = "Romántica / Pop", country = "Chile", region = "FMStream", faviconUrl = "https://www.fmdos.cl/static/fmdos/main/logo.png"),
-        RadioStation(id = 9809, name = "Radio Marca España", url = "https://radiomarca.unidadeditorial.es/stream", genre = "Deportes", country = "España", region = "FMStream", faviconUrl = "https://e00-marca.uecdn.es/assets/v23/img/logo-marca.png"),
-        RadioStation(id = 9810, name = "BBC World Service", url = "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service", genre = "Noticias Internacionales", country = "Reino Unido", region = "FMStream", faviconUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/BBC_World_Service_2022.svg/1200px-BBC_World_Service_2022.svg.png")
+        RadioStation(id = 9801, source = "OpenRadioCurated", sourceId = "extra-9801", name = "Cadena SER España", url = "https://21633.live.streamtheworld.com/CADENASER.mp3", genre = "Noticias / Deportes", country = "España", region = "FMStream", faviconUrl = "https://cadenaser.com/static/cadenaser/main/logo.png"),
+        RadioStation(id = 9802, source = "OpenRadioCurated", sourceId = "extra-9802", name = "Radio Disney Latinoamérica", url = "https://27433.live.streamtheworld.com/DISNEY_PER_LM_SC", genre = "Pop / Hits", country = "Perú", region = "FMStream", faviconUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Radio_Disney_logo.svg/1200px-Radio_Disney_logo.svg.png"),
+        RadioStation(id = 9803, source = "OpenRadioCurated", sourceId = "extra-9803", name = "Studio 92", url = "https://26503.live.streamtheworld.com/STUDIO92_AAC.aac", genre = "Pop / Rock / Urbano", country = "Perú", region = "FMStream", faviconUrl = "https://e.rpp-noticias.io/static/images/s92-logo.png"),
+        RadioStation(id = 9804, source = "OpenRadioCurated", sourceId = "extra-9804", name = "Z Rock & Pop", url = "https://26503.live.streamtheworld.com/Z_ROCKANDPOP_AAC.aac", genre = "Classic Rock / 80s 90s", country = "Perú", region = "FMStream", faviconUrl = "https://cr00.epimg.net/radio/imagenes/2020/03/30/logo_z.png"),
+        RadioStation(id = 9805, source = "OpenRadioCurated", sourceId = "extra-9805", name = "Alfa 91.3 México", url = "https://18323.live.streamtheworld.com/XHFAJ_FM.mp3", genre = "Pop / Top 40", country = "México", region = "FMStream", faviconUrl = "https://alfa913.com.mx/static/images/logo.png"),
+        RadioStation(id = 9806, source = "OpenRadioCurated", sourceId = "extra-9806", name = "W Radio México", url = "https://18323.live.streamtheworld.com/XEW_AM.mp3", genre = "Noticias / Hablemos", country = "México", region = "FMStream", faviconUrl = "https://wradio.com.mx/static/wradio/main/logo.png"),
+        RadioStation(id = 9807, source = "OpenRadioCurated", sourceId = "extra-9807", name = "Rock & Pop Chile", url = "https://21633.live.streamtheworld.com/ROCK_AND_POP.mp3", genre = "Rock & Pop", country = "Chile", region = "FMStream", faviconUrl = "https://www.rockandpop.cl/static/rockandpop/main/logo.png"),
+        RadioStation(id = 9808, source = "OpenRadioCurated", sourceId = "extra-9808", name = "FM Dos Chile", url = "https://24393.live.streamtheworld.com/FMDOS.mp3", genre = "Romántica / Pop", country = "Chile", region = "FMStream", faviconUrl = "https://www.fmdos.cl/static/fmdos/main/logo.png"),
+        RadioStation(id = 9809, source = "OpenRadioCurated", sourceId = "extra-9809", name = "Radio Marca España", url = "https://radiomarca.unidadeditorial.es/stream", genre = "Deportes", country = "España", region = "FMStream", faviconUrl = "https://e00-marca.uecdn.es/assets/v23/img/logo-marca.png"),
+        RadioStation(id = 9810, source = "OpenRadioCurated", sourceId = "extra-9810", name = "BBC World Service", url = "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service", genre = "Noticias Internacionales", country = "Reino Unido", region = "FMStream", faviconUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/BBC_World_Service_2022.svg/1200px-BBC_World_Service_2022.svg.png")
     )
 
     // Static fallback list of high-quality GitHub Raw Curated radios
     val fallbackGitHubCuratedList = listOf(
-        RadioStation(id = 9001, name = "BBC Radio 1", url = "https://stream.live.vc.bbcmedia.co.uk/bbc_radio_one", genre = "Pop / Hits", country = "Reino Unido", region = "GitHub Curada", faviconUrl = "https://a1.sndcdn.com/images/default_avatar_large.png"),
-        RadioStation(id = 9002, name = "Capital FM London", url = "https://stream-capital.musicradio.com/capitalmp3", genre = "Top 40", country = "Reino Unido", region = "GitHub Curada", faviconUrl = "https://static.wikia.nocities.org/radio/images/f/f6/Capital_FM_logo.png/revision/latest?cb=20180424203531"),
-        RadioStation(id = 9003, name = "Kiss FM España", url = "https://kissfm.kissfm.es/kissfm.mp3", genre = "Pop Classics", country = "España", region = "GitHub Curada", faviconUrl = "https://www.kissfm.es/wp-content/themes/kissfm/images/logo_kissfm.png"),
-        RadioStation(id = 9004, name = "Los 40 Principales España", url = "https://21633.live.streamtheworld.com/LOS40_ES.mp3", genre = "Pop / Latino", country = "España", region = "GitHub Curada", faviconUrl = "https://los40.com/static/LOS40/main/logo.png"),
-        RadioStation(id = 9005, name = "Radio Cadena 3 Argentina", url = "https://cadena3.cdn.352media.net/cadena3.mp3", genre = "Noticias / Variado", country = "Argentina", region = "GitHub Curada", faviconUrl = "https://www.cadena3.com/images/cadena3_logo.png"),
-        RadioStation(id = 9006, name = "NPR News Live", url = "https://npr-ice.streamguys1.com/live.mp3", genre = "Noticias / Talk", country = "Estados Unidos", region = "GitHub Curada", faviconUrl = "https://media.npr.org/chrome/news/npr-logo.png"),
-        RadioStation(id = 9007, name = "KEXP Seattle", url = "https://kexp-mp3-128.streamguys1.com/kexp128.mp3", genre = "Indie / Alternative", country = "Estados Unidos", region = "GitHub Curada", faviconUrl = "https://www.kexp.org/static/assets/img/kexp-logo.png"),
-        RadioStation(id = 9008, name = "Classic FM UK", url = "https://stream-media.musicradio.com/ClassicFM", genre = "Clásica", country = "Reino Unido", region = "GitHub Curada", faviconUrl = "https://www.classicfm.com/assets_v4/classicfm/images/logo.png"),
-        RadioStation(id = 9009, name = "Radio M80 / RockFM", url = "https://25623.live.streamtheworld.com/ROCKFM_ES.mp3", genre = "Rock", country = "España", region = "GitHub Curada", faviconUrl = "https://www.rockfm.fm/assets/images/logo-rockfm.png"),
-        RadioStation(id = 9010, name = "Salsa Radio Miami", url = "https://stream.zeno.fm/5q098s46z68uv", genre = "Salsa / Tropical", country = "Estados Unidos", region = "GitHub Curada", faviconUrl = "https://zeno.fm/static/media/zeno-logo.png"),
-        RadioStation(id = 9011, name = "Radio Programas del Perú (RPP)", url = "https://17803.live.streamtheworld.com/RPP_AAC.aac", genre = "Noticias / Perú", country = "Perú", region = "GitHub Curada", faviconUrl = "https://e.rpp-noticias.io/static/images/rpp-logo.png"),
-        RadioStation(id = 9012, name = "Radio Moda Perú", url = "https://24423.live.streamtheworld.com/RADIO_MODA_AAC.aac", genre = "Reggaeton / Trap", country = "Perú", region = "GitHub Curada", faviconUrl = "https://cr00.epimg.net/radio/imagenes/2020/03/30/logo_moda.png"),
-        RadioStation(id = 9013, name = "Radio Ritmo Romántica", url = "https://26503.live.streamtheworld.com/R_RITMO_ROMANTICA_AAC.aac", genre = "Baladas / Romántica", country = "Perú", region = "GitHub Curada", faviconUrl = "https://cr00.epimg.net/radio/imagenes/2020/03/30/logo_ritmoromantica.png"),
-        RadioStation(id = 9014, name = "Ibiza Global Radio", url = "https://ibizaglobalradio.icfstream.com/ibizaglobalradio.mp3", genre = "Electrónica / House", country = "España", region = "GitHub Curada", faviconUrl = "https://ibizaglobalradio.com/wp-content/uploads/2021/04/IGR_LOGO.png")
+        RadioStation(id = 9001, source = "OpenRadioCurated", sourceId = "extra-9001", name = "BBC Radio 1", url = "https://stream.live.vc.bbcmedia.co.uk/bbc_radio_one", genre = "Pop / Hits", country = "Reino Unido", region = "GitHub Curada", faviconUrl = "https://a1.sndcdn.com/images/default_avatar_large.png"),
+        RadioStation(id = 9002, source = "OpenRadioCurated", sourceId = "extra-9002", name = "Capital FM London", url = "https://stream-capital.musicradio.com/capitalmp3", genre = "Top 40", country = "Reino Unido", region = "GitHub Curada", faviconUrl = "https://static.wikia.nocities.org/radio/images/f/f6/Capital_FM_logo.png/revision/latest?cb=20180424203531"),
+        RadioStation(id = 9003, source = "OpenRadioCurated", sourceId = "extra-9003", name = "Kiss FM España", url = "https://kissfm.kissfm.es/kissfm.mp3", genre = "Pop Classics", country = "España", region = "GitHub Curada", faviconUrl = "https://www.kissfm.es/wp-content/themes/kissfm/images/logo_kissfm.png"),
+        RadioStation(id = 9004, source = "OpenRadioCurated", sourceId = "extra-9004", name = "Los 40 Principales España", url = "https://21633.live.streamtheworld.com/LOS40_ES.mp3", genre = "Pop / Latino", country = "España", region = "GitHub Curada", faviconUrl = "https://los40.com/static/LOS40/main/logo.png"),
+        RadioStation(id = 9005, source = "OpenRadioCurated", sourceId = "extra-9005", name = "Radio Cadena 3 Argentina", url = "https://cadena3.cdn.352media.net/cadena3.mp3", genre = "Noticias / Variado", country = "Argentina", region = "GitHub Curada", faviconUrl = "https://www.cadena3.com/images/cadena3_logo.png"),
+        RadioStation(id = 9006, source = "OpenRadioCurated", sourceId = "extra-9006", name = "NPR News Live", url = "https://npr-ice.streamguys1.com/live.mp3", genre = "Noticias / Talk", country = "Estados Unidos", region = "GitHub Curada", faviconUrl = "https://media.npr.org/chrome/news/npr-logo.png"),
+        RadioStation(id = 9007, source = "OpenRadioCurated", sourceId = "extra-9007", name = "KEXP Seattle", url = "https://kexp-mp3-128.streamguys1.com/kexp128.mp3", genre = "Indie / Alternative", country = "Estados Unidos", region = "GitHub Curada", faviconUrl = "https://www.kexp.org/static/assets/img/kexp-logo.png"),
+        RadioStation(id = 9008, source = "OpenRadioCurated", sourceId = "extra-9008", name = "Classic FM UK", url = "https://stream-media.musicradio.com/ClassicFM", genre = "Clásica", country = "Reino Unido", region = "GitHub Curada", faviconUrl = "https://www.classicfm.com/assets_v4/classicfm/images/logo.png"),
+        RadioStation(id = 9009, source = "OpenRadioCurated", sourceId = "extra-9009", name = "Radio M80 / RockFM", url = "https://25623.live.streamtheworld.com/ROCKFM_ES.mp3", genre = "Rock", country = "España", region = "GitHub Curada", faviconUrl = "https://www.rockfm.fm/assets/images/logo-rockfm.png"),
+        RadioStation(id = 9010, source = "OpenRadioCurated", sourceId = "extra-9010", name = "Salsa Radio Miami", url = "https://stream.zeno.fm/5q098s46z68uv", genre = "Salsa / Tropical", country = "Estados Unidos", region = "GitHub Curada", faviconUrl = "https://zeno.fm/static/media/zeno-logo.png"),
+        RadioStation(id = 9011, source = "OpenRadioCurated", sourceId = "extra-9011", name = "Radio Programas del Perú (RPP)", url = "https://17803.live.streamtheworld.com/RPP_AAC.aac", genre = "Noticias / Perú", country = "Perú", region = "GitHub Curada", faviconUrl = "https://e.rpp-noticias.io/static/images/rpp-logo.png"),
+        RadioStation(id = 9012, source = "OpenRadioCurated", sourceId = "extra-9012", name = "Radio Moda Perú", url = "https://24423.live.streamtheworld.com/RADIO_MODA_AAC.aac", genre = "Reggaeton / Trap", country = "Perú", region = "GitHub Curada", faviconUrl = "https://cr00.epimg.net/radio/imagenes/2020/03/30/logo_moda.png"),
+        RadioStation(id = 9013, source = "OpenRadioCurated", sourceId = "extra-9013", name = "Radio Ritmo Romántica", url = "https://26503.live.streamtheworld.com/R_RITMO_ROMANTICA_AAC.aac", genre = "Baladas / Romántica", country = "Perú", region = "GitHub Curada", faviconUrl = "https://cr00.epimg.net/radio/imagenes/2020/03/30/logo_ritmoromantica.png"),
+        RadioStation(id = 9014, source = "OpenRadioCurated", sourceId = "extra-9014", name = "Ibiza Global Radio", url = "https://ibizaglobalradio.icfstream.com/ibizaglobalradio.mp3", genre = "Electrónica / House", country = "España", region = "GitHub Curada", faviconUrl = "https://ibizaglobalradio.com/wp-content/uploads/2021/04/IGR_LOGO.png")
     )
 }

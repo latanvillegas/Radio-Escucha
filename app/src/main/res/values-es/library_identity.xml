@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_saved_count">Guardadas (%1$d)</string>
+    <string name="library_saved_empty">Todavía no hay emisoras guardadas en tu biblioteca.</string>
+</resources>

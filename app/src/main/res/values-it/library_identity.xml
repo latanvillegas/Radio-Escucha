@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_saved_count">Salvate (%1$d)</string>
+    <string name="library_saved_empty">Non ci sono ancora stazioni salvate nella tua libreria.</string>
+</resources>

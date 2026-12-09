@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.PlaybackHistory
 import com.example.data.RadioStation
+import com.example.data.StationIdentity
 import com.example.ui.PlaybackStatus
 import com.example.ui.theme.LocalIconScale
 import com.example.ui.theme.card3D
@@ -300,8 +301,8 @@ fun StationsList(
                     ) { station ->
                         StationItem(
                             station = station,
-                            isPlaying = currentStation?.id == station.id && playbackStatus == PlaybackStatus.PLAYING,
-                            isBuffering = currentStation?.id == station.id && playbackStatus == PlaybackStatus.BUFFERING,
+                            isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
+                            isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
                             onSelect = onStationSelect,
                             onToggleFavorite = onToggleFavorite,
                             onDelete = onDeleteStation,
@@ -324,8 +325,8 @@ fun StationsList(
                     ) { station ->
                         StationItem(
                             station = station,
-                            isPlaying = currentStation?.id == station.id && playbackStatus == PlaybackStatus.PLAYING,
-                            isBuffering = currentStation?.id == station.id && playbackStatus == PlaybackStatus.BUFFERING,
+                            isPlaying = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.PLAYING,
+                            isBuffering = StationIdentity.same(currentStation, station) && playbackStatus == PlaybackStatus.BUFFERING,
                             onSelect = onStationSelect,
                             onToggleFavorite = onToggleFavorite,
                             onDelete = onDeleteStation,
@@ -494,6 +495,7 @@ fun RadioBrowserStationItem(
 fun HistoryItem(
     historyItem: PlaybackHistory,
     faviconUrl: String = "",
+    enabled: Boolean = true,
     onSelect: () -> Unit
 ) {
     val dateFormat = remember { SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()) }
@@ -503,7 +505,7 @@ fun HistoryItem(
         modifier = Modifier
             .fillMaxWidth()
             .card3D(shape = RoundedCornerShape(14.dp), isSelectedOrPlaying = false, elevation = 3.dp)
-            .clickable { onSelect() }
+            .clickable(enabled = enabled) { onSelect() }
             .testTag("history_item_${historyItem.id}")
     ) {
         Row(
