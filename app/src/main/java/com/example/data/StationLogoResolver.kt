@@ -38,14 +38,16 @@ internal object StationLogoMatch {
         if (!eligible(identity)) return null
         val name = MusicMetadata.key(identity.name)
         val sameId = stations.filter { identity.source == "RadioBrowser" && it.stationuuid == identity.sourceId }
-        val exact = sameId.ifEmpty {
-            val stream = safeStream(identity.stream)
-            stations.filter { MusicMetadata.key(it.name) == name &&
-                listOf(it.url, it.urlResolved).any { url -> safeStream(url) == stream } }
-        }
-        // Duplicate directory entries can agree on a logo. Only conflicting logos are ambiguous.
-        return exact.mapNotNull { LogoImageLoader.buildCandidateUrls(it.favicon).singleOrNull() }
-            .filter { it.startsWith("https://", ignoreCase = true) }.distinct().singleOrNull()
+        fun logos(matches: List<RadioBrowserStationDto>) = matches.mapNotNull {
+            LogoImageLoader.buildCandidateUrls(it.favicon).singleOrNull()
+        }.filter { it.startsWith("https://", ignoreCase = true) }.distinct()
+
+        val preferred = logos(sameId)
+        if (preferred.isNotEmpty()) return preferred.singleOrNull()
+        val stream = safeStream(identity.stream)
+        val sameMount = stations.filter { MusicMetadata.key(it.name) == name &&
+            listOf(it.url, it.urlResolved).any { url -> safeStream(url) == stream } }
+        return logos(sameMount).singleOrNull()
     }
 }
 

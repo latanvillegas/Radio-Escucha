@@ -143,23 +143,28 @@ internal class MusicMetadataState {
         }
     }
 
-    /**
-     * Aggregate Media3 metadata can arrive after raw ICY. Only fill an album for the
-     * already observed recording; never use the aggregate callback to replace title/artist.
-     */
-    fun acceptSupplementalAlbum(event: TrackEvent): Boolean {
+    /** Fill missing stream fields when Media3 reports the same recording after raw ICY. */
+    fun acceptSupplementalMetadata(event: TrackEvent): Boolean {
         val current = original ?: return false
         val incoming = (event as? TrackEvent.Track)?.value ?: return false
-        val album = incoming.album ?: return false
-        if (current.album != null || MusicMetadata.key(current.title) != MusicMetadata.key(incoming.title) ||
+        if (MusicMetadata.key(current.title) != MusicMetadata.key(incoming.title) ||
             (current.artist != null && incoming.artist != null &&
                 MusicMetadata.key(current.artist) != MusicMetadata.key(incoming.artist))) return false
+
+        val updated = current.copy(artist = current.artist ?: incoming.artist, album = current.album ?: incoming.album)
+        if (updated == current) return false
         generation++
-        original = current.copy(album = album)
+        original = updated
         val displayed = visible ?: current
-        visible = displayed.copy(album = album,
-            artwork = if (displayed.album != null &&
-                MusicMetadata.key(displayed.album) != MusicMetadata.key(album)) current.artwork else displayed.artwork)
+        val artistChanged = updated.artist != null && displayed.artist != null &&
+            MusicMetadata.key(updated.artist) != MusicMetadata.key(displayed.artist)
+        val albumChanged = updated.album != null && displayed.album != null &&
+            MusicMetadata.key(updated.album) != MusicMetadata.key(displayed.album)
+        visible = updated.copy(
+            album = updated.album ?: displayed.album.takeUnless { artistChanged },
+            artist = updated.artist ?: displayed.artist,
+            artwork = updated.artwork ?: displayed.artwork.takeUnless { artistChanged || albumChanged }
+        )
         return true
     }
 

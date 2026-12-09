@@ -182,7 +182,7 @@ internal object StationNowPlaying {
                 runCatching { StationNowPlayingPolicy.parse(endpoint, station, JSONObject(it),
                     System.currentTimeMillis() / 1000L) }.getOrNull()
             }
-            val wait = when (reply.status) {
+            val wait = snapshot?.nextPollDelay(System.currentTimeMillis()) ?: when (reply.status) {
                 401, 403 -> 24 * 60 * 60_000L
                 429, 503 -> 5 * 60_000L
                 else -> 30_000L

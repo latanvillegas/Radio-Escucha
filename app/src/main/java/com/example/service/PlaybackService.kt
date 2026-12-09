@@ -414,7 +414,7 @@ class PlaybackService : MediaLibraryService() {
                     val event = MusicMetadata.parse(mediaMetadata.title?.toString(),
                         mediaMetadata.artist?.toString(), mediaMetadata.albumTitle?.toString(), null,
                         currentStationName, currentStationGenre, currentStationFavicon)
-                    if (music.acceptSupplementalAlbum(event)) {
+                    if (music.acceptSupplementalMetadata(event)) {
                         metadataEnrichJob?.cancel()
                         rebuildAndPublishNotificationMetadata()
                         enrichSongFromItunesInService()

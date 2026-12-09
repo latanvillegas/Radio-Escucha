@@ -516,7 +516,7 @@ class RadioViewModel(
                     val event = MusicMetadata.parse(mediaMetadata.title?.toString(),
                         mediaMetadata.artist?.toString(), mediaMetadata.albumTitle?.toString(), null,
                         station.name, station.genre, station.faviconUrl)
-                    if (localMusic.acceptSupplementalAlbum(event)) {
+                    if (localMusic.acceptSupplementalMetadata(event)) {
                         artworkFetchJob?.cancel()
                         publishLocalTrack()
                         fetchTrackMetadataFromItunes()

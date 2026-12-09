@@ -28,19 +28,28 @@ class MusicMetadataTest {
         assertEquals(TrackEvent.Track(MusicTrack("Song")), event("Song", "Rock", "Radio Example", "https://radio.example/logo.png"))
     }
 
+    @Test fun lateArtistFillsTitleOnlyStreamBeforeAlbumArrives() {
+        val state = MusicMetadataState()
+        state.accept(TrackEvent.Track(MusicTrack("Song")))
+        assertTrue(state.acceptSupplementalMetadata(event("Song", "Artist", null)))
+        assertEquals(MusicTrack("Song", "Artist"), state.visible)
+        assertTrue(state.acceptSupplementalMetadata(event("Song", "Artist", "Album")))
+        assertEquals(MusicTrack("Song", "Artist", "Album"), state.visible)
+    }
+
     @Test fun lateAlbumUpdatesOnlyTheCurrentRecording() {
         val state = MusicMetadataState()
         val raw = MusicTrack("Matame", "María Conchita Alonso")
         assertTrue(state.accept(TrackEvent.Track(raw)))
         val previous = state.generation
-        assertFalse(state.acceptSupplementalAlbum(event("Other", raw.artist, "Wrong album")))
-        assertFalse(state.acceptSupplementalAlbum(event(raw.title, "Other artist", "Wrong album")))
-        assertTrue(state.acceptSupplementalAlbum(event(raw.title, raw.artist, "Album from stream")))
+        assertFalse(state.acceptSupplementalMetadata(event("Other", raw.artist, "Wrong album")))
+        assertFalse(state.acceptSupplementalMetadata(event(raw.title, "Other artist", "Wrong album")))
+        assertTrue(state.acceptSupplementalMetadata(event(raw.title, raw.artist, "Album from stream")))
         assertEquals(raw.copy(album = "Album from stream"), state.visible)
-        assertFalse(state.acceptSupplementalAlbum(event(raw.title, raw.artist, "Other album")))
+        assertFalse(state.acceptSupplementalMetadata(event(raw.title, raw.artist, "Other album")))
         assertFalse(state.applyResolved(previous, raw.copy(album = "Old response"), true))
         state.reset()
-        assertFalse(state.acceptSupplementalAlbum(event(raw.title, raw.artist, "Album from stream")))
+        assertFalse(state.acceptSupplementalMetadata(event(raw.title, raw.artist, "Album from stream")))
     }
 
     @Test fun explicitAlbumLabelAndCatalogConfirmedLegacySuffixDoNotChangeTitle() {

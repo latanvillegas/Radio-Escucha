@@ -33,6 +33,14 @@ class StationLogoResolverTest {
         assertFalse(StationLogoMatch.publicCatalog(identity.copy(source = "local")))
     }
 
+    @Test fun directoryEntryWithoutArtworkCanUseVerifiedDuplicate() {
+        val rb = identity.copy(source = "RadioBrowser", sourceId = radio.stationuuid)
+        val missing = radio.copy(favicon = "")
+        val duplicate = radio.copy(stationuuid = "other-id")
+        assertEquals(radio.favicon, StationLogoMatch.choose(rb, listOf(missing, duplicate)))
+        assertNull(StationLogoMatch.choose(rb, listOf(missing, duplicate.copy(url = identity.stream + "2"))))
+    }
+
     @Test fun sameDirectoryIdCanRecoverMovedStream() {
         val rb = identity.copy(source = "RadioBrowser", sourceId = "uuid-one")
         assertEquals(radio.favicon, StationLogoMatch.choose(rb, listOf(radio.copy(url = "https://other.example/new"))))
