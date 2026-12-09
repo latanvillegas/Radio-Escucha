@@ -35,6 +35,21 @@ internal object PlaybackRequestPolicy {
     fun canConnect(own: Boolean, trusted: Boolean, notification: Boolean): Boolean =
         own || trusted || notification
 
+    fun canBrowse(own: Boolean, trusted: Boolean, notification: Boolean): Boolean =
+        own || (trusted && !notification)
+
+    fun canSelectCatalog(own: Boolean, trusted: Boolean, notification: Boolean): Boolean =
+        canBrowse(own, trusted, notification)
+
+    fun validSelectionSize(size: Int): Boolean = size in 1..50
+
+    fun <T> page(items: List<T>, page: Int, pageSize: Int): List<T> {
+        if (page < 0 || pageSize <= 0) return emptyList()
+        val start = page.toLong() * pageSize.toLong()
+        if (start >= items.size) return emptyList()
+        return items.subList(start.toInt(), minOf(start + pageSize, items.size.toLong()).toInt())
+    }
+
     fun allowsCustomCommand(own: Boolean, notification: Boolean, notificationAction: Boolean): Boolean =
         own || (notification && notificationAction)
 }

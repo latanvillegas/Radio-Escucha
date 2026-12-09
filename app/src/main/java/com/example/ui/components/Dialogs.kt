@@ -30,6 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.RadioStation
@@ -102,19 +106,27 @@ fun FullPlayerScreen(
         0f
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Surface3D.ambientScreenBrush())
     ) {
+        val accessibleLayout = maxHeight < 760.dp || LocalDensity.current.fontScale > 1.25f ||
+            MaterialTheme.typography.bodyMedium.fontSize.value > 18f
+        val horizontalPadding = if (maxWidth < 360.dp) 12.dp else 24.dp
+        val artworkSize = minOf(maxWidth - horizontalPadding * 2, if (accessibleLayout) 208.dp else 284.dp)
+            .coerceAtLeast(96.dp)
+        val playLabel = stringResource(if (isPlaying || isBuffering) R.string.ui_pausar else R.string.ui_reproducir)
+        val favoriteState = stringResource(if (isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = horizontalPadding, vertical = 16.dp)
+                .then(if (accessibleLayout) Modifier.verticalScroll(rememberScrollState()) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = if (accessibleLayout) Arrangement.spacedBy(16.dp) else Arrangement.SpaceBetween
         ) {
             // Top Bar with 3D Glass Orbs
             Row(
@@ -125,7 +137,7 @@ fun FullPlayerScreen(
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .glassCircle3D(elevation = 4.dp)
                 ) {
                     Icon(
@@ -136,7 +148,7 @@ fun FullPlayerScreen(
                     )
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = stringResource(R.string.ui_reproduciendo_en_3d),
                         style = MaterialTheme.typography.labelSmall,
@@ -158,7 +170,7 @@ fun FullPlayerScreen(
                     IconButton(
                         onClick = onOpenEqualizer,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .glassCircle3D(elevation = if (equalizerEnabled) 6.dp else 3.dp)
                     ) {
                         Icon(
@@ -170,20 +182,20 @@ fun FullPlayerScreen(
                     }
                     IconButton(
                         onClick = { onToggleFavorite(currentStation) },
-                        modifier = Modifier
-                            .size(38.dp)
+                        modifier = Modifier.semantics { stateDescription = favoriteState }
+                            .size(48.dp)
                             .glassCircle3D(elevation = 3.dp)
                     ) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = stringResource(R.string.ui_favorito),
+                            contentDescription = stringResource(if (isFavorite) R.string.ui_quitar_de_favoritos else R.string.ui_agregar_a_favoritos),
                             tint = if (isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                     Box {
                         IconButton(onClick = { stationActions = true },
-                            modifier = Modifier.size(38.dp).glassCircle3D(elevation = 3.dp)) {
+                            modifier = Modifier.size(48.dp).glassCircle3D(elevation = 3.dp)) {
                             Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.feedback_station_actions),
                                 tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
                         }
@@ -202,7 +214,7 @@ fun FullPlayerScreen(
             // Central 3D Glowing Circular Artwork
             Box(
                 modifier = Modifier
-                    .size(284.dp)
+                    .size(artworkSize)
                     .orbButton3D(baseColor = MaterialTheme.colorScheme.surfaceVariant, elevation = 18.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -212,7 +224,7 @@ fun FullPlayerScreen(
                     faviconUrl = currentStation.faviconUrl,
                     trackArtworkUrl = currentTrackArtworkUrl,
                     modifier = Modifier
-                        .size(268.dp)
+                        .size(artworkSize - 16.dp)
                         .clip(CircleShape)
                         .graphicsLayer {
                             rotationZ = if (isPlaying) rotationAngle else 0f
@@ -232,10 +244,10 @@ fun FullPlayerScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
+                    maxLines = if (accessibleLayout) 4 else 1,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .stationMarquee()
+                        .then(if (accessibleLayout) Modifier else Modifier.stationMarquee())
                 )
 
                 Box(
@@ -269,8 +281,8 @@ fun FullPlayerScreen(
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                modifier = Modifier.weight(1f).stationMarquee()
+                                maxLines = if (accessibleLayout) 4 else 1,
+                                modifier = Modifier.weight(1f).then(if (accessibleLayout) Modifier else Modifier.stationMarquee())
                             )
                             CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
                         }
@@ -296,8 +308,8 @@ fun FullPlayerScreen(
                                 color = MaterialTheme.colorScheme.onBackground,
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                modifier = Modifier.stationMarquee()
+                                maxLines = if (accessibleLayout) 4 else 1,
+                                modifier = Modifier.then(if (accessibleLayout) Modifier else Modifier.stationMarquee())
                             )
                         }
 
@@ -321,8 +333,8 @@ fun FullPlayerScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                modifier = Modifier.stationMarquee()
+                                maxLines = if (accessibleLayout) 4 else 1,
+                                modifier = Modifier.then(if (accessibleLayout) Modifier else Modifier.stationMarquee())
                             )
                         }
                     }
@@ -369,7 +381,7 @@ fun FullPlayerScreen(
                     IconButton(
                         onClick = onRandomStation,
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .glassCircle3D(elevation = 4.dp)
                     ) {
                         Icon(
@@ -398,7 +410,8 @@ fun FullPlayerScreen(
                         modifier = Modifier
                             .size(72.dp)
                             .orbButton3D(baseColor = MaterialTheme.colorScheme.primary, elevation = 14.dp)
-                            .clickable(onClick = onTogglePlay),
+                            .clickable(role = Role.Button, onClickLabel = playLabel, onClick = onTogglePlay)
+                            .semantics { stateDescription = playLabel },
                         contentAlignment = Alignment.Center
                     ) {
                         if (isBuffering) {
@@ -434,7 +447,7 @@ fun FullPlayerScreen(
                     IconButton(
                         onClick = onOpenSleepTimer,
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .glassCircle3D(elevation = 4.dp)
                     ) {
                         Icon(

@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -224,7 +225,7 @@ fun RadioApp(
                             onClick = { showEqualizerDialog = true },
                             modifier = Modifier
                                 .padding(horizontal = 2.dp)
-                                .size(36.dp)
+                                .size(48.dp)
                                 .glassCircle3D(elevation = if (equalizerEnabled) 6.dp else 3.dp)
                                 .testTag("equalizer_top_button")
                         ) {
@@ -240,7 +241,7 @@ fun RadioApp(
                             onClick = { showSleepTimerMenu = true },
                             modifier = Modifier
                                 .padding(horizontal = 2.dp)
-                                .size(36.dp)
+                                .size(48.dp)
                                 .glassCircle3D(elevation = 3.dp)
                                 .testTag("sleep_timer_top_button")
                         ) {
@@ -268,9 +269,9 @@ fun RadioApp(
                         Box(
                             modifier = Modifier
                                 .padding(end = 8.dp, start = 4.dp)
-                                .size(36.dp)
+                                .size(48.dp)
                                 .glassCircle3D(elevation = 4.dp)
-                                .clickable { onNavigateToSettings() },
+                                .clickable(role = Role.Button) { onNavigateToSettings() },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(

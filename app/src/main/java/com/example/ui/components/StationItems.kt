@@ -29,6 +29,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,7 +60,15 @@ fun StationItem(
     onTogglePinned: ((RadioStation) -> Unit)? = null
 ) {
     val iconScale = LocalIconScale.current
-    Box(
+    val savedState = stringResource(if (station.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
+    val playbackState = stringResource(when {
+        isBuffering -> R.string.settings_buffering
+        isPlaying -> R.string.settings_playing
+        else -> R.string.settings_idle
+    })
+    val playLabel = stringResource(R.string.ui_reproducir)
+    val statusLabel = "$playbackState · $savedState"
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .card3D(
@@ -64,15 +76,73 @@ fun StationItem(
                 isSelectedOrPlaying = isPlaying,
                 elevation = if (isPlaying) 9.dp else 4.dp
             )
-            .clickable { onSelect(station) }
+            .clickable(role = Role.Button, onClickLabel = playLabel) { onSelect(station) }
+            .semantics { stateDescription = statusLabel }
             .testTag("station_card_${station.id}")
     ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 10.dp, vertical = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) { "compact" -> 4.dp; "comfortable" -> 14.dp; else -> 8.dp })
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        val stacked = maxWidth < (if (station.isCustom && onTogglePinned != null && station.isFavorite) 440.dp else if (station.isCustom || onTogglePinned != null) 392.dp else 344.dp) ||
+            LocalDensity.current.fontScale > 1.25f || MaterialTheme.typography.bodyMedium.fontSize.value > 18f
+        val controls: @Composable () -> Unit = {
+            if (onTogglePinned != null && station.isFavorite) {
+                IconButton(
+                    onClick = { onTogglePinned(station) },
+                    modifier = Modifier.testTag("pin_button_${station.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PushPin,
+                        contentDescription = stringResource(if (station.isPinned) R.string.unpin_station else R.string.pin_station),
+                        tint = if (station.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // Right action buttons: Share, Heart (Favorite) & Delete (If custom)
+            IconButton(
+                onClick = { onShare(station) },
+                modifier = Modifier
+                    .testTag("share_button_${station.id}")
+                    .minimumInteractiveComponentSize()
+            ) {
+                Icon(
+                    Icons.Default.Share,
+                    contentDescription = stringResource(R.string.a11y_share_station, station.name),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    modifier = Modifier.size(20.dp * iconScale)
+                )
+            }
+
+            IconButton(
+                onClick = { onToggleFavorite(station) },
+                modifier = Modifier
+                    .testTag("favorite_button_${station.id}")
+                    .semantics { stateDescription = savedState }
+                    .minimumInteractiveComponentSize()
+            ) {
+                Icon(
+                    if (station.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = if (station.isFavorite) stringResource(R.string.ui_quitar_de_favoritos) else stringResource(R.string.ui_agregar_a_favoritos),
+                    tint = if (station.isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    modifier = Modifier.size(22.dp * iconScale)
+                )
+            }
+
+            if (station.isCustom) {
+                IconButton(
+                    onClick = { onDelete(station) },
+                    modifier = Modifier
+                        .testTag("delete_button_${station.id}")
+                        .minimumInteractiveComponentSize()
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.a11y_delete_station, station.name),
+                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                    )
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) { "compact" -> 4.dp; "comfortable" -> 14.dp; else -> 8.dp })) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // 3D Raised Radio Thumbnail
             Box(
                 modifier = Modifier
@@ -134,7 +204,7 @@ fun StationItem(
                         fontWeight = FontWeight.Bold,
                         color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
                     ),
-                    maxLines = 1,
+                    maxLines = if (stacked) 3 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Row(
@@ -167,8 +237,8 @@ fun StationItem(
                         Text(
                             text = geoLabel,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                                fontSize = 11.sp
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = MaterialTheme.typography.bodySmall.fontSize
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -177,63 +247,10 @@ fun StationItem(
                     }
                 }
             }
-
-            if (onTogglePinned != null && station.isFavorite) {
-                IconButton(
-                    onClick = { onTogglePinned(station) },
-                    modifier = Modifier.testTag("pin_button_${station.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PushPin,
-                        contentDescription = stringResource(if (station.isPinned) R.string.unpin_station else R.string.pin_station),
-                        tint = if (station.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                if (!stacked) controls()
             }
-
-            // Right action buttons: Share, Heart (Favorite) & Delete (If custom)
-            IconButton(
-                onClick = { onShare(station) },
-                modifier = Modifier
-                    .testTag("share_button_${station.id}")
-                    .minimumInteractiveComponentSize()
-            ) {
-                Icon(
-                    Icons.Default.Share,
-                    contentDescription = stringResource(R.string.share_station),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier.size(20.dp * iconScale)
-                )
-            }
-
-            IconButton(
-                onClick = { onToggleFavorite(station) },
-                modifier = Modifier
-                    .testTag("favorite_button_${station.id}")
-                    .minimumInteractiveComponentSize()
-            ) {
-                Icon(
-                    if (station.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = if (station.isFavorite) stringResource(R.string.ui_quitar_de_favoritos) else stringResource(R.string.ui_agregar_a_favoritos),
-                    tint = if (station.isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier.size(22.dp * iconScale)
-                )
-            }
-
-            if (station.isCustom) {
-                IconButton(
-                    onClick = { onDelete(station) },
-                    modifier = Modifier
-                        .testTag("delete_button_${station.id}")
-                        .minimumInteractiveComponentSize()
-                ) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.ui_eliminar_radio),
-                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
-                    )
-                }
-            }
+            if (stacked) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically) { controls() }
         }
     }
 }
@@ -350,7 +367,15 @@ fun RadioBrowserStationItem(
     onShare: (RadioStation) -> Unit
 ) {
     val iconScale = LocalIconScale.current
-    Box(
+    val savedState = stringResource(if (isSaved) R.string.ui_guardada else R.string.ui_guardar_radio)
+    val playbackState = stringResource(when {
+        isBuffering -> R.string.settings_buffering
+        isPlaying -> R.string.settings_playing
+        else -> R.string.settings_idle
+    })
+    val playLabel = stringResource(R.string.ui_reproducir)
+    val statusLabel = "$playbackState · $savedState"
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .card3D(
@@ -358,15 +383,43 @@ fun RadioBrowserStationItem(
                 isSelectedOrPlaying = isPlaying,
                 elevation = if (isPlaying) 9.dp else 4.dp
             )
-            .clickable { onSelect(station) }
+            .clickable(role = Role.Button, onClickLabel = playLabel) { onSelect(station) }
+            .semantics { stateDescription = statusLabel }
             .testTag("radio_browser_item_${station.id}")
     ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) { "compact" -> 6.dp; "comfortable" -> 18.dp; else -> 12.dp })
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        val stacked = maxWidth < 300.dp ||
+            LocalDensity.current.fontScale > 1.25f || MaterialTheme.typography.bodyMedium.fontSize.value > 18f
+        val controls: @Composable () -> Unit = {
+            IconButton(
+                onClick = { onShare(station) },
+                modifier = Modifier
+                    .testTag("share_browser_button_${station.id}")
+                    .minimumInteractiveComponentSize()
+            ) {
+                Icon(
+                    Icons.Default.Share,
+                    contentDescription = stringResource(R.string.a11y_share_station, station.name),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    modifier = Modifier.size(20.dp * iconScale)
+                )
+            }
+
+            IconButton(
+                onClick = onSave,
+                modifier = Modifier
+                    .testTag("save_browser_button_${station.id}")
+                    .minimumInteractiveComponentSize()
+            ) {
+                Icon(
+                    if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                    contentDescription = if (isSaved) stringResource(R.string.ui_guardada) else stringResource(R.string.ui_guardar_radio),
+                    tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    modifier = Modifier.size(22.dp * iconScale)
+                )
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) { "compact" -> 6.dp; "comfortable" -> 18.dp; else -> 12.dp })) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -425,7 +478,7 @@ fun RadioBrowserStationItem(
                         fontWeight = FontWeight.Bold,
                         color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
                     ),
-                    maxLines = 1,
+                    maxLines = if (stacked) 3 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Row(
@@ -450,8 +503,8 @@ fun RadioBrowserStationItem(
                         Text(
                             text = station.country,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                                fontSize = 11.sp
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = MaterialTheme.typography.bodySmall.fontSize
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -459,34 +512,10 @@ fun RadioBrowserStationItem(
                     }
                 }
             }
-
-            IconButton(
-                onClick = { onShare(station) },
-                modifier = Modifier
-                    .testTag("share_browser_button_${station.id}")
-                    .minimumInteractiveComponentSize()
-            ) {
-                Icon(
-                    Icons.Default.Share,
-                    contentDescription = stringResource(R.string.share_station),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier.size(20.dp * iconScale)
-                )
+                if (!stacked) controls()
             }
-
-            IconButton(
-                onClick = onSave,
-                modifier = Modifier
-                    .testTag("save_browser_button_${station.id}")
-                    .minimumInteractiveComponentSize()
-            ) {
-                Icon(
-                    if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                    contentDescription = if (isSaved) stringResource(R.string.ui_guardada) else stringResource(R.string.ui_guardar_radio),
-                    tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier.size(22.dp * iconScale)
-                )
-            }
+            if (stacked) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically) { controls() }
         }
     }
 }

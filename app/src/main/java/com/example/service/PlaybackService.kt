@@ -438,7 +438,9 @@ class PlaybackService : MediaLibraryService() {
                 if (!PlaybackRequestPolicy.canConnect(own, controller.isTrusted, notification)) {
                     return MediaSession.ConnectionResult.reject()
                 }
-                val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                val browse = PlaybackRequestPolicy.canBrowse(own, controller.isTrusted, notification)
+                val sessionCommands = (if (browse) MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                    else MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS).buildUpon()
                 if (own || notification) {
                     sessionCommands.add(prevCommand).add(nextCommand).add(favoriteCommand).add(randomCommand).add(stopCommand)
                 }
@@ -448,11 +450,13 @@ class PlaybackService : MediaLibraryService() {
                         Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE, Player.COMMAND_STOP,
                         Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA,
                         Player.COMMAND_GET_AUDIO_ATTRIBUTES, Player.COMMAND_GET_VOLUME, Player.COMMAND_GET_DEVICE_VOLUME,
-                        Player.COMMAND_GET_TRACKS, Player.COMMAND_SET_MEDIA_ITEM, Player.COMMAND_CHANGE_MEDIA_ITEMS,
+                        Player.COMMAND_GET_TRACKS,
                         Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
                         Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
                         Player.COMMAND_SEEK_TO_DEFAULT_POSITION
-                    ).build()
+                    ).apply {
+                        if (browse) addAll(Player.COMMAND_SET_MEDIA_ITEM, Player.COMMAND_CHANGE_MEDIA_ITEMS)
+                    }.build()
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                     .setAvailableSessionCommands(sessionCommands.build())
                     .setAvailablePlayerCommands(playerCommands)
@@ -463,6 +467,15 @@ class PlaybackService : MediaLibraryService() {
 
             @Suppress("DEPRECATION")
             override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
+                val own = controller.uid == applicationInfo.uid
+                val notification = session.isMediaNotificationController(controller)
+                if (!PlaybackRequestPolicy.canConnect(own, controller.isTrusted, notification)) {
+                    return SessionResult.RESULT_ERROR_PERMISSION_DENIED
+                }
+                if (!PlaybackRequestPolicy.canSelectCatalog(own, controller.isTrusted, notification) &&
+                    playerCommand in setOf(Player.COMMAND_SET_MEDIA_ITEM, Player.COMMAND_CHANGE_MEDIA_ITEMS)) {
+                    return SessionResult.RESULT_ERROR_PERMISSION_DENIED
+                }
                 if (playerCommand == Player.COMMAND_STOP) {
                     cancelServiceSelection()
                 } else if (playerCommand == Player.COMMAND_PLAY_PAUSE && serviceSelectionJob?.isActive == true) {
@@ -507,6 +520,10 @@ class PlaybackService : MediaLibraryService() {
                 controller: MediaSession.ControllerInfo,
                 params: LibraryParams?
             ): ListenableFuture<LibraryResult<MediaItem>> {
+                if (!PlaybackRequestPolicy.canBrowse(controller.uid == applicationInfo.uid,
+                        controller.isTrusted, session.isMediaNotificationController(controller))) {
+                    return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+                }
                 val rootItem = MediaItem.Builder()
                     .setMediaId(ROOT_ID)
                     .setMediaMetadata(
@@ -528,6 +545,13 @@ class PlaybackService : MediaLibraryService() {
                 pageSize: Int,
                 params: LibraryParams?
             ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+                if (!PlaybackRequestPolicy.canBrowse(controller.uid == applicationInfo.uid,
+                        controller.isTrusted, session.isMediaNotificationController(controller))) {
+                    return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+                }
+                if (page < 0 || pageSize <= 0) {
+                    return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+                }
                 val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
                 serviceScope.launch(Dispatchers.IO) {
                     when (parentId) {
@@ -537,12 +561,12 @@ class PlaybackService : MediaLibraryService() {
                                 buildFolderItem(FOLDER_RECENT, AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_recientes), AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_ultimas_emisoras_escuchadas)),
                                 buildFolderItem(FOLDER_ALL, AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_todas_las_emisoras), AppLanguagePreferences.localizedContext(this@PlaybackService).appString(R.string.ui_catalogo_completo))
                             )
-                            future.set(LibraryResult.ofItemList(ImmutableList.copyOf(folders), params))
+                            future.set(LibraryResult.ofItemList(ImmutableList.copyOf(PlaybackRequestPolicy.page(folders, page, pageSize)), params))
                         }
                         FOLDER_FAVORITES -> {
                             val all = repository.allStations.first()
                             val favs = all.filter { it.isFavorite }
-                            val items = favs.map { mapStationToMediaItem(it) }
+                            val items = PlaybackRequestPolicy.page(favs, page, pageSize).map { browseStation(it) }
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
                         }
                         FOLDER_RECENT -> {
@@ -551,12 +575,12 @@ class PlaybackService : MediaLibraryService() {
                             val matched = recent.mapNotNull { h ->
                                 StationIdentity.historyStation(h, all, allowSnapshot = false)
                             }.distinctBy { it.id }
-                            val items = matched.map { mapStationToMediaItem(it) }
+                            val items = PlaybackRequestPolicy.page(matched, page, pageSize).map { browseStation(it) }
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
                         }
                         FOLDER_ALL -> {
                             val stations = repository.allStations.first()
-                            val mediaItems = stations.map { mapStationToMediaItem(it) }
+                            val mediaItems = PlaybackRequestPolicy.page(stations, page, pageSize).map { browseStation(it) }
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), params))
                         }
                         else -> future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
@@ -570,12 +594,16 @@ class PlaybackService : MediaLibraryService() {
                 controller: MediaSession.ControllerInfo,
                 mediaId: String
             ): ListenableFuture<LibraryResult<MediaItem>> {
+                if (!PlaybackRequestPolicy.canBrowse(controller.uid == applicationInfo.uid,
+                        controller.isTrusted, session.isMediaNotificationController(controller))) {
+                    return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+                }
                 val future = SettableFuture.create<LibraryResult<MediaItem>>()
                 serviceScope.launch(Dispatchers.IO) {
                     val id = mediaId.toLongOrNull()
                     val station = if (id != null) repository.getStationById(id) else null
                     if (station != null) {
-                        future.set(LibraryResult.ofItem(mapStationToMediaItem(station), null))
+                        future.set(LibraryResult.ofItem(browseStation(station), null))
                     } else {
                         future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
                     }
@@ -588,11 +616,14 @@ class PlaybackService : MediaLibraryService() {
                 controller: MediaSession.ControllerInfo,
                 mediaItems: MutableList<MediaItem>
             ): ListenableFuture<MutableList<MediaItem>> {
-                cancelServiceSelection()
                 val own = controller.uid == applicationInfo.uid
-                if (!PlaybackRequestPolicy.canConnect(own, controller.isTrusted, mediaSession.isMediaNotificationController(controller))) {
-                    return Futures.immediateFailedFuture(SecurityException("Untrusted media controller"))
+                if (!PlaybackRequestPolicy.canSelectCatalog(own, controller.isTrusted, mediaSession.isMediaNotificationController(controller))) {
+                    return Futures.immediateFailedFuture(SecurityException("Controller cannot select catalog media"))
                 }
+                if (!PlaybackRequestPolicy.validSelectionSize(mediaItems.size)) {
+                    return Futures.immediateFailedFuture(IllegalArgumentException("Invalid selection size"))
+                }
+                cancelServiceSelection()
                 // In-app selections carry their already resolved URL and metadata.
                 // Completing synchronously avoids racing a later in-app selection.
                 fun explicitUrl(item: MediaItem): String? = item.localConfiguration?.uri?.toString()
@@ -850,6 +881,18 @@ class PlaybackService : MediaLibraryService() {
             stopPlaybackInService()
         }
     }
+
+    /** Browser clients receive a playable catalog ID, not a stream URI or private extras. */
+    private fun browseStation(station: RadioStation): MediaItem = MediaItem.Builder()
+        .setMediaId(station.id.toString())
+        .setMediaMetadata(MediaMetadata.Builder()
+            .setTitle(station.name).setStation(station.name).setGenre(station.genre)
+            .setIsBrowsable(false).setIsPlayable(true)
+            .setArtworkUri(if (settings.allowImages(this))
+                LogoImageLoader.buildCandidateUrls(station.faviconUrl).firstOrNull()
+                    ?.takeIf { it.startsWith("https://", ignoreCase = true) && !it.contains('?') }?.let(Uri::parse) else null)
+            .build())
+        .build()
 
     private fun mapStationToMediaItem(station: RadioStation, resolvedUrl: String = station.url): MediaItem {
         val extras = Bundle().apply {

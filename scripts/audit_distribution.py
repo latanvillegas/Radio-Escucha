@@ -62,6 +62,23 @@ def check_project(root: Path) -> list[str]:
     if ANDROID + "usesCleartextTraffic" in application.attrib:
         errors.append("Remove redundant usesCleartextTraffic flag; use Network Security Config")
 
+    # Keep URI grants limited to explicit exports, never the complete cache.
+    providers = [p for p in application.findall("provider")
+                 if p.get(ANDROID + "name") == "androidx.core.content.FileProvider"]
+    if len(providers) != 1 or providers[0].get(ANDROID + "exported") != "false" or providers[0].get(ANDROID + "grantUriPermissions") != "true":
+        errors.append("FileProvider must be non-exported and use explicit URI grants")
+    else:
+        paths = ET.parse(root / "app/src/main/res/xml/file_paths.xml").getroot()
+        if len(paths) != 1 or paths[0].tag != "cache-path" or paths[0].get("path") != "shared_exports/":
+            errors.append("FileProvider must expose only shared_exports/")
+
+    # Pin all external actions to immutable commits, including release-signing actions.
+    for workflow in sorted((root / ".github/workflows").glob("*.yml")):
+        for line_number, line in enumerate(workflow.read_text(encoding="utf-8").splitlines(), start=1):
+            match = re.match(r"\\s*(?:-\\s*)?uses:\\s*([^#\\s]+)", line)
+            if match and not match.group(1).startswith("./") and not re.fullmatch(r"[^@]+@[0-9a-f]{40}", match.group(1)):
+                errors.append(f"Unpinned Action in {workflow.name}:{line_number}")
+
     config = ET.parse(root / "app/src/main/res/xml/network_security_config.xml").getroot()
     base = config.find("base-config")
     if base is None or base.attrib.get("cleartextTrafficPermitted") != "true":

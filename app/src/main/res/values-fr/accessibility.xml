@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_favorite_on">Marquée comme favorite</string>
+    <string name="a11y_favorite_off">Non marquée comme favorite</string>
+    <string name="a11y_share_station">Partager %1$s</string>
+    <string name="a11y_delete_station">Supprimer %1$s</string>
+</resources>

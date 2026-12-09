@@ -43,6 +43,26 @@ class PlaybackRequestPolicyTest {
         }
     }
 
+    @Test fun notificationTransportCannotBrowseOrSelectCatalog() {
+        assertTrue(PlaybackRequestPolicy.canBrowse(true, false, false))
+        assertTrue(PlaybackRequestPolicy.canBrowse(false, true, false))
+        assertFalse(PlaybackRequestPolicy.canBrowse(false, true, true))
+        assertFalse(PlaybackRequestPolicy.canSelectCatalog(false, false, true))
+        assertFalse(PlaybackRequestPolicy.canSelectCatalog(false, false, false))
+        assertTrue(PlaybackRequestPolicy.validSelectionSize(1))
+        assertFalse(PlaybackRequestPolicy.validSelectionSize(0))
+        assertFalse(PlaybackRequestPolicy.validSelectionSize(51))
+    }
+
+    @Test fun browserPaginationIsBoundedWithoutIntegerOverflow() {
+        val items = listOf(1, 2, 3, 4, 5)
+        assertEquals(listOf(3, 4), PlaybackRequestPolicy.page(items, 1, 2))
+        assertEquals(listOf(5), PlaybackRequestPolicy.page(items, 2, 2))
+        assertEquals(items, PlaybackRequestPolicy.page(items, 0, Int.MAX_VALUE))
+        assertTrue(PlaybackRequestPolicy.page(items, Int.MAX_VALUE, Int.MAX_VALUE).isEmpty())
+        assertTrue(PlaybackRequestPolicy.page(items, -1, 2).isEmpty())
+    }
+
     @Test fun customCommandsAreRestrictedToAppAndApprovedNotificationActions() {
         assertFalse(PlaybackRequestPolicy.canConnect(false, false, false))
         assertTrue(PlaybackRequestPolicy.canConnect(false, true, false))

@@ -50,6 +50,7 @@ import com.example.data.RadioBrowserApiClient
 import com.example.data.RadioRepository
 import com.example.data.RadioStation
 import com.example.data.StationIdentity
+import com.example.data.StationTransfer
 import com.example.data.StationFilters
 import com.example.data.StationSearch
 import com.example.data.DiscoverCriteria
@@ -1091,10 +1092,12 @@ class RadioViewModel(
             try {
                 val favs = stations.value.filter { it.isFavorite }
                 val json = stationListAdapter.toJson(favs)
-                context.contentResolver.openOutputStream(uri)?.use {
+                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
                     it.write(json.toByteArray(Charsets.UTF_8))
                 }
                 _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.export_success, favs.size)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.export_error, e.localizedMessage.orEmpty())
             }
@@ -1104,23 +1107,16 @@ class RadioViewModel(
     fun importFavoritesFromJsonUri(context: Context, uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val json = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                val json = requireNotNull(context.contentResolver.openInputStream(uri)).use(StationTransfer::readText)
                 if (!json.isNullOrBlank()) {
-                    val imported = stationListAdapter.fromJson(json).orEmpty()
-                    var addedCount = 0
-                    imported.forEach { station ->
-                        if (PlaybackRequestPolicy.validStreamUrl(station.url)) {
-                            val identified = if (StationIdentity.origin(station) != null) station
-                                else StationIdentity.fromProvider(station, "import", null)
-                            val existing = repository.findLocal(identified)
-                            repository.saveFavorite(identified, toggle = false)
-                            if (existing == null) addedCount++
-                        }
-                    }
+                    val imported = StationTransfer.decode(json, stationListAdapter)
+                    val addedCount = StationTransfer.importFavorites(repository, imported)
                     _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.import_success, addedCount)
                 } else {
                     _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.empty_file)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.invalid_file)
             }
@@ -1131,15 +1127,13 @@ class RadioViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val favs = stations.value.filter { it.isFavorite }.ifEmpty { stations.value }
-                val sb = StringBuilder("#EXTM3U\n")
-                favs.forEach { s ->
-                    sb.append("#EXTINF:-1 tvg-logo=\"${s.faviconUrl}\" group-title=\"${s.genre}\",${s.name} (${s.country})\n")
-                    sb.append("${s.url}\n")
+                val (playlist, count) = StationTransfer.playlist(favs)
+                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
+                    it.write(playlist.toByteArray(Charsets.UTF_8))
                 }
-                context.contentResolver.openOutputStream(uri)?.use {
-                    it.write(sb.toString().toByteArray(Charsets.UTF_8))
-                }
-                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.m3u_success, favs.size)
+                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.m3u_success, count)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.m3u_error, e.localizedMessage.orEmpty())
             }

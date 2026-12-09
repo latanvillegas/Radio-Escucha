@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -109,7 +110,7 @@ fun StationLogo(
             AsyncImage(
                 model = imageRequest,
                 imageLoader = customImageLoader,
-                contentDescription = contentDescription ?: stationName,
+                contentDescription = contentDescription,
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surfaceVariant),
@@ -122,6 +123,7 @@ fun StationLogo(
             if (initials.isNotEmpty()) {
                 Text(
                     text = initials,
+                    modifier = if (contentDescription == null) Modifier.clearAndSetSemantics {} else Modifier,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (flat) MaterialTheme.colorScheme.onPrimaryContainer else Color.White

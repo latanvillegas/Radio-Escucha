@@ -25,6 +25,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.sp
 import com.example.data.RadioStation
 import com.example.ui.PlaybackStatus
@@ -88,18 +92,95 @@ fun PlaybackDashboard(
         0f
     }
 
-    Box(
+    val statusLabel = stringResource(when (playbackStatus) {
+        PlaybackStatus.PLAYING -> R.string.settings_playing
+        PlaybackStatus.BUFFERING -> R.string.settings_buffering
+        PlaybackStatus.PAUSED -> R.string.settings_paused
+        PlaybackStatus.ERROR -> R.string.settings_error
+        PlaybackStatus.IDLE -> R.string.settings_idle
+    })
+    val playLabel = stringResource(if (isPlaying || isBuffering) R.string.ui_pausar else R.string.ui_reproducir)
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing))
             .heroDashboard3D(shape = RoundedCornerShape(20.dp), elevation = 10.dp)
     ) {
         if (isCompact) {
-            // Compact Mini-Player Mode (ideal for Redmi A2 / compact screens & while scrolling list)
+            val stacked = maxWidth < 440.dp || LocalDensity.current.fontScale > 1.25f ||
+                MaterialTheme.typography.bodyMedium.fontSize.value > 18f
+            val controls: @Composable () -> Unit = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    IconButton(
+                        onClick = onPreviousStation,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SkipPrevious,
+                            contentDescription = stringResource(R.string.ui_anterior),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    FilledIconButton(
+                        onClick = onTogglePlay,
+                        modifier = Modifier.size(48.dp).semantics { stateDescription = statusLabel },
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        if (isBuffering) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onNextStation,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SkipNext,
+                            contentDescription = stringResource(R.string.ui_siguiente),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onToggleCompact,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ExpandMore,
+                            contentDescription = stringResource(R.string.ui_expandir_reproductor),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = currentStation != null) { onOpenFullScreen() }
+                    .clickable(enabled = currentStation != null, role = Role.Button) { onOpenFullScreen() }
+                    .semantics { stateDescription = statusLabel }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -159,7 +240,7 @@ fun PlaybackDashboard(
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = if (stacked) 3 else 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
@@ -180,8 +261,8 @@ fun PlaybackDashboard(
                         text = if (currentStation != null) subtitleLine else stringResource(R.string.ui_toca_una_emisora_de_la_lista),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        modifier = Modifier.stationMarquee()
+                        maxLines = if (stacked) 3 else 1,
+                        modifier = Modifier.then(if (stacked) Modifier else Modifier.stationMarquee())
                     )
                 }
 
@@ -191,70 +272,9 @@ fun PlaybackDashboard(
 
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(0.dp)
-                ) {
-                    IconButton(
-                        onClick = onPreviousStation,
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = stringResource(R.string.ui_anterior),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    FilledIconButton(
-                        onClick = onTogglePlay,
-                        modifier = Modifier.size(38.dp),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        if (isBuffering) {
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onNextStation,
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SkipNext,
-                            contentDescription = stringResource(R.string.ui_siguiente),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onToggleCompact,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ExpandMore,
-                            contentDescription = stringResource(R.string.ui_expandir_reproductor),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                if (!stacked) controls()
+            }
+            if (stacked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { controls() }
             }
         } else {
             Column(
@@ -534,7 +554,7 @@ fun PlaybackDashboard(
                     IconButton(
                         onClick = onRandomStation,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(48.dp)
                             .glassCircle3D(elevation = 3.dp)
                     ) {
                         Icon(
@@ -548,7 +568,7 @@ fun PlaybackDashboard(
                     IconButton(
                         onClick = onPreviousStation,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .glassCircle3D(elevation = 4.dp)
                     ) {
                         Icon(
@@ -564,7 +584,8 @@ fun PlaybackDashboard(
                         modifier = Modifier
                             .size(48.dp)
                             .orbButton3D(baseColor = MaterialTheme.colorScheme.primary, elevation = 10.dp)
-                            .clickable(onClick = onTogglePlay),
+                            .clickable(role = Role.Button, onClickLabel = playLabel, onClick = onTogglePlay)
+                            .semantics { stateDescription = statusLabel },
                         contentAlignment = Alignment.Center
                     ) {
                         if (isBuffering) {
@@ -586,7 +607,7 @@ fun PlaybackDashboard(
                     IconButton(
                         onClick = onNextStation,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .glassCircle3D(elevation = 4.dp)
                     ) {
                         Icon(
@@ -600,7 +621,7 @@ fun PlaybackDashboard(
                     IconButton(
                         onClick = onStopPlayback,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(48.dp)
                             .glassCircle3D(elevation = 3.dp)
                     ) {
                         Icon(

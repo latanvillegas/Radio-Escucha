@@ -20,6 +20,8 @@ import com.example.data.AppIconSize
 import com.example.data.AppTheme
 import com.example.data.RadioRepository
 import com.example.data.RadioStation
+import com.example.data.StationTransfer
+import kotlinx.coroutines.CancellationException
 import com.example.data.ThemePreferences
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
@@ -151,9 +153,16 @@ class SettingsViewModel(
             try {
                 val favorites = repository.allStations.first().filter { it.isFavorite }
                 val json = adapter.toJson(favorites)
-                val file = File(context.cacheDir, "favorites_export.json")
-                FileOutputStream(file).use { it.write(json.toByteArray()) }
+                val file = withContext(Dispatchers.IO) {
+                    val directory = File(context.cacheDir, "shared_exports")
+                    check(directory.isDirectory || directory.mkdirs())
+                    File.createTempFile("favorites-", ".json", directory).also { export ->
+                        FileOutputStream(export).use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                    }
+                }
                 onComplete(file)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 onComplete(null)
             }
@@ -165,10 +174,14 @@ class SettingsViewModel(
             try {
                 val favorites = repository.allStations.first().filter { it.isFavorite }
                 val json = adapter.toJson(favorites)
-                context.contentResolver.openOutputStream(uri)?.use {
-                    it.write(json.toByteArray())
+                withContext(Dispatchers.IO) {
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
+                        it.write(json.toByteArray(Charsets.UTF_8))
+                    }
                 }
                 onComplete(true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 onComplete(false)
             }
@@ -178,20 +191,13 @@ class SettingsViewModel(
     fun importFavorites(context: Context, uri: Uri, onComplete: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             try {
-                val inputStream = context.contentResolver.openInputStream(uri)
-                val json = inputStream?.bufferedReader().use { it?.readText() }
-                if (json != null) {
-                    val stations = adapter.fromJson(json)
-                    if (stations != null) {
-                        stations.forEach { station ->
-                            val stationToImport = station.copy(id = 0)
-                            repository.insert(stationToImport)
-                        }
-                        onComplete(true)
-                        return@launch
-                    }
+                withContext(Dispatchers.IO) {
+                    val json = requireNotNull(context.contentResolver.openInputStream(uri)).use(StationTransfer::readText)
+                    StationTransfer.importFavorites(repository, StationTransfer.decode(json, adapter))
                 }
-                onComplete(false)
+                onComplete(true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 onComplete(false)
             }
