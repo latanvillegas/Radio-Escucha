@@ -53,7 +53,7 @@ No se anuncian funciones de **grabación de emisoras** ni **alarma despertador**
 
 ## Compilar desde el código fuente
 
-**Entorno:** Android SDK con plataforma 37, JDK 17 y Android Studio compatible con Android Gradle Plugin 9.3.1. El proyecto utiliza **Gradle 9.6.1**. Se mantienen minSdk 24 y targetSdk 35.
+**Entorno:** Android SDK con plataforma 37.1, JDK 17 y Android Studio compatible con Android Gradle Plugin 9.3.1. El proyecto utiliza **Gradle 9.6.1**. Se mantienen minSdk 24 y targetSdk 35.
 
 ```bash
 git clone https://github.com/latanvillegas/Radio-Escucha.git

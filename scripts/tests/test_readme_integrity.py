@@ -32,7 +32,14 @@ class ReadmeIntegrityTest(unittest.TestCase):
         manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
         self.assertRegex(app, r"(?m)^\s*minSdk\s*=\s*24\s*$")
         self.assertRegex(app, r"(?m)^\s*targetSdk\s*=\s*35\s*$")
-        self.assertRegex(app, r"(?m)^\s*compileSdk\s*=\s*37\s*$")
+        self.assertRegex(app, r"compileSdk\s*\{\s*version\s*=\s*release\(37\)\s*\{\s*minorApiLevel\s*=\s*1\s*\}\s*\}")
+        for path in (".github/workflows/android-validation.yml",
+                     ".github/workflows/android-branch-test.yml",
+                     ".github/workflows/build-apk.yml"):
+            workflow = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn('"platforms;android-37.1"', workflow)
+            self.assertNotIn('"platforms;android-37"', workflow)
+            self.assertIn("--channel=0 --install", workflow)
         self.assertNotIn("tools:overrideLibrary", manifest)
         self.assertNotIn("alias(libs.plugins.kotlin.android)", app)
 
