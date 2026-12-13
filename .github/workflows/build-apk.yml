@@ -25,7 +25,47 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Install Android SDK 37
-        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root=""
+          sdkmanager_bin=""
+          for candidate in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [[ -n "$candidate" && -d "$candidate" ]] || continue
+            manager="$candidate/cmdline-tools/latest/bin/sdkmanager"
+            if [[ ! -x "$manager" ]]; then
+              manager=""
+              if [[ -d "$candidate/cmdline-tools" ]]; then
+                manager="$(find "$candidate/cmdline-tools" -path '*/bin/sdkmanager' -type f -executable | sort -V | tail -n 1)"
+              fi
+            fi
+            if [[ -x "$manager" || ( -s "$candidate/platforms/android-37/android.jar" && -x "$candidate/build-tools/36.0.0/apksigner" ) ]]; then
+              sdk_root="$candidate"
+              sdkmanager_bin="$manager"
+              break
+            fi
+          done
+          if [[ -z "$sdk_root" ]]; then
+            echo "::error::Android SDK with executable sdkmanager or the required installed packages was not found"
+            exit 1
+          fi
+          export ANDROID_HOME="$sdk_root"
+          export ANDROID_SDK_ROOT="$sdk_root"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk_root" "$sdk_root" >> "$GITHUB_ENV"
+          if [[ -n "$sdkmanager_bin" ]]; then
+            printf '%s\n' "$(dirname "$sdkmanager_bin")" >> "$GITHUB_PATH"
+          fi
+          if [[ ! -s "$sdk_root/platforms/android-37/android.jar" || ! -x "$sdk_root/build-tools/36.0.0/apksigner" ]]; then
+            if [[ ! -x "$sdkmanager_bin" ]]; then
+              echo "::error::Required SDK packages are missing and sdkmanager is unavailable"
+              exit 1
+            fi
+            echo "Using SDK manager: $sdkmanager_bin"
+            "$sdkmanager_bin" --sdk_root="$sdk_root" --channel=0 --install "platforms;android-37" "build-tools;36.0.0" < /dev/null
+          fi
+          test -s "$sdk_root/platforms/android-37/android.jar"
+          test -x "$sdk_root/build-tools/36.0.0/apksigner"
+          echo "Verified Android SDK 37 and Build Tools 36.0.0 at $sdk_root"
       - name: Set up Gradle 9.6.1
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
@@ -77,7 +117,47 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Install Android SDK 37
-        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root=""
+          sdkmanager_bin=""
+          for candidate in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [[ -n "$candidate" && -d "$candidate" ]] || continue
+            manager="$candidate/cmdline-tools/latest/bin/sdkmanager"
+            if [[ ! -x "$manager" ]]; then
+              manager=""
+              if [[ -d "$candidate/cmdline-tools" ]]; then
+                manager="$(find "$candidate/cmdline-tools" -path '*/bin/sdkmanager' -type f -executable | sort -V | tail -n 1)"
+              fi
+            fi
+            if [[ -x "$manager" || ( -s "$candidate/platforms/android-37/android.jar" && -x "$candidate/build-tools/36.0.0/apksigner" ) ]]; then
+              sdk_root="$candidate"
+              sdkmanager_bin="$manager"
+              break
+            fi
+          done
+          if [[ -z "$sdk_root" ]]; then
+            echo "::error::Android SDK with executable sdkmanager or the required installed packages was not found"
+            exit 1
+          fi
+          export ANDROID_HOME="$sdk_root"
+          export ANDROID_SDK_ROOT="$sdk_root"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk_root" "$sdk_root" >> "$GITHUB_ENV"
+          if [[ -n "$sdkmanager_bin" ]]; then
+            printf '%s\n' "$(dirname "$sdkmanager_bin")" >> "$GITHUB_PATH"
+          fi
+          if [[ ! -s "$sdk_root/platforms/android-37/android.jar" || ! -x "$sdk_root/build-tools/36.0.0/apksigner" ]]; then
+            if [[ ! -x "$sdkmanager_bin" ]]; then
+              echo "::error::Required SDK packages are missing and sdkmanager is unavailable"
+              exit 1
+            fi
+            echo "Using SDK manager: $sdkmanager_bin"
+            "$sdkmanager_bin" --sdk_root="$sdk_root" --channel=0 --install "platforms;android-37" "build-tools;36.0.0" < /dev/null
+          fi
+          test -s "$sdk_root/platforms/android-37/android.jar"
+          test -x "$sdk_root/build-tools/36.0.0/apksigner"
+          echo "Verified Android SDK 37 and Build Tools 36.0.0 at $sdk_root"
       - name: Set up Gradle 9.6.1
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
