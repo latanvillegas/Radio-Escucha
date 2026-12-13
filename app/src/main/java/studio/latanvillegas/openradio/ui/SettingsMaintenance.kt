@@ -84,10 +84,16 @@ internal fun SettingsMaintenance(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.settings_backup_scope), style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = { exporter.launch("openradio-settings.json") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = {
+                     if (!tryDocumentLaunch { exporter.launch("openradio-settings.json") })
+                         message = R.string.settings_operation_error
+                 }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.settings_export_preferences))
                 }
-                OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                OutlinedButton(onClick = {
+                     if (!tryDocumentLaunch { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
+                         message = R.string.settings_operation_error
+                 },
                     enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.settings_import_preferences))
                 }

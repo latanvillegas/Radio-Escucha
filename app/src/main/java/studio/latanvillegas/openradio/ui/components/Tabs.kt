@@ -51,6 +51,7 @@ import studio.latanvillegas.openradio.data.RadioStation
 import studio.latanvillegas.openradio.data.StationIdentity
 import studio.latanvillegas.openradio.ui.PlaybackStatus
 import studio.latanvillegas.openradio.ui.RadioViewModel
+import studio.latanvillegas.openradio.ui.tryDocumentLaunch
 import studio.latanvillegas.openradio.ui.theme.card3D
 import studio.latanvillegas.openradio.ui.theme.heroDashboard3D
 
@@ -930,7 +931,10 @@ fun SyncTab(
                 )
 
                 Button(
-                    onClick = { exportJsonLauncher.launch("openradio_favoritos.json") },
+                    onClick = {
+                        if (!tryDocumentLaunch { exportJsonLauncher.launch("openradio_favoritos.json") })
+                            viewModel.exportFavoritesToJsonUri(context, null)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("sync_export_json_button"),
@@ -942,7 +946,10 @@ fun SyncTab(
                 }
 
                 OutlinedButton(
-                    onClick = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                    onClick = {
+                        if (!tryDocumentLaunch { importJsonLauncher.launch(arrayOf("application/json", "*/*")) })
+                            viewModel.reportSyncImportUnavailable()
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("sync_import_json_button"),
@@ -954,7 +961,10 @@ fun SyncTab(
                 }
 
                 FilledTonalButton(
-                    onClick = { exportM3uLauncher.launch("openradio_playlist.m3u") },
+                    onClick = {
+                        if (!tryDocumentLaunch { exportM3uLauncher.launch("openradio_playlist.m3u") })
+                            viewModel.exportPlaylistToM3uUri(context, null)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("sync_export_m3u_button"),

@@ -1203,15 +1203,19 @@ class RadioViewModel(
     }
 
     // Export / Import for SyncTab
-    fun exportFavoritesToJsonUri(context: Context, uri: Uri) {
+    fun exportFavoritesToJsonUri(context: Context, uri: Uri?) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val favs = stations.value.filter { it.isFavorite }
                 val json = stationListAdapter.toJson(favs)
-                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
-                    it.write(json.toByteArray(Charsets.UTF_8))
+                if (uri == null) {
+                    shareStationExport(context, SharedStationExport.Format.JSON, json)
+                } else {
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
+                        it.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                    _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.export_success, favs.size)
                 }
-                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.export_success, favs.size)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -1239,21 +1243,39 @@ class RadioViewModel(
         }
     }
 
-    fun exportPlaylistToM3uUri(context: Context, uri: Uri) {
+    fun exportPlaylistToM3uUri(context: Context, uri: Uri?) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val favs = stations.value.filter { it.isFavorite }.ifEmpty { stations.value }
                 val (playlist, count) = StationTransfer.playlist(favs)
-                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
-                    it.write(playlist.toByteArray(Charsets.UTF_8))
+                if (uri == null) {
+                    shareStationExport(context, SharedStationExport.Format.M3U, playlist)
+                } else {
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
+                        it.write(playlist.toByteArray(Charsets.UTF_8))
+                    }
+                    _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.m3u_success, count)
                 }
-                _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.m3u_success, count)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<android.app.Application>()).appString(R.string.m3u_error, e.localizedMessage.orEmpty())
             }
         }
+    }
+
+    // Sharing is explicit and never reports a completed save before the user selects a destination.
+    private suspend fun shareStationExport(context: Context, format: SharedStationExport.Format, text: String) {
+        val chooser = SharedStationExport.prepare(context.applicationContext, format, text)
+        withContext(Dispatchers.Main) {
+            context.startActivity(chooser)
+            _syncStatusMessage.value = null
+        }
+    }
+
+    fun reportSyncImportUnavailable() {
+        _syncStatusMessage.value = AppLanguagePreferences.localizedContext(getApplication<Application>())
+            .appString(R.string.settings_operation_error)
     }
 
     fun clearSyncStatusMessage() {
