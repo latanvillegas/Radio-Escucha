@@ -143,11 +143,13 @@ Lee [la política de privacidad y red](docs/PRIVACY.md) y [la auditoría técnic
 | Canal | Situación |
 | --- | --- |
 | [GitHub Releases](https://github.com/latanvillegas/Radio-Escucha/releases/latest) | APK firmados disponibles |
-| [Orion Store](https://github.com/RookieEnough/Orion-Data/issues/3187) | Solicitud de inclusión `#3187`, pendiente de aceptación |
-| [IzzyOnDroid](https://codeberg.org/IzzyOnDroid/repodata/issues/930) | Solicitud de inclusión `#930`, pendiente de aceptación |
+| [Orion Store](https://github.com/RookieEnough/Orion-Data/issues/3187) | Inclusión aprobada el 22-11-2026; [confirmación](https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510) |
+| [IzzyOnDroid](https://codeberg.org/IzzyOnDroid/repodata/issues/930) | Solicitud de inclusión `#930`; respuesta y estado actuales pendientes de verificar (la nota anterior «pendiente de aceptación» no acredita su estado actual) |
 | F-Droid | No incorporado; requiere evaluación de dependencias, licencias y procedimiento de construcción |
 
 Los metadatos para las tiendas se encuentran en [`fastlane/metadata/android/`](fastlane/metadata/android/). También puedes seguir los Releases con [Obtainium](https://github.com/ImranR98/Obtainium), usando la URL de este repositorio.
+
+Seguimiento y plantillas: [Distribution Readiness — 23 plataformas](docs/DISTRIBUTION_READINESS.md) · [Licencias, atribuciones y procedencia](docs/THIRD_PARTY_ATTRIBUTION.md).
 
 Documentación complementaria: [Distribución y firma](docs/DISTRIBUTION.md) · [Recursos para las tiendas](docs/STORE_ASSETS_AND_RELEASE.md) · [Auditoría y privacidad](docs/SECURITY_PRIVACY_AUDIT.md).
 

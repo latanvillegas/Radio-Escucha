@@ -18,9 +18,9 @@ The original captures uploaded by the developer are kept in the Git history. The
 
 The original 691 × 1536 captures exceed IzzyOnDroid's recommended 2:1 maximum ratio. `scripts/prepare_store_assets.py` pads each on the left and right, preserving all visible screen content, to **768 × 1536**; it never crops. Existing screenshots with a valid ratio are left unchanged.
 
-`.github/workflows/store-assets.yml` generates these assets after relevant changes to `main` and commits them. The generated artwork must be present in the commit used for an app Release, because F-Droid and IzzyOnDroid use metadata from the same commit/tag as the APK.
+`.github/workflows/store-assets.yml` runs only on manual dispatch, uploads assets for review, and never commits or pushes. The December validation regenerated icons on a disposable copy and found pixel differences; preserve the existing originals unless a separate visual review authorizes replacement. The generated artwork must be present in the commit used for an app Release, because F-Droid and IzzyOnDroid use metadata from the same commit/tag as the APK.
 
-## Release v1.0.1
+## Release v1.0.1 (historical; do not repeat or retag)
 
 Once assets appear in `main`, create a branch `release/v1.0.1` at the verified `main` commit. GitHub Actions tests, builds and signs an APK, verifies it with `apksigner`, and publishes the release tag `v1.0.1` on success. Do not create the release branch before verifying the image assets.
 
@@ -28,8 +28,10 @@ The app package remains `com.aistudio.radiosenvivo.pxtrkz` and all releases use 
 
 ## Submission after release
 
-- Orion Store: submit an app listing at https://github.com/RookieEnough/Orion-Data/issues with repository link, signed release APK URL, icon, screenshots, package ID, licence and category.
-- IzzyOnDroid: follow https://izzyondroid.org/docs/general/AppInclusionPolicy/ and open a new-inclusion request through its issue tracker. Note that any FOSS/licence review, APK scanners and device testing are performed by maintainers.
+- Orion Store: existing issue #3187 approved on 2026-11-22. Do not resubmit; check the catalogue follows official releases.
+- IzzyOnDroid: follow https://izzyondroid.org/docs/general/AppInclusionPolicy/ and follow the existing issue #930; do not open a duplicate. Its current response has not been verified. Note that any FOSS/licence review, APK scanners and device testing are performed by maintainers.
 - F-Droid: request inclusion separately if all build dependencies and app assets meet its stricter free-software requirements.
 
 No store is guaranteed to accept an application; listing requires a separate review.
+
+For current channel-specific forms and readiness gates see [Distribution Readiness](DISTRIBUTION_READINESS.md).

@@ -1,6 +1,6 @@
 # Store submission package — OpenRadio v1.0.1
 
-> **Archivo histórico:** este documento conserva el paquete inicial v1.0.1 para trazabilidad; el último Release firmado está en https://github.com/latanvillegas/Radio-Escucha/releases/latest. La incidencia vigente de Orion Store se generó con el cliente oficial y es https://github.com/RookieEnough/Orion-Data/issues/3187. No vuelvas a enviar manualmente el JSON de esta página: la antigua incidencia #3159 tenía un formato no aceptado. IzzyOnDroid sigue el proceso en https://codeberg.org/IzzyOnDroid/repodata/issues/930.
+> **Archivo histórico:** este documento conserva el paquete inicial v1.0.1 para trazabilidad; el último Release firmado está en https://github.com/latanvillegas/Radio-Escucha/releases/latest. La incidencia vigente de Orion Store se generó con el cliente oficial y es https://github.com/RookieEnough/Orion-Data/issues/3187. No vuelvas a enviar manualmente el JSON de esta página: la antigua incidencia #3159 tenía un formato no aceptado. Orion aprobó #3187 el 22-11-2026: https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510. IzzyOnDroid sigue el proceso en https://codeberg.org/IzzyOnDroid/repodata/issues/930; su respuesta actual no pudo verificarse. Los textos y caveats de v1.0.1 a continuación son históricos, no instrucciones vigentes. Para nuevas publicaciones usar [Distribution Readiness](DISTRIBUTION_READINESS.md) y [Privacidad](PRIVACY.md).
 
 
 
@@ -23,7 +23,7 @@ The source code, real screenshots, store icon and signed APK have been published
 
 Official submission tracker: https://github.com/RookieEnough/Orion-Data/issues/new
 
-An attempt to create the issue with the GitHub integration resulted in `403 Resource not accessible by integration`. The app is **not submitted or approved** by Orion Store until a user with permission posts the issue.
+An attempt to create the issue with the GitHub integration resulted in `403 Resource not accessible by integration`. This describes the original failed attempt only; the later official issue #3187 was approved on 2026-11-22. Do not submit the historical JSON again.
 
 **Issue title:**
 

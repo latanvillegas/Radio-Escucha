@@ -66,8 +66,8 @@ Consulta [la preparación de recursos](STORE_ASSETS_AND_RELEASE.md) y [la guía 
 | Canal | Estado de referencia |
 | --- | --- |
 | GitHub Releases | APK Release firmado disponible |
-| Orion Store | [Incidencia oficial generada desde la app #3187](https://github.com/RookieEnough/Orion-Data/issues/3187); evaluación pendiente |
-| IzzyOnDroid | [Solicitud #930](https://codeberg.org/IzzyOnDroid/repodata/issues/930); evaluación pendiente |
+| Orion Store | [Incidencia oficial generada desde la app #3187](https://github.com/RookieEnough/Orion-Data/issues/3187); inclusión aprobada el 22-11-2026 ([respuesta](https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510)) |
+| IzzyOnDroid | [Solicitud #930](https://codeberg.org/IzzyOnDroid/repodata/issues/930); respuesta y estado no verificados |
 | F-Droid | No incorporado: requiere auditoría de licencias, fuentes, dependencias y receta de compilación |
 | Obtainium | Permite seguir Releases de https://github.com/latanvillegas/Radio-Escucha |
 
@@ -83,3 +83,7 @@ La incidencia antigua de Orion Store `#3159` se rechazó por **formato de solici
 - La aceptación en IzzyOnDroid y F-Droid está condicionada también a las políticas de procedencia de código, compilación y transparencia del proyecto.
 
 Más detalles: [Privacidad](PRIVACY.md) y [Auditoría técnica](SECURITY_PRIVACY_AUDIT.md).
+
+## Plan multicanal y verificación de desarrollador
+
+Consultar [Distribution Readiness](DISTRIBUTION_READINESS.md) para las 23 plataformas, estados y formularios, y [Licencias y atribuciones](THIRD_PARTY_ATTRIBUTION.md). Mantener paquete, versión y certificado upstream únicos; no activar etiquetas ni ramas release sin autorización. La cuenta limitada de Android Developer Console no equivale a distribución pública verificada ilimitada. No registrar claves temporales.

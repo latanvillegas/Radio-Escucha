@@ -24,3 +24,20 @@ Public catalog logo transcoding is not limited to a fixed host list. Explicit ca
 Discovery uses the public directory's explicit homepage if the station has no supplied favicon. With external lookup and image downloads enabled, its public logo URL can use the existing format converter and the explicit logo domain can supply a fallback favicon, excluding known shared/CDN hosts. Public directory snapshots and SomaFM are eligible for explicit-image conversion; shared channel icons are not inferred. No audio URL or credential is sent to the image service. Other screens keep their existing image policy.
 
 Discovery logo recovery is independent of the music metadata switch. Image download, metered-network and Wi-Fi preferences still control network image loads. Unknown image query parameters do not block domain-only favicon fallback; no such parameters are forwarded to the favicon service. A station-specific image subdomain is no longer rejected merely because of its prefix.
+
+## Store data disclosure and user controls (distribution preparation)
+
+This section summarizes the documented behavior for store questionnaires. It is not a completed store-specific Data Safety declaration; confirm the current release, third-party retention practices and each platform's definitions before submitting.
+
+| Data or event | Purpose and handling |
+| --- | --- |
+| Public IP and network request metadata | Radio streams, directories and auxiliary services receive connection data; IP-based country lookup is only user-requested. Provider retention is not controlled by OpenRadio. |
+| Public station names, homepage domains and eligible image URLs | Station lookup and artwork recovery as described above; no forwarding of private, credential-bearing or stream URLs to image services. |
+| Artist and song title | Optional external music metadata and album/cover lookup according to existing settings; no audio or listening history sent for those lookups. |
+| Favorites, history, custom stations and settings | Local app data; system backup may apply; import/export uses user-selected data. Review local deletion and backup behavior before promising complete erasure. |
+| Version/language catalog requests | GitHub endpoints according to the controls described above; no automatic APK installation. |
+| Feedback drafts | User-initiated public GitHub issue draft; user decides what to send. |
+
+No advertising or analytics SDK is intentionally included; a known-group scan does not prove that third parties do not log requests. Some radio connections are unencrypted HTTP. Do not declare all data encrypted in transit, no data shared, no collection by any third party, or universal suitability for children without a store-specific assessment. A public privacy contact chosen by the maintainer and any required standalone policy page remain to be confirmed. Users can report privacy concerns using the repository issue tracker without posting private information; a dedicated private contact, retention schedule and store-specific declarations are pending owner review.
+
+See [Licenses and third-party attribution](THIRD_PARTY_ATTRIBUTION.md) and [Distribution readiness](DISTRIBUTION_READINESS.md).
