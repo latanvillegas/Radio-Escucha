@@ -135,7 +135,11 @@ object StreamFormatHelper {
             inputEOS = false
         }
 
-        override fun onPositionReset(positionUs: Long, joining: Boolean) {
+        override fun onPositionReset(
+            positionUs: Long,
+            joining: Boolean,
+            sampleStreamIsResetToKeyFrame: Boolean
+        ) {
             inputEOS = false
         }
 
