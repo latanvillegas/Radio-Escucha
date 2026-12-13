@@ -10,6 +10,7 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - 'gradle.properties'
+      - 'README.md'
       - 'scripts/**'
       - 'languages/**'
       - 'language-packs/**'

@@ -112,7 +112,7 @@ Las versiones se declaran en [`gradle/libs.versions.toml`](gradle/libs.versions.
 | Media3 | `1.3.1` |
 | Room | `2.7.0` |
 | Retrofit | `2.12.0` |
-| OkHttp | `4.10.0` |
+| OkHttp | `4.12.1` |
 | DataStore Preferences | `1.1.7` |
 | Coil | `2.7.0` |
 | Robolectric / Roborazzi | `4.16.1` / `1.59.0` |
