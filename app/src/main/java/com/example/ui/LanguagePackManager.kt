@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -205,7 +206,7 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
                                     }
                                 }
                                 Text(stringResource(R.string.language_pack_coverage, entry.strings, LanguagePacks.totalStrings) +
-                                    " · " + String.format(java.util.Locale.getDefault(), "%.1f KiB", entry.bytes / 1024.0),
+                                    " · " + String.format(LocalLocale.current.platformLocale, "%.1f KiB", entry.bytes / 1024.0),
                                     style = MaterialTheme.typography.bodySmall)
                                 if (isInstalled) Text(stringResource(if (upToDate) R.string.settings_language_current
                                     else R.string.language_pack_remote_installed), style = MaterialTheme.typography.bodySmall)

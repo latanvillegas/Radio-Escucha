@@ -56,6 +56,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.example.data.MultiSourceRadioClients
 import com.example.data.MusicMetadata
@@ -532,7 +533,7 @@ class PlaybackService : MediaLibraryService() {
                     CUSTOM_COMMAND_RANDOM, CUSTOM_COMMAND_STOP
                 )
                 if (!PlaybackRequestPolicy.allowsCustomCommand(own, notification, notificationAction)) {
-                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_PERMISSION_DENIED))
+                    return Futures.immediateFuture(SessionResult(SessionError.ERROR_PERMISSION_DENIED))
                 }
                 when (customCommand.customAction) {
                     CUSTOM_COMMAND_PREVIOUS -> playPreviousStationInService()
@@ -542,10 +543,10 @@ class PlaybackService : MediaLibraryService() {
                     CUSTOM_COMMAND_STOP -> stopPlaybackInService()
                     CUSTOM_COMMAND_SLEEP_TIMER -> {
                         val minutes = args.getInt(ARG_SLEEP_MINUTES, 0)
-                        if (minutes !in 0..1440) return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE))
+                        if (minutes !in 0..1440) return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
                         scheduleServiceSleepTimer(minutes)
                     }
-                    else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+                    else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
@@ -557,7 +558,7 @@ class PlaybackService : MediaLibraryService() {
             ): ListenableFuture<LibraryResult<MediaItem>> {
                 if (!PlaybackRequestPolicy.canBrowse(controller.uid == applicationInfo.uid,
                         controller.isTrusted, session.isMediaNotificationController(controller))) {
-                    return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+                    return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED))
                 }
                 val rootItem = MediaItem.Builder()
                     .setMediaId(ROOT_ID)
@@ -582,10 +583,10 @@ class PlaybackService : MediaLibraryService() {
             ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
                 if (!PlaybackRequestPolicy.canBrowse(controller.uid == applicationInfo.uid,
                         controller.isTrusted, session.isMediaNotificationController(controller))) {
-                    return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+                    return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED))
                 }
                 if (page < 0 || pageSize <= 0) {
-                    return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+                    return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
                 }
                 val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
                 serviceScope.launch(Dispatchers.IO) {
@@ -618,7 +619,7 @@ class PlaybackService : MediaLibraryService() {
                             val mediaItems = PlaybackRequestPolicy.page(stations, page, pageSize).map { browseStation(it) }
                             future.set(LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), params))
                         }
-                        else -> future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+                        else -> future.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
                     }
                 }
                 return future
@@ -631,7 +632,7 @@ class PlaybackService : MediaLibraryService() {
             ): ListenableFuture<LibraryResult<MediaItem>> {
                 if (!PlaybackRequestPolicy.canBrowse(controller.uid == applicationInfo.uid,
                         controller.isTrusted, session.isMediaNotificationController(controller))) {
-                    return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+                    return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED))
                 }
                 val future = SettableFuture.create<LibraryResult<MediaItem>>()
                 serviceScope.launch(Dispatchers.IO) {
@@ -640,7 +641,7 @@ class PlaybackService : MediaLibraryService() {
                     if (station != null) {
                         future.set(LibraryResult.ofItem(browseStation(station), null))
                     } else {
-                        future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+                        future.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
                     }
                 }
                 return future
