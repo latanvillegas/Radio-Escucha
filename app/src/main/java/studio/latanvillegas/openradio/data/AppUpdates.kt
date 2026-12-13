@@ -1,6 +1,7 @@
 package studio.latanvillegas.openradio.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
@@ -43,6 +44,7 @@ internal data class AppRelease(val tag: String, val code: Int, val notes: String
 internal object UpdatePolicy {
     const val HOURS = 6L
     const val INTERVAL = HOURS * 60 * 60 * 1000
+    const val CANCEL_RETRY_INTERVAL = 60_000L
     const val RELEASE_IDENTITY = "<!-- openradio-package:studio.latanvillegas.openradio -->"
     private val tagPattern = Regex("^v([1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})$")
     fun code(tag: String): Int? {
@@ -51,6 +53,12 @@ internal object UpdatePolicy {
         return major.toInt() * 1_000_000 + minor.toInt() * 1000 + patch.toInt()
     }
     fun due(now: Long, last: Long): Boolean = last == 0L || (now >= last && now - last >= INTERVAL)
+    fun cancellationRetryDelay(now: Long, cancelledAt: Long): Long =
+        when {
+            cancelledAt <= 0L -> 0L
+            now < cancelledAt -> CANCEL_RETRY_INTERVAL
+            else -> (CANCEL_RETRY_INTERVAL - (now - cancelledAt)).coerceAtLeast(0L)
+        }
     fun shouldOffer(releaseCode: Int, installedCode: Int, omittedCode: Int, manual: Boolean): Boolean =
         releaseCode > installedCode && (manual || releaseCode != omittedCode)
     fun parse(json: JSONObject): AppRelease? {
@@ -97,6 +105,37 @@ internal fun mayCheckProduction(debug: Boolean, official: Boolean, channel: Upda
 internal fun productionUpdateEligible(context: Context): Boolean =
     mayCheckProduction(BuildConfig.DEBUG, BuildConfig.OFFICIAL_RELEASE, currentUpdateChannel(context))
 
+/**
+ * Record a real request before starting network I/O. An ordinary failure or process death
+ * retains the normal throttle; cooperative cancellation restores the previous attempt
+ * and records a short foreground-only cooldown. Callers serialize access with the mutex.
+ */
+internal suspend fun recordReleaseAttempt(
+    prefs: SharedPreferences,
+    clock: () -> Long = System::currentTimeMillis,
+    fetch: suspend () -> JSONObject
+): AppRelease? {
+    currentCoroutineContext().ensureActive()
+    val previousAttempt = prefs.getLong("last_attempt", 0L)
+    if (!prefs.edit().putLong("last_attempt", clock()).remove("cached_release")
+            .remove("last_cancelled_attempt").commit()) {
+        throw IOException("Cannot persist update attempt")
+    }
+    try {
+        val json = fetch()
+        currentCoroutineContext().ensureActive()
+        val release = UpdatePolicy.parse(json)
+        if (release != null) prefs.edit().putString("cached_release", json.toString()).commit()
+        return release
+    } catch (cancelled: CancellationException) {
+        // SharedPreferences.commit is synchronous: no background coroutine is created.
+        // A disk write failure may retain the in-flight attempt on process restart.
+        prefs.edit().putLong("last_attempt", previousAttempt)
+            .putLong("last_cancelled_attempt", clock()).remove("cached_release").commit()
+        throw cancelled
+    }
+}
+
 /** Serialize foreground requests and preserve the six-hour throttle across Activity recreation. */
 internal object ReleaseLookup {
     private val mutex = Mutex()
@@ -118,18 +157,28 @@ internal object ReleaseLookup {
                     runCatching { UpdatePolicy.parse(JSONObject(it)) }.getOrNull()
                 }
             }
-            // Clear stale metadata before a new request; failed attempts also obey the interval.
-            prefs.edit().putLong("last_attempt", now).remove("cached_release").commit()
-            val json = fetch()
-            val release = UpdatePolicy.parse(json)
-            if (release != null) prefs.edit().putString("cached_release", json.toString()).commit()
-            release
+            if (!manual) {
+                val retryDelay = UpdatePolicy.cancellationRetryDelay(now,
+                    prefs.getLong("last_cancelled_attempt", 0L))
+                if (retryDelay > 0L) delay(retryDelay)
+                currentCoroutineContext().ensureActive()
+                if (!ForegroundUpdateConditions.allowed(context,
+                        AdvancedPreferences(context).settings.first().enabled(SettingKey.UPDATE_NOTICES)) ||
+                    !UpdatePolicy.due(System.currentTimeMillis(), prefs.getLong("last_attempt", 0L))) {
+                    return@withLock null
+                }
+            }
+            recordReleaseAttempt(prefs) { fetch() }
         }
     }
 
-    private suspend fun fetch(): JSONObject = suspendCancellableCoroutine { continuation ->
-        val call = client.newCall(Request.Builder()
-            .url("https://api.github.com/repos/latanvillegas/Radio-Escucha/releases/latest")
+    // Internal test seam: the production caller always uses the fixed HTTPS defaults.
+    internal suspend fun fetch(
+        callFactory: Call.Factory = client,
+        url: String = "https://api.github.com/repos/latanvillegas/Radio-Escucha/releases/latest"
+    ): JSONObject = suspendCancellableCoroutine { continuation ->
+        val call = callFactory.newCall(Request.Builder()
+            .url(url)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "OpenRadio")
             .build())

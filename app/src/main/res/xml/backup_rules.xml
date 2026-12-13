@@ -1,2 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<full-backup-content/>
+<!-- Explicit allowlist: no database, history, station URLs, update state or mixed DataStore. -->
+<full-backup-content>
+    <include domain="sharedpref" path="app_language.xml" />
+</full-backup-content>

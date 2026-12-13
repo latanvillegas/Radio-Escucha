@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Same minimal allowlist for cloud and Android device-to-device transfers. -->
 <data-extraction-rules>
-    <cloud-backup/>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="sharedpref" path="app_language.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="app_language.xml" />
+    </device-transfer>
 </data-extraction-rules>

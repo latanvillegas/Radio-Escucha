@@ -165,3 +165,8 @@ Se aceptan incidencias y contribuciones mediante [Issues](https://github.com/lat
 
 El **código original** del proyecto se distribuye bajo [licencia MIT](LICENSE). Los logotipos de emisoras, nombres comerciales, emisiones y otros recursos de terceros conservan sus respectivas titularidades y condiciones.
 
+## Copia de seguridad y privacidad
+
+Auto Backup de Android (API 24–30) y las reglas de nube y transferencia entre dispositivos (API 31+) usan una lista de inclusión explícita: únicamente la preferencia local de idioma anterior a Android 13. El respaldo en nube moderno requiere capacidad de cifrado. No se incluyen la base Room (emisoras, URLs e historial), el DataStore mixto de preferencias, los metadatos de actualizaciones, cachés ni otros archivos privados. Los mecanismos existentes de exportación manual de ajustes y emisoras siguen disponibles; el restablecimiento automático no recupera esos datos. No se configura transferencia hacia iOS.
+
+Las comprobaciones automáticas de actualizaciones siguen limitadas al primer plano. Un intento completado o fallido conserva el intervalo de seis horas; una cancelación cooperativa restaura el intento anterior y permite reintentar tras 60 segundos únicamente mientras la aplicación está en primer plano. Las consultas manuales conservan su política explícita; no se programa trabajo en segundo plano.
