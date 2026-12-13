@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui
 
+import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
 import studio.latanvillegas.openradio.data.LanguagePacks
 
 import studio.latanvillegas.openradio.data.appString
@@ -54,7 +55,7 @@ import studio.latanvillegas.openradio.data.AppFontSize
 import studio.latanvillegas.openradio.data.AppIconSize
 import studio.latanvillegas.openradio.data.AppLanguage
 import studio.latanvillegas.openradio.data.AppTheme
-import studio.latanvillegas.openradio.ui.theme.Surface3D
+import studio.latanvillegas.openradio.ui.theme.paperScreenBackground
 import studio.latanvillegas.openradio.ui.theme.colorSchemeForTheme
 
 @Composable
@@ -171,14 +172,14 @@ internal fun SettingsContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
             )
         },
         containerColor = Color.Transparent,
-        modifier = Modifier.background(Surface3D.ambientScreenBrush())
+        modifier = Modifier.paperScreenBackground()
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.TopCenter) {
             Column(

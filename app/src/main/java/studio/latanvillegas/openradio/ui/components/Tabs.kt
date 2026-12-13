@@ -1,5 +1,8 @@
 package studio.latanvillegas.openradio.ui.components
 
+import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
+import studio.latanvillegas.openradio.ui.theme.paperInputSurface
+import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
 import studio.latanvillegas.openradio.ui.stringResource
 
 import studio.latanvillegas.openradio.R
@@ -171,10 +174,11 @@ fun HomeTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 4.dp)
+                .paperInputSurface(RoundedCornerShape(14.dp))
                 .testTag("home_search_input"),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                focusedContainerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                unfocusedContainerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
             )
         )
 
@@ -221,8 +225,10 @@ fun HomeTab(
                     onClick = { onGenreSelect(genre) },
                     label = { Text(genre, style = MaterialTheme.typography.labelMedium) },
                     shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.paperRaisedSurface(RoundedCornerShape(18.dp), isSelected, 1.dp,
+                        base = if (isSelected) MaterialTheme.colorScheme.primary else null),
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedContainerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.primary,
                         selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                     )
                 )
@@ -321,10 +327,11 @@ fun DiscoverTab(
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .paperInputSurface(RoundedCornerShape(14.dp))
                 .testTag("discover_search_input"),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                focusedContainerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                unfocusedContainerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
             )
         )
 
@@ -343,7 +350,13 @@ fun DiscoverTab(
                         { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                     } else null,
                     shape = RoundedCornerShape(20.dp),
-                    colors = FilterChipDefaults.filterChipColors(
+                    modifier = Modifier.paperRaisedSurface(RoundedCornerShape(20.dp), isSelected, 1.dp,
+                        base = if (isSelected) MaterialTheme.colorScheme.primary else null),
+                    colors = if (LocalPaperTheme.current != null) FilterChipDefaults.filterChipColors(
+                        containerColor = Color.Transparent, selectedContainerColor = Color.Transparent,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+                    ) else FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )

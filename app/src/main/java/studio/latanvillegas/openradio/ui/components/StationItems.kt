@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui.components
 
+import studio.latanvillegas.openradio.ui.theme.paperHeading
 import studio.latanvillegas.openradio.data.SettingKey
 import studio.latanvillegas.openradio.ui.theme.LocalAdvancedSettings
 
@@ -236,7 +237,7 @@ fun StationItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = station.name,
-                    style = MaterialTheme.typography.bodyMedium.copy(
+                    style = paperHeading(MaterialTheme.typography.bodyMedium).copy(
                         fontWeight = FontWeight.Bold,
                         color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
                     ),
@@ -519,7 +520,7 @@ fun RadioBrowserStationItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = station.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(
+                    style = paperHeading(MaterialTheme.typography.bodyLarge).copy(
                         fontWeight = FontWeight.Bold,
                         color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
                     ),

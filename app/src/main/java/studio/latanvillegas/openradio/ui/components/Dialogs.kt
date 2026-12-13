@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.latanvillegas.openradio.data.RadioStation
 import studio.latanvillegas.openradio.ui.PlaybackStatus
-import studio.latanvillegas.openradio.ui.theme.Surface3D
+import studio.latanvillegas.openradio.ui.theme.paperScreenBackground
 import studio.latanvillegas.openradio.ui.theme.card3D
 import studio.latanvillegas.openradio.ui.theme.glassCircle3D
 import studio.latanvillegas.openradio.ui.theme.orbButton3D
@@ -110,7 +110,7 @@ fun FullPlayerScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Surface3D.ambientScreenBrush())
+            .paperScreenBackground()
             .testTag("full_player_viewport")
             .statusBarsPadding()
             .navigationBarsPadding()

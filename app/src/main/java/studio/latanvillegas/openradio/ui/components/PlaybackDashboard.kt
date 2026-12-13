@@ -1,5 +1,7 @@
 package studio.latanvillegas.openradio.ui.components
 
+import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
+import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
 import studio.latanvillegas.openradio.ui.stringResource
 
 import studio.latanvillegas.openradio.R
@@ -116,7 +118,7 @@ fun PlaybackDashboard(
                 ) {
                     IconButton(
                         onClick = onPreviousStation,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 1.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipPrevious,
@@ -128,10 +130,11 @@ fun PlaybackDashboard(
 
                     FilledIconButton(
                         onClick = onTogglePlay,
-                        modifier = Modifier.size(48.dp).semantics { stateDescription = statusLabel },
+                        modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 3.dp,
+                            base = MaterialTheme.colorScheme.primary).semantics { stateDescription = statusLabel },
                         shape = CircleShape,
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
+                            containerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
@@ -152,7 +155,7 @@ fun PlaybackDashboard(
 
                     IconButton(
                         onClick = onNextStation,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 1.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.SkipNext,

@@ -1,5 +1,7 @@
 package studio.latanvillegas.openradio.ui
 
+import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
+import studio.latanvillegas.openradio.ui.theme.paperNavigationSurface
 import studio.latanvillegas.openradio.data.appString
 
 import studio.latanvillegas.openradio.data.SettingKey
@@ -51,7 +53,7 @@ import studio.latanvillegas.openradio.R
 import studio.latanvillegas.openradio.data.RadioStation
 import studio.latanvillegas.openradio.ui.components.*
 import studio.latanvillegas.openradio.ui.theme.LocalIconScale
-import studio.latanvillegas.openradio.ui.theme.Surface3D
+import studio.latanvillegas.openradio.ui.theme.paperScreenBackground
 import studio.latanvillegas.openradio.ui.theme.glassCircle3D
 import studio.latanvillegas.openradio.ui.theme.orbButton3D
 import kotlin.math.roundToInt
@@ -176,7 +178,7 @@ fun RadioApp(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Surface3D.ambientScreenBrush())
+            .paperScreenBackground()
     ) {
         val isTablet = maxWidth >= 600.dp
         val isCompactScreenHeight = maxHeight < 780.dp
@@ -312,8 +314,9 @@ fun RadioApp(
             bottomBar = {
                 if (!isTablet) {
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                        tonalElevation = 8.dp
+                        containerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        modifier = Modifier.paperNavigationSurface(),
+                        tonalElevation = if (LocalPaperTheme.current != null) 0.dp else 8.dp
                     ) {
                         val navItems = listOf(
                             Triple(Icons.Filled.Home, Icons.Outlined.Home, stringResource(R.string.ui_inicio)),
@@ -366,10 +369,11 @@ fun RadioApp(
                             .widthIn(max = 1400.dp)
                     ) {
                         NavigationRail(
-                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                            containerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .width(80.dp),
+                                .width(80.dp)
+                                .paperNavigationSurface(),
                             header = {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Box(

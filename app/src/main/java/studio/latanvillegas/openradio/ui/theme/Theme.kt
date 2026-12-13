@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui.theme
 
+import androidx.compose.ui.text.font.FontFamily
 import studio.latanvillegas.openradio.data.AdvancedSettings
 import studio.latanvillegas.openradio.data.SettingKey
 import studio.latanvillegas.openradio.data.CustomThemePalette
@@ -162,56 +163,11 @@ private val VIVID_VIOLETColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF4D1686)
 )
 
-private val PAPER_SOFT_SEPIAColorScheme = lightColorScheme(
-    primary = Color(0xFF744522), onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE5CBA7), onPrimaryContainer = Color(0xFF3A2616),
-    secondary = Color(0xFF386052), onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE8DCC4), onSecondaryContainer = Color(0xFF382A20),
-    tertiary = Color(0xFF386052), onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFE5CBA7), onTertiaryContainer = Color(0xFF3A2616),
-    background = Color(0xFFF4ECD9), onBackground = Color(0xFF382A20),
-    surface = Color(0xFFFFF8E9), onSurface = Color(0xFF382A20),
-    surfaceVariant = Color(0xFFE8DCC4), onSurfaceVariant = Color(0xFF584637),
-    outline = Color(0xFF8E7459), surfaceTint = Color.Transparent,
-    surfaceBright = Color(0xFFFFF8E9), surfaceDim = Color(0xFFF4ECD9),
-    surfaceContainerLowest = Color(0xFFFFF8E9), surfaceContainerLow = Color(0xFFFFF8E9),
-    surfaceContainer = Color(0xFFFFF8E9), surfaceContainerHigh = Color(0xFFE8DCC4),
-    surfaceContainerHighest = Color(0xFFE8DCC4)
-)
+private val PAPER_SOFT_SEPIAColorScheme = requireNotNull(paperSpecFor(AppTheme.PAPER_SOFT_SEPIA)).scheme()
 
-private val PAPER_AMBER_SEPIAColorScheme = lightColorScheme(
-    primary = Color(0xFF884300), onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFF4CA83), onPrimaryContainer = Color(0xFF3E260A),
-    secondary = Color(0xFF69401C), onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE8CB96), onSecondaryContainer = Color(0xFF392719),
-    tertiary = Color(0xFF69401C), onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFF4CA83), onTertiaryContainer = Color(0xFF3E260A),
-    background = Color(0xFFF1DDB5), onBackground = Color(0xFF392719),
-    surface = Color(0xFFFFF0D2), onSurface = Color(0xFF392719),
-    surfaceVariant = Color(0xFFE8CB96), onSurfaceVariant = Color(0xFF5C432C),
-    outline = Color(0xFF926D40), surfaceTint = Color.Transparent,
-    surfaceBright = Color(0xFFFFF0D2), surfaceDim = Color(0xFFF1DDB5),
-    surfaceContainerLowest = Color(0xFFFFF0D2), surfaceContainerLow = Color(0xFFFFF0D2),
-    surfaceContainer = Color(0xFFFFF0D2), surfaceContainerHigh = Color(0xFFE8CB96),
-    surfaceContainerHighest = Color(0xFFE8CB96)
-)
+private val PAPER_AMBER_SEPIAColorScheme = requireNotNull(paperSpecFor(AppTheme.PAPER_AMBER_SEPIA)).scheme()
 
-private val PAPER_MODERNColorScheme = lightColorScheme(
-    primary = Color(0xFF174EB6), onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD9E5FF), onPrimaryContainer = Color(0xFF12336E),
-    secondary = Color(0xFF006C62), onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE3E8EF), onSecondaryContainer = Color(0xFF192330),
-    tertiary = Color(0xFF006C62), onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFD9E5FF), onTertiaryContainer = Color(0xFF12336E),
-    background = Color(0xFFF2F3F5), onBackground = Color(0xFF192330),
-    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF192330),
-    surfaceVariant = Color(0xFFE3E8EF), onSurfaceVariant = Color(0xFF465263),
-    outline = Color(0xFF758195), surfaceTint = Color.Transparent,
-    surfaceBright = Color(0xFFFFFFFF), surfaceDim = Color(0xFFF2F3F5),
-    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFFFFFFF), surfaceContainerHigh = Color(0xFFE3E8EF),
-    surfaceContainerHighest = Color(0xFFE3E8EF)
-)
+private val PAPER_MODERNColorScheme = requireNotNull(paperSpecFor(AppTheme.PAPER_MODERN)).scheme()
 
 private fun scale(style: TextStyle, scale: Float): TextStyle {
     return style.copy(
@@ -309,9 +265,16 @@ fun MyApplicationTheme(
         onPrimary = if (accent.luminance() > 0.179f) Color.Black else Color.White
     )
 
-    val scaledTypography = scaleTypography(Typography, appFontSize.scale)
+    val paper = paperSpecFor(appTheme, customPalette = palette != null)
+    val typography = scaleTypography(Typography, appFontSize.scale)
+    val scaledTypography = if (paper == null) typography else typography.copy(
+        titleLarge = typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+        titleMedium = typography.titleMedium.copy(fontFamily = FontFamily.Serif),
+        headlineSmall = typography.headlineSmall.copy(fontFamily = FontFamily.Serif)
+    )
 
     CompositionLocalProvider(
+        LocalPaperTheme provides paper,
         LocalIconScale provides appIconSize.scale,
         LocalPureBlackTheme provides (palette == null && appTheme == AppTheme.AMOLED_PURE),
         LocalFlatTheme provides (palette != null || appTheme.isFlat),

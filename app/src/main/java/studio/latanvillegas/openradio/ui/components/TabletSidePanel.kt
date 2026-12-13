@@ -1,5 +1,8 @@
 package studio.latanvillegas.openradio.ui.components
 
+import androidx.compose.ui.graphics.Color
+import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
+import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
 import studio.latanvillegas.openradio.ui.stringResource
 
 import studio.latanvillegas.openradio.R
@@ -65,8 +68,11 @@ fun TabletSidePanel(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .paperRaisedSurface(RoundedCornerShape(16.dp))
                 .testTag("tablet_stats_card"),
-            colors = CardDefaults.cardColors(
+            colors = if (LocalPaperTheme.current != null) CardDefaults.cardColors(
+                containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface
+            ) else CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ),
             shape = RoundedCornerShape(16.dp)
@@ -166,14 +172,15 @@ fun TabletSidePanel(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .paperRaisedSurface(RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(enabled = station != null) {
                                 station?.let { onSelectStation(it) }
                             }
                             .testTag("history_item_${historyItem.id}"),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ),
+                        colors = if (LocalPaperTheme.current != null) CardDefaults.cardColors(
+                            containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface
+                        ) else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
                         Row(

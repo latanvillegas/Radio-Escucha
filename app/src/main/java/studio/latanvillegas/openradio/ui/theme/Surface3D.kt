@@ -274,6 +274,7 @@ fun Modifier.card3D(
     isSelectedOrPlaying: Boolean = false,
     elevation: Dp = if (isSelectedOrPlaying) 10.dp else 5.dp
 ): Modifier {
+    if (LocalPaperTheme.current != null) return paperRaisedSurface(shape, isSelectedOrPlaying, elevation.coerceAtMost(4.dp))
     val primary = MaterialTheme.colorScheme.primary
     val brush = Surface3D.cardBrush(isSelectedOrPlaying)
     val borderBrush = Surface3D.cardBorderBrush(isSelectedOrPlaying)
@@ -296,6 +297,7 @@ fun Modifier.heroDashboard3D(
     shape: Shape = RoundedCornerShape(22.dp),
     elevation: Dp = 12.dp
 ): Modifier {
+    if (LocalPaperTheme.current != null) return paperRaisedSurface(shape, elevation = 5.dp)
     val primary = MaterialTheme.colorScheme.primary
     val brush = Surface3D.heroDashboardBrush()
     val borderBrush = Surface3D.heroDashboardBorderBrush()
@@ -317,6 +319,7 @@ fun Modifier.orbButton3D(
     baseColor: Color = MaterialTheme.colorScheme.primary,
     elevation: Dp = 8.dp
 ): Modifier {
+    if (LocalPaperTheme.current != null) return paperRaisedSurface(CircleShape, elevation = 4.dp, base = baseColor)
     val brush = Surface3D.convexOrbBrush(baseColor)
     val borderBrush = Surface3D.convexOrbBorderBrush(baseColor)
 
@@ -336,6 +339,7 @@ fun Modifier.orbButton3D(
 fun Modifier.glassCircle3D(
     elevation: Dp = 4.dp
 ): Modifier {
+    if (LocalPaperTheme.current != null) return paperRaisedSurface(CircleShape, elevation = 2.dp)
     val primary = MaterialTheme.colorScheme.primary
     val brush = Surface3D.glassButtonBrush()
     val borderBrush = Surface3D.cardBorderBrush(isSelectedOrPlaying = false)
