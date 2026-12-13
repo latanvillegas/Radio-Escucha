@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.latanvillegas.openradio.data.PlaybackHistory
@@ -48,6 +50,30 @@ import studio.latanvillegas.openradio.ui.theme.glassCircle3D
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+// Reserve enough space for the thumbnail, text and accessible 48 dp actions.
+@Composable
+private fun stackStationActions(
+    width: Dp,
+    horizontalPadding: Dp,
+    thumbnailSize: Dp,
+    textGap: Dp,
+    actionCount: Int,
+    titleSize: TextUnit
+): Boolean {
+    val titleWidth = with(LocalDensity.current) { titleSize.toDp() } * 6f
+    val minimumTextWidth = maxOf(96.dp, titleWidth)
+    val requiredWidth = horizontalPadding * 2 + thumbnailSize + textGap +
+        48.dp * actionCount + minimumTextWidth
+    return width < requiredWidth
+}
+
+@Composable
+private fun stationVerticalPadding(): Dp = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) {
+    "compact" -> 4.dp
+    "comfortable" -> 14.dp
+    else -> 8.dp
+}
 
 @Composable
 fun StationItem(
@@ -85,8 +111,10 @@ fun StationItem(
             .semantics { stateDescription = statusLabel }
             .testTag("station_card_${station.id}")
     ) {
-        val stacked = maxWidth < (if (station.isCustom && onTogglePinned != null && station.isFavorite) 440.dp else if (station.isCustom || onTogglePinned != null) 392.dp else 344.dp) ||
-            LocalDensity.current.fontScale > 1.25f || MaterialTheme.typography.bodyMedium.fontSize.value > 18f
+        val actionCount = 2 + (if (station.isCustom) 1 else 0) +
+            (if (onTogglePinned != null && station.isFavorite) 1 else 0)
+        val stacked = stackStationActions(maxWidth, 10.dp, 44.dp, 10.dp,
+            actionCount, MaterialTheme.typography.bodyMedium.fontSize)
         val controls: @Composable () -> Unit = {
             if (onTogglePinned != null && station.isFavorite) {
                 IconButton(
@@ -146,7 +174,7 @@ fun StationItem(
                 }
             }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) { "compact" -> 4.dp; "comfortable" -> 14.dp; else -> 8.dp })) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = stationVerticalPadding())) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // 3D Raised Radio Thumbnail
             Box(
@@ -401,8 +429,8 @@ fun RadioBrowserStationItem(
             .semantics { stateDescription = statusLabel }
             .testTag("radio_browser_item_${station.id}")
     ) {
-        val stacked = maxWidth < 300.dp ||
-            LocalDensity.current.fontScale > 1.25f || MaterialTheme.typography.bodyMedium.fontSize.value > 18f
+        val stacked = stackStationActions(maxWidth, 12.dp, 48.dp, 12.dp,
+            2, MaterialTheme.typography.bodyLarge.fontSize)
         val controls: @Composable () -> Unit = {
             IconButton(
                 onClick = { onShare(station) },
@@ -432,7 +460,7 @@ fun RadioBrowserStationItem(
                 )
             }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = when (LocalAdvancedSettings.current[SettingKey.DENSITY]) { "compact" -> 6.dp; "comfortable" -> 18.dp; else -> 12.dp })) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = stationVerticalPadding())) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier

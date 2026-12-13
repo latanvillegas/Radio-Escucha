@@ -1,6 +1,7 @@
 package studio.latanvillegas.openradio
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -17,7 +18,10 @@ import androidx.compose.ui.unit.dp
 import studio.latanvillegas.openradio.data.AppFontSize
 import studio.latanvillegas.openradio.data.RadioStation
 import studio.latanvillegas.openradio.ui.components.StationItem
+import studio.latanvillegas.openradio.ui.components.RadioBrowserStationItem
 import studio.latanvillegas.openradio.ui.theme.MyApplicationTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +34,59 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "en-rUS-w360dp-h640dp")
 class AccessibilityLayoutTest {
     @get:Rule val compose = createComposeRule()
+
+    private fun showListCards(width: Int, fontScale: Float, appFontSize: AppFontSize) {
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = fontScale)) {
+                MyApplicationTheme(appFontSize = appFontSize, allowImageDownloads = false) {
+                    Column(Modifier.width(width.dp)) {
+                        StationItem(RadioStation(id = 41, name = "Radio Station", url = "https://example.org/live",
+                            genre = "Pop", country = "Peru", isCustom = false),
+                            isPlaying = false, isBuffering = false, onSelect = {}, onToggleFavorite = {},
+                            onDelete = {}, onShare = {})
+                        RadioBrowserStationItem(RadioStation(id = 42, name = "Radio Station",
+                            url = "https://example.org/live", genre = "Pop", country = "Peru"),
+                            isPlaying = false, isBuffering = false, isSaved = false,
+                            onSelect = {}, onSave = {}, onShare = {})
+                    }
+                }
+            }
+        }
+    }
+
+    private fun assertInlineActions(cardTag: String, vararg actionTags: String) {
+        val card = compose.onNodeWithTag(cardTag).fetchSemanticsNode().boundsInRoot
+        for (tag in actionTags) {
+            val action = compose.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertEquals("Action must be vertically centered in the station row",
+                card.center.y, action.center.y, 2f)
+        }
+    }
+
+    @Test fun normalWidthKeepsHomeAndDiscoverCardsCompact() {
+        showListCards(width = 290, fontScale = 1f, appFontSize = AppFontSize.NORMAL)
+        assertInlineActions("station_card_41", "share_button_41", "favorite_button_41")
+        assertInlineActions("radio_browser_item_42", "share_browser_button_42", "save_browser_button_42")
+        val home = compose.onNodeWithTag("station_card_41").fetchSemanticsNode().boundsInRoot
+        val discover = compose.onNodeWithTag("radio_browser_item_42").fetchSemanticsNode().boundsInRoot
+        assertEquals("Normal rows should have the same height", home.height, discover.height, 2f)
+    }
+
+    @Test fun largeTextFitsInlineWhenTabletPaneIsWideEnough() {
+        showListCards(width = 360, fontScale = 1.3f, appFontSize = AppFontSize.GRANDE)
+        assertInlineActions("station_card_41", "share_button_41", "favorite_button_41")
+        assertInlineActions("radio_browser_item_42", "share_browser_button_42", "save_browser_button_42")
+    }
+
+    @Test fun narrowDiscoverCardRetainsAccessibleStackedActions() {
+        showListCards(width = 240, fontScale = 1.3f, appFontSize = AppFontSize.GRANDE)
+        val card = compose.onNodeWithTag("radio_browser_item_42").fetchSemanticsNode().boundsInRoot
+        val action = compose.onNodeWithTag("save_browser_button_42").assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("share_browser_button_42").assertIsDisplayed()
+        assertTrue("Actions should move below the text only when necessary", action.center.y > card.center.y)
+    }
 
     @Test fun narrowLargeFontCardKeepsAllActionsAndFavoriteState() {
         compose.setContent {
