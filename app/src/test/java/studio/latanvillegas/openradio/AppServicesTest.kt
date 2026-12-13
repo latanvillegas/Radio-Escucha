@@ -21,7 +21,8 @@ class AppServicesTest {
         .put("draft", false)
         .put("prerelease", false)
         .put("html_url", "$OPENRADIO_PROJECT/releases/tag/$tag")
-        .put("body", "## Changes\n- Improvements")
+        .put("published_at", "2026-12-13T00:00:00Z")
+        .put("body", "${UpdatePolicy.RELEASE_IDENTITY}\n## Changes\n- Improvements")
         .put("assets", JSONArray()
             .put(JSONObject().put("name", "OpenRadio-$tag.apk").put("size", 2000000))
             .put(JSONObject().put("name", "OpenRadio-$tag.apk.sha256").put("size", 120)))
@@ -42,6 +43,8 @@ class AppServicesTest {
         assertNull(UpdatePolicy.parse(release().put("draft", true)))
         assertNull(UpdatePolicy.parse(release().put("html_url", "https://other.example/releases/tag/v1.2.3")))
         assertNull(UpdatePolicy.parse(release().put("assets", JSONArray())))
+        assertNull(UpdatePolicy.parse(release().put("body", "Legacy package release")))
+        assertNull(UpdatePolicy.parse(release().put("published_at", "")))
     }
 
     @Test fun throttleAndOmissionApplyOnlyToAutomaticChecksAndNewerVersion() {
@@ -60,6 +63,36 @@ class AppServicesTest {
         assertEquals(UpdateChannel.PLAY, updateChannel("com.android.vending"))
         assertEquals(UpdateChannel.FDROID, updateChannel("org.fdroid.fdroid"))
         assertEquals(UpdateChannel.OTHER, updateChannel("unknown.store"))
+        assertEquals(UpdateChannel.OTHER, updateChannel("dev.imranr.obtainium"))
+    }
+
+    @Test fun productionChecksExcludeTestBuildsAndManagedStores() {
+        assertTrue(mayCheckProduction(false, true, UpdateChannel.GITHUB))
+        assertFalse(mayCheckProduction(true, true, UpdateChannel.GITHUB))
+        assertFalse(mayCheckProduction(false, false, UpdateChannel.GITHUB))
+        for (channel in listOf(UpdateChannel.PLAY, UpdateChannel.FDROID, UpdateChannel.OTHER)) {
+            assertFalse(mayCheckProduction(false, true, channel))
+        }
+        assertEquals(6L, UpdatePolicy.HOURS)
+        assertEquals(21_600_000L, UpdatePolicy.INTERVAL)
+    }
+
+    @Test fun notificationClaimsPersistAndRespectOmittedAndInstalledVersions() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("test_release_notice_claims", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        try {
+            assertFalse(UpdateNotificationPolicy.claim(prefs, 100, 100))
+            assertTrue(UpdateNotificationPolicy.claim(prefs, 101, 100))
+            assertFalse(UpdateNotificationPolicy.claim(prefs, 101, 100))
+            assertFalse(UpdateNotificationPolicy.claim(prefs, 100, 99))
+            prefs.edit().putInt("omitted_code", 102).commit()
+            assertFalse(UpdateNotificationPolicy.claim(prefs, 102, 100))
+            assertTrue(UpdateNotificationPolicy.claim(prefs, 103, 100))
+            assertEquals(103, prefs.getInt("last_notified_code", -1))
+        } finally {
+            prefs.edit().clear().commit()
+        }
     }
 
     @Test fun incompleteSuggestionsAndDistinctFeedbackDrafts() {

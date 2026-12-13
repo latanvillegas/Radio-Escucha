@@ -89,3 +89,7 @@ Más detalles: [Privacidad](PRIVACY.md) y [Auditoría técnica](SECURITY_PRIVACY
 Consultar [Distribution Readiness](DISTRIBUTION_READINESS.md) para las 23 plataformas, estados y formularios, y [Licencias y atribuciones](THIRD_PARTY_ATTRIBUTION.md). Mantener paquete, versión y certificado upstream únicos; no activar etiquetas ni ramas release sin autorización. La cuenta limitada de Android Developer Console no equivale a distribución pública verificada ilimitada. No registrar claves temporales.
 
 No presentar la APK v1.0.2 como el nuevo package ID ni registrar la clave temporal en Android Developer Console. Las fichas y los feeds existentes deben coordinar la transición antes de publicar.
+
+## Avisos y actualización multitienda
+
+La fuente oficial se mantiene en GitHub Releases. El mecanismo directo utiliza WorkManager y una marca de identidad del paquete en las notas del Release; no publica ni actualiza tiendas automáticamente. Consultar [UPDATE_DISTRIBUTION.md](UPDATE_DISTRIBUTION.md) antes de autorizar una nueva versión. No registrar ni distribuir la APK privada.

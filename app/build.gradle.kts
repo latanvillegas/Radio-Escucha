@@ -24,8 +24,17 @@ android {
             }
         val requestedName = providers.gradleProperty("APP_VERSION_NAME").orNull
         versionName = requestedName ?: "1.0.0"
-        // Branch test APKs deliberately omit release version properties and use disposable keys.
-        buildConfigField("boolean", "OFFICIAL_RELEASE", (requestedCode != null && requestedName != null).toString())
+        // Only the explicitly authorized production workflow sets this flag.
+        val officialRequested = providers.gradleProperty("APP_OFFICIAL_RELEASE").orNull == "true"
+        if (officialRequested) {
+            require(requestedName != null && requestedCode != null)
+            val match = requireNotNull(Regex("([1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})").matchEntire(requestedName))
+            val (major, minor, patch) = match.destructured
+            require(requestedCode.toInt() == major.toInt() * 1_000_000 + minor.toInt() * 1000 + patch.toInt())
+            require(listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD",
+                "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD").all { !System.getenv(it).isNullOrBlank() })
+        }
+        buildConfigField("boolean", "OFFICIAL_RELEASE", officialRequested.toString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -120,6 +129,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.moshi.kotlin)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.media3.common)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)

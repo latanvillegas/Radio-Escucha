@@ -104,6 +104,28 @@ class ReadmeIntegrityTest(unittest.TestCase):
         self.assertIn(f"-keep class {package}.data.**",
                       (ROOT / "app/proguard-rules.pro").read_text(encoding="utf-8"))
 
+    def test_release_notice_workflow_is_explicit_and_identity_bound(self):
+        gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        catalog = CATALOG.read_text(encoding="utf-8")
+        workflow = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+        validation, production = workflow.split("\n  release:\n", 1)
+        self.assertIn('workManager = "2.12.0"', catalog)
+        self.assertIn("implementation(libs.androidx.work.runtime.ktx)", gradle)
+        self.assertIn('gradleProperty("APP_OFFICIAL_RELEASE")', gradle)
+        self.assertNotIn("APP_OFFICIAL_RELEASE=true", validation)
+        self.assertIn("APP_OFFICIAL_RELEASE=true", production)
+        self.assertIn("<!-- openradio-package:studio.latanvillegas.openradio -->", production)
+        self.assertIn("dump badging", production)
+        for name in ("android-branch-test.yml", "android-validation.yml"):
+            source = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            self.assertNotIn("APP_OFFICIAL_RELEASE=true", source)
+        worker = (ROOT / "app/src/main/java/studio/latanvillegas/openradio/data/ReleaseNoticeWorker.kt").read_text(encoding="utf-8")
+        self.assertIn("ExistingPeriodicWorkPolicy.KEEP", worker)
+        self.assertIn("NetworkType.CONNECTED", worker)
+        self.assertIn("cancelUniqueWork", worker)
+        self.assertIn("FLAG_IMMUTABLE", worker)
+        self.assertNotIn("REQUEST_INSTALL_PACKAGES", worker)
+
     def test_release_is_not_claimed_store_approved(self):
         readme = README.read_text(encoding="utf-8")
         self.assertIn("Solicitud de inclusión", readme)

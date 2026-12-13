@@ -280,3 +280,7 @@ El titular informa que dispone de cuenta limitada para estudiantes. No se ha com
 7. Gates pendientes: respuesta Izzy, procedencia, licencias/notices completos, derechos de imágenes/emisiones, elegibilidad ADV y por tienda, continuidad de firma, changelog y autorización de release.
 
 Complementos: [Licencias y atribuciones](THIRD_PARTY_ATTRIBUTION.md), [Privacidad](PRIVACY.md), [Distribución](DISTRIBUTION.md).
+
+## Actualizaciones de tiendas
+
+Consultar [UPDATE_DISTRIBUTION.md](UPDATE_DISTRIBUTION.md) para la secuencia de publicación, la comprobación de identidad/firma, los canales que siguen la fuente y los que requieren su propia entrega. No se han configurado credenciales ni automatizaciones externas.

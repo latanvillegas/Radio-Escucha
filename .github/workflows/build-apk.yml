@@ -230,7 +230,7 @@ jobs:
           set -euo pipefail
           ./gradlew :app:assembleRelease \
             -PAPP_VERSION_NAME="$APP_VERSION_NAME" \
-            -PAPP_VERSION_CODE="$APP_VERSION_CODE" --no-daemon
+            -PAPP_VERSION_CODE="$APP_VERSION_CODE" -PAPP_OFFICIAL_RELEASE=true --no-daemon
       - name: Verify signature and prepare published assets
         shell: bash
         run: |
@@ -240,6 +240,10 @@ jobs:
           signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$signer"
           "$signer" verify --verbose --print-certs "$apk"
+          aapt2="$(dirname "$signer")/aapt2"
+          test -x "$aapt2"
+          badging="$("$aapt2" dump badging "$apk")"
+          printf '%s\n' "$badging" | grep -F "package: name='studio.latanvillegas.openradio' versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'"
           mkdir -p dist
           cp "$apk" "dist/OpenRadio-$RELEASE_TAG.apk"
           (cd dist && sha256sum "OpenRadio-$RELEASE_TAG.apk" > "OpenRadio-$RELEASE_TAG.apk.sha256")
@@ -251,5 +255,7 @@ jobs:
           files: |
             dist/OpenRadio-*.apk
             dist/OpenRadio-*.sha256
+          body: |
+            <!-- openradio-package:studio.latanvillegas.openradio -->
           generate_release_notes: true
           fail_on_unmatched_files: true

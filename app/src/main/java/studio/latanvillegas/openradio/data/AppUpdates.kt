@@ -1,6 +1,11 @@
 package studio.latanvillegas.openradio.data
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.onEach
 import android.os.Build
 import studio.latanvillegas.openradio.BuildConfig
 import kotlinx.coroutines.CancellationException
@@ -32,7 +37,9 @@ internal data class AppRelease(val tag: String, val code: Int, val notes: String
 }
 
 internal object UpdatePolicy {
-    const val INTERVAL = 24L * 60 * 60 * 1000
+    const val HOURS = 6L
+    const val INTERVAL = HOURS * 60 * 60 * 1000
+    const val RELEASE_IDENTITY = "<!-- openradio-package:studio.latanvillegas.openradio -->"
     private val tagPattern = Regex("^v([1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})$")
     fun code(tag: String): Int? {
         val match = tagPattern.matchEntire(tag) ?: return null
@@ -44,6 +51,8 @@ internal object UpdatePolicy {
         releaseCode > installedCode && (manual || releaseCode != omittedCode)
     fun parse(json: JSONObject): AppRelease? {
         if (json.optBoolean("draft", true) || json.optBoolean("prerelease", true)) return null
+        if (json.optString("published_at").isBlank()) return null
+        if (json.optString("body").lineSequence().none { it.trim() == RELEASE_IDENTITY }) return null
         val tag = json.optString("tag_name")
         val code = code(tag) ?: return null
         if (json.optString("html_url") != "$OPENRADIO_PROJECT/releases/tag/$tag") return null
@@ -53,7 +62,7 @@ internal object UpdatePolicy {
         }
         if ("OpenRadio-$tag.apk" !in names || "OpenRadio-$tag.apk.sha256" !in names) return null
         val notes = json.optString("body").lineSequence().map { it.trim() }
-            .filter { it.isNotEmpty() && !it.startsWith("#") && !it.startsWith("**Full Changelog") }
+            .filter { it.isNotEmpty() && !it.startsWith("#") && !it.startsWith("**Full Changelog") && !it.startsWith("<!--") }
             .take(3).joinToString("\n").take(500)
         return AppRelease(tag, code, notes)
     }
@@ -63,10 +72,80 @@ internal enum class UpdateChannel { GITHUB, PLAY, FDROID, OTHER }
 internal fun updateChannel(installer: String?): UpdateChannel = when (installer) {
     null, "com.android.packageinstaller", "com.google.android.packageinstaller",
     "com.android.permissioncontroller", "com.google.android.permissioncontroller",
-    "com.android.shell", "dev.imranr.obtainium" -> UpdateChannel.GITHUB
+    "com.android.shell" -> UpdateChannel.GITHUB
+    "dev.imranr.obtainium" -> UpdateChannel.OTHER
     "com.android.vending" -> UpdateChannel.PLAY
     "org.fdroid.fdroid", "com.looker.droidify", "com.machiav3lli.fdroid" -> UpdateChannel.FDROID
     else -> UpdateChannel.OTHER
+}
+
+/** Unknown named installers are store-managed; null preserves direct/sideload support. */
+@Suppress("DEPRECATION")
+internal fun currentUpdateChannel(context: Context): UpdateChannel = runCatching {
+    updateChannel(if (Build.VERSION.SDK_INT >= 30)
+        context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+    else context.packageManager.getInstallerPackageName(context.packageName))
+}.getOrDefault(UpdateChannel.OTHER)
+
+internal fun mayCheckProduction(debug: Boolean, official: Boolean, channel: UpdateChannel): Boolean =
+    !debug && official && channel == UpdateChannel.GITHUB
+
+internal fun productionUpdateEligible(context: Context): Boolean =
+    mayCheckProduction(BuildConfig.DEBUG, BuildConfig.OFFICIAL_RELEASE, currentUpdateChannel(context))
+
+/** Serialize foreground/worker requests and share a six-hour persisted response cache. */
+internal object ReleaseLookup {
+    private val mutex = Mutex()
+    private val client = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS).callTimeout(20, TimeUnit.SECONDS)
+        .followRedirects(false).followSslRedirects(false).build()
+
+    suspend fun check(context: Context, manual: Boolean): AppRelease? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (!productionUpdateEligible(context)) return@withLock null
+            val prefs = context.getSharedPreferences("update_checks", Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            if (!manual && !UpdatePolicy.due(now, prefs.getLong("last_attempt", 0L))) {
+                return@withLock prefs.getString("cached_release", null)?.let {
+                    runCatching { UpdatePolicy.parse(JSONObject(it)) }.getOrNull()
+                }
+            }
+            // Clear stale metadata before a new request; failed attempts also obey the interval.
+            prefs.edit().putLong("last_attempt", now).remove("cached_release").commit()
+            val json = fetch()
+            val release = UpdatePolicy.parse(json)
+            if (release != null) prefs.edit().putString("cached_release", json.toString()).commit()
+            release
+        }
+    }
+
+    private suspend fun fetch(): JSONObject = suspendCancellableCoroutine { continuation ->
+        val call = client.newCall(Request.Builder()
+            .url("https://api.github.com/repos/latanvillegas/Radio-Escucha/releases/latest")
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "OpenRadio")
+            .build())
+        continuation.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                if (continuation.isActive) continuation.resumeWithException(e)
+            }
+            override fun onResponse(call: Call, response: Response) {
+                try {
+                    val result = response.use {
+                        if (!it.isSuccessful) throw IOException("Release request failed")
+                        val body = it.body ?: throw IOException("Empty response")
+                        val source = body.source()
+                        if (source.request(256L * 1024 + 1)) throw IOException("Release response too large")
+                        JSONObject(source.readUtf8())
+                    }
+                    if (continuation.isActive) continuation.resume(result)
+                } catch (error: Exception) {
+                    if (continuation.isActive) continuation.resumeWithException(error)
+                }
+            }
+        })
+    }
 }
 
 internal sealed interface UpdateStatus {
@@ -86,16 +165,7 @@ internal class AppUpdateCoordinator(context: Context) {
     private val _status = MutableStateFlow<UpdateStatus>(UpdateStatus.Idle)
     val status = _status.asStateFlow()
     private val requests = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
-    private val client = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS).callTimeout(20, TimeUnit.SECONDS)
-        .followRedirects(false).followSslRedirects(false).build()
-
-    @Suppress("DEPRECATION")
-    val channel: UpdateChannel = runCatching {
-        updateChannel(if (Build.VERSION.SDK_INT >= 30)
-            app.packageManager.getInstallSourceInfo(app.packageName).installingPackageName
-        else app.packageManager.getInstallerPackageName(app.packageName))
-    }.getOrDefault(UpdateChannel.OTHER)
+    val channel: UpdateChannel get() = currentUpdateChannel(app)
 
     val storeUrl: String? get() = when (channel) {
         UpdateChannel.PLAY -> "market://details?id=${app.packageName}"
@@ -108,13 +178,16 @@ internal class AppUpdateCoordinator(context: Context) {
 
     fun omit(release: AppRelease) {
         preferences.edit().putInt("omitted_code", release.code).apply()
+        UpdateNotifications.cancel(app)
         _status.value = UpdateStatus.Idle
     }
 
     /** Caller must collect only while the Activity is STARTED. Cancellation cancels the HTTP call. */
     suspend fun whileVisible() {
         val noticeChanges = advanced.settings.map { it.enabled(SettingKey.UPDATE_NOTICES) }
-            .distinctUntilChanged().map { false }
+            .distinctUntilChanged()
+            .onEach { UpdateSchedule.sync(app, it) }
+            .map { false }
         merge(noticeChanges, requests).collectLatest { manual ->
             val enabled = advanced.settings.first().enabled(SettingKey.UPDATE_NOTICES)
             if (!manual && !enabled) {
@@ -129,12 +202,9 @@ internal class AppUpdateCoordinator(context: Context) {
                 if (manual) _status.value = UpdateStatus.TestBuild
                 return@collectLatest
             }
-            val now = System.currentTimeMillis()
-            if (!manual && !UpdatePolicy.due(now, preferences.getLong("last_attempt", 0L))) return@collectLatest
-            preferences.edit().putLong("last_attempt", now).apply()
             _status.value = UpdateStatus.Checking
             try {
-                val release = fetch()
+                val release = ReleaseLookup.check(app, manual)
                 currentCoroutineContext().ensureActive()
                 val stillEnabled = advanced.settings.first().enabled(SettingKey.UPDATE_NOTICES)
                 _status.value = when {
@@ -154,31 +224,4 @@ internal class AppUpdateCoordinator(context: Context) {
         }
     }
 
-    private suspend fun fetch(): AppRelease? = suspendCancellableCoroutine { continuation ->
-        val call = client.newCall(Request.Builder()
-            .url("https://api.github.com/repos/latanvillegas/Radio-Escucha/releases/latest")
-            .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "OpenRadio")
-            .build())
-        continuation.invokeOnCancellation { call.cancel() }
-        call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                if (continuation.isActive) continuation.resumeWithException(e)
-            }
-            override fun onResponse(call: Call, response: Response) {
-                try {
-                    val result = response.use {
-                        if (!it.isSuccessful) throw IOException("Release request failed")
-                        val body = it.body ?: throw IOException("Empty response")
-                        val source = body.source()
-                        if (source.request(256L * 1024 + 1)) throw IOException("Release response too large")
-                        UpdatePolicy.parse(JSONObject(source.readUtf8()))
-                    }
-                    if (continuation.isActive) continuation.resume(result)
-                } catch (error: Exception) {
-                    if (continuation.isActive) continuation.resumeWithException(error)
-                }
-            }
-        })
-    }
 }

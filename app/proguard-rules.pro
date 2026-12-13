@@ -31,3 +31,6 @@
 -keep class com.caverock.androidsvg.** { *; }
 -keep class coil.util.** { *; }
 
+
+# Persisted WorkManager class name must survive R8 and app upgrades.
+-keep class studio.latanvillegas.openradio.data.ReleaseNoticeWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }

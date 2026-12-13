@@ -140,6 +140,10 @@ Los lanzamientos `vMAJOR.MINOR.PATCH` generan un APK de producción firmado, ver
 
 Lee [la política de privacidad y red](docs/PRIVACY.md) y [la auditoría técnica y sus limitaciones](docs/SECURITY_PRIVACY_AUDIT.md).
 
+## Avisos de actualizaciones
+
+Las compilaciones oficiales de distribución directa consultan versiones estables de GitHub y pueden mostrar una notificación periódica mediante WorkManager, sin Firebase. El intervalo nominal es de seis horas y Android puede diferirlo. El usuario controla los avisos y el permiso de notificaciones; no se descarga ni instala ninguna APK automáticamente. Las tiendas y gestores mantienen su propio mecanismo. [Política y procedimiento de distribución](docs/UPDATE_DISTRIBUTION.md).
+
 ## Distribución
 
 | Canal | Situación |
