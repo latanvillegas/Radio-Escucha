@@ -24,11 +24,11 @@ The original 691 × 1536 captures exceed IzzyOnDroid's recommended 2:1 maximum r
 
 Once assets appear in `main`, create a branch `release/v1.0.1` at the verified `main` commit. GitHub Actions tests, builds and signs an APK, verifies it with `apksigner`, and publishes the release tag `v1.0.1` on success. Do not create the release branch before verifying the image assets.
 
-The app package remains `com.aistudio.radiosenvivo.pxtrkz` and all releases use the same signing key.
+Historical releases retain their original package and signing key. The development candidate changes the package to `studio.latanvillegas.openradio`; it is not yet published. See [identity migration](IDENTITY_MIGRATION.md).
 
 ## Submission after release
 
-- Orion Store: existing issue #3187 approved on 2026-11-22. Do not resubmit; check the catalogue follows official releases.
+- Orion Store: existing issue #3187 approved on 2026-11-22 for the previous package. Do not resubmit; check the catalogue follows official releases.
 - IzzyOnDroid: follow https://izzyondroid.org/docs/general/AppInclusionPolicy/ and follow the existing issue #930; do not open a duplicate. Its current response has not been verified. Note that any FOSS/licence review, APK scanners and device testing are performed by maintainers.
 - F-Droid: request inclusion separately if all build dependencies and app assets meet its stricter free-software requirements.
 

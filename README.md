@@ -11,7 +11,7 @@
 [![MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Android 7+](https://img.shields.io/badge/Android-7.0%2B-blue.svg)](app/build.gradle.kts)
 
-[**Descargar APK firmado**](https://github.com/latanvillegas/Radio-Escucha/releases/latest) · [**Ver código**](app/src/main/java/com/example/) · [**Reportar un problema**](https://github.com/latanvillegas/Radio-Escucha/issues)
+[**Descargar APK firmado**](https://github.com/latanvillegas/Radio-Escucha/releases/latest) · [**Ver código**](app/src/main/java/studio/latanvillegas/openradio/) · [**Reportar un problema**](https://github.com/latanvillegas/Radio-Escucha/issues)
 
 </div>
 
@@ -49,7 +49,9 @@ No se anuncian funciones de **grabación de emisoras** ni **alarma despertador**
 2. Descarga `OpenRadio-vX.Y.Z.apk` (el APK de producción firmado). Puedes contrastar el archivo `.sha256` publicado en el mismo Release.
 3. Instala el APK en Android 7.0 (API 24) o superior. Android puede solicitar que permitas instalaciones desde tu navegador o gestor de archivos.
 
-**Actualizaciones:** utiliza los APK Release firmados con la misma clave. Un APK Debug con firma diferente no se actualiza directamente sobre un APK Release; haz una copia de tus datos antes de desinstalar una versión con firma distinta.
+**Migración de identidad:** el candidato en `dev` utiliza `studio.latanvillegas.openradio`, basado en el dominio `latanvillegas.studio`. La Release pública v1.0.2 conserva el paquete anterior. Android trata ambas identidades como aplicaciones distintas. Exporta los datos compatibles, instala la nueva app junto a la anterior e importa y verifica antes de desinstalar la antigua. Consulta [Migración de identidad](docs/IDENTITY_MIGRATION.md).
+
+**Actualizaciones:** utiliza los APK Release firmados con la misma clave y el mismo identificador. Un APK Debug con firma diferente no se actualiza directamente sobre un APK Release; haz una copia de tus datos antes de desinstalar una versión con firma distinta.
 
 ## Compilar desde el código fuente
 
@@ -79,7 +81,7 @@ Para comprobar localmente la variante minificada sin publicar:
 ## Arquitectura y stack
 
 ```text
-app/src/main/java/com/example/
+app/src/main/java/studio/latanvillegas/openradio/
 ├── MainActivity.kt              Entrada Android y UI
 ├── ui/
 │   ├── RadioApp.kt               Navegación y pantallas Compose
@@ -143,8 +145,8 @@ Lee [la política de privacidad y red](docs/PRIVACY.md) y [la auditoría técnic
 | Canal | Situación |
 | --- | --- |
 | [GitHub Releases](https://github.com/latanvillegas/Radio-Escucha/releases/latest) | APK firmados disponibles |
-| [Orion Store](https://github.com/RookieEnough/Orion-Data/issues/3187) | Inclusión aprobada el 22-11-2026; [confirmación](https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510) |
-| [IzzyOnDroid](https://codeberg.org/IzzyOnDroid/repodata/issues/930) | Solicitud de inclusión `#930`; respuesta y estado actuales pendientes de verificar (la nota anterior «pendiente de aceptación» no acredita su estado actual) |
+| [Orion Store](https://github.com/RookieEnough/Orion-Data/issues/3187) | Inclusión del paquete anterior aprobada el 22-11-2026; la nueva identidad requiere confirmación del catálogo; [confirmación](https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510) |
+| [IzzyOnDroid](https://codeberg.org/IzzyOnDroid/repodata/issues/930) | Solicitud de inclusión `#930` del paquete anterior; respuesta y migración pendientes de verificar (la nota anterior «pendiente de aceptación» no acredita su estado actual) |
 | F-Droid | No incorporado; requiere evaluación de dependencias, licencias y procedimiento de construcción |
 
 Los metadatos para las tiendas se encuentran en [`fastlane/metadata/android/`](fastlane/metadata/android/). También puedes seguir los Releases con [Obtainium](https://github.com/ImranR98/Obtainium), usando la URL de este repositorio.

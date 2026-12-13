@@ -82,6 +82,28 @@ class ReadmeIntegrityTest(unittest.TestCase):
             relative = link.split("#", 1)[0]
             self.assertTrue((ROOT / relative).exists(), f"Broken README link: {link}")
 
+    def test_app_identity_contract(self):
+        package = "studio.latanvillegas.openradio"
+        app = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertIn(f'namespace = "{package}"', app)
+        self.assertIn(f'applicationId = "{package}"', app)
+        self.assertIn(f'android:name="{package}.MainActivity"', manifest)
+        self.assertIn(f'android:name="{package}.service.PlaybackService"', manifest)
+        self.assertIn('android:authorities="${applicationId}.fileprovider"', manifest)
+        for source_set in ("main", "test", "androidTest"):
+            java = ROOT / "app/src" / source_set / "java"
+            root = java / Path(package.replace(".", "/"))
+            files = list(java.rglob("*.kt"))
+            self.assertTrue(files, source_set)
+            for path in files:
+                with self.subTest(path=path):
+                    self.assertTrue(path.is_relative_to(root))
+                    self.assertRegex(path.read_text(encoding="utf-8"),
+                                     r"(?m)^package " + re.escape(package) + r"(?:\.[a-zA-Z0-9_]+)*\s*$")
+        self.assertIn(f"-keep class {package}.data.**",
+                      (ROOT / "app/proguard-rules.pro").read_text(encoding="utf-8"))
+
     def test_release_is_not_claimed_store_approved(self):
         readme = README.read_text(encoding="utf-8")
         self.assertIn("Solicitud de inclusión", readme)

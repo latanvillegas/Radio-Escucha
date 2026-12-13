@@ -29,11 +29,11 @@ REQUIRED_HTTPS_DOMAINS = frozenset((
     "at1.api.radio-browser.info", "www.google.com", "wsrv.nl",
 ))
 API_SOURCES = (
-    "app/src/main/java/com/example/data/MultiSourceRadioApi.kt",
-    "app/src/main/java/com/example/data/MusicBrainzMetadata.kt",
-    "app/src/main/java/com/example/data/StationNowPlaying.kt",
-    "app/src/main/java/com/example/data/RadioBrowserApi.kt",
-    "app/src/main/java/com/example/data/AppUpdates.kt",
+    "app/src/main/java/studio/latanvillegas/openradio/data/MultiSourceRadioApi.kt",
+    "app/src/main/java/studio/latanvillegas/openradio/data/MusicBrainzMetadata.kt",
+    "app/src/main/java/studio/latanvillegas/openradio/data/StationNowPlaying.kt",
+    "app/src/main/java/studio/latanvillegas/openradio/data/RadioBrowserApi.kt",
+    "app/src/main/java/studio/latanvillegas/openradio/data/AppUpdates.kt",
 )
 
 
@@ -112,14 +112,14 @@ def check_project(root: Path) -> list[str]:
         if not re.search(r"\.followSslRedirects\(false\)", source):
             errors.append(f"API client must block HTTPS-to-HTTP redirects: {relative_path}")
 
-    updates = (root / "app/src/main/java/com/example/data/AppUpdates.kt").read_text(encoding="utf-8")
+    updates = (root / "app/src/main/java/studio/latanvillegas/openradio/data/AppUpdates.kt").read_text(encoding="utf-8")
     if '.url("http://' in updates or ".followRedirects(false)" not in updates:
         errors.append("Update endpoint must remain HTTPS-only without redirects")
 
-    geo = (root / "app/src/main/java/com/example/ui/RadioViewModel.kt").read_text(encoding="utf-8")
+    geo = (root / "app/src/main/java/studio/latanvillegas/openradio/ui/RadioViewModel.kt").read_text(encoding="utf-8")
     if "detectAutoIpLocation(triggerFetch = false)" in geo:
         errors.append("IP geolocation must not automatically run at startup")
-    logos = (root / "app/src/main/java/com/example/util/LogoImageLoader.kt").read_text(encoding="utf-8")
+    logos = (root / "app/src/main/java/studio/latanvillegas/openradio/util/LogoImageLoader.kt").read_text(encoding="utf-8")
     if 'candidates.add("http://"' in logos or ".followSslRedirects(true)" in logos:
         errors.append("Logo loader may downgrade HTTPS images")
     return errors

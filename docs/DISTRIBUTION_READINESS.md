@@ -4,9 +4,11 @@ Fecha de corte: 2026-12-13. Candidato técnico: `3296f7295f449c4448bcab21c0a6843
 
 ## Estado de referencia
 
+**Migración pendiente de distribución:** la ficha maestra describe el nuevo candidato `studio.latanvillegas.openradio`. No corresponde a la APK oficial v1.0.2, que conserva su identidad anterior. Todas las plantillas quedan retenidas hasta validar y publicar el nuevo paquete con autorización. Consultar [IDENTITY_MIGRATION.md](IDENTITY_MIGRATION.md).
+
 - GitHub Releases: última versión oficial v1.0.2; APK de 3.854.334 bytes; digest SHA-256 declarado por GitHub: `30783eac8755a75b0d235338046873320d65430e710b0ecada2297368fc27091`. No se ha revalidado localmente el certificado de esta APK.
-- Orion Store: [#3187 aprobada y cerrada](https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510) el 2026-11-22. El bot confirma incorporación. No duplicar solicitud; el catálogo sigue el repositorio GitHub. Comprobar la versión visible antes de afirmar actualización.
-- IzzyOnDroid: #930 existente; respuesta no accesible. No afirmar que está aprobada ni rechazada.
+- Orion Store: [#3187 aprobada y cerrada](https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510) el 2026-11-22. El bot confirma incorporación del paquete anterior; no confirma la nueva identidad. No duplicar solicitud; el catálogo sigue el repositorio GitHub. Comprobar la versión visible antes de afirmar actualización.
+- IzzyOnDroid: #930 existente para el paquete anterior; respuesta no accesible. No afirmar que está aprobada ni rechazada.
 - No hay nueva versión oficial del candidato técnico. La APK privada firmada temporalmente no es distribuible en tiendas.
 - Otras plataformas: presencia de OpenRadio no confirmada; buscar primero por package ID y reclamar si existe.
 
@@ -15,11 +17,11 @@ Fecha de corte: 2026-12-13. Candidato técnico: `3296f7295f449c4448bcab21c0a6843
 | Campo | Valor |
 | --- | --- |
 | App title | OpenRadio |
-| Android package | com.aistudio.radiosenvivo.pxtrkz |
+| Android package (candidato, no publicado) | studio.latanvillegas.openradio |
 | Developer display name | latanvillegas |
 | Source / website | https://github.com/latanvillegas/Radio-Escucha |
 | Latest release | https://github.com/latanvillegas/Radio-Escucha/releases/latest |
-| APK publicada a la fecha | https://github.com/latanvillegas/Radio-Escucha/releases/download/v1.0.2/OpenRadio-v1.0.2.apk |
+| APK publicada a la fecha (identidad anterior; no adjuntar a ficha nueva) | https://github.com/latanvillegas/Radio-Escucha/releases/download/v1.0.2/OpenRadio-v1.0.2.apk |
 | Licencia | MIT para código original; dependencias y contenido externo aparte |
 | Plataforma | Android 7.0+ (minSdk 24), targetSdk 35 en candidato |
 | Categoría sugerida | Music & Audio / Multimedia, según catálogo |
@@ -72,6 +74,8 @@ Los estados PREPARAR, CONDICIONADO y POR VERIFICAR no significan que la app se h
 | Aptoide | CONDICIONADO | Consultar [fuente](https://docs.connect.aptoide.com/docs/app-submission-overview) y aplicar plantilla de abajo. |
 
 ## Plantillas particulares
+
+Todas son borradores para el nuevo paquete y quedan en HOLD; no enviar hasta disponer de APK oficial con ese identificador. Las vías directas a GitHub todavía descargarán la v1.0.2 histórica.
 
 Cada plantilla hereda la ficha maestra. Completar únicamente campos que muestre el portal real, sin inferir valores de campos desconocidos.
 
@@ -240,7 +244,7 @@ Cada plantilla hereda la ficha maestra. Completar únicamente campos que muestre
 
 ```json
 {
-  "id": "com.aistudio.radiosenvivo.pxtrkz",
+  "id": "studio.latanvillegas.openradio",
   "url": "https://github.com/latanvillegas/Radio-Escucha",
   "author": "latanvillegas",
   "name": "OpenRadio"
@@ -251,13 +255,13 @@ Importar y comprobar en cliente antes de presentar un PR; usar el formato export
 
 ### IzzyOnDroid: borrador de seguimiento (no enviado)
 
-> Hello. Thank you for reviewing OpenRadio in issue #930. We would like to address the specific findings in this existing issue rather than submit a duplicate. The upstream repository is https://github.com/latanvillegas/Radio-Escucha and the latest public signed APK is v1.0.2. The currently validated source candidate is 3296f7295f449c4448bcab21c0a6843c3eaf7537, not yet a public release. We have documented the use of third-party radio streams (including HTTP where necessary), HTTPS application API endpoints, image and metadata services, and update notices. The recent dependency review found no OSV matches in its enumerated scope; license notices, source provenance and reproducibility still require review. AI-assisted development has been used; we cannot attest that all application code is free from generated contributions. We understand your inclusion policy and will not misrepresent the provenance of the project. Could you confirm the outstanding findings and whether continued review is appropriate?
+> Hello. Thank you for reviewing OpenRadio in issue #930. We would like to address the specific findings in this existing issue rather than submit a duplicate. The upstream repository is https://github.com/latanvillegas/Radio-Escucha and the latest public signed APK is v1.0.2 with the previous Android identity. We are preparing a package migration to studio.latanvillegas.openradio; please advise how to handle the existing request without creating a duplicate. The currently validated source candidate is 3296f7295f449c4448bcab21c0a6843c3eaf7537, not yet a public release. We have documented the use of third-party radio streams (including HTTP where necessary), HTTPS application API endpoints, image and metadata services, and update notices. The recent dependency review found no OSV matches in its enumerated scope; license notices, source provenance and reproducibility still require review. AI-assisted development has been used; we cannot attest that all application code is free from generated contributions. We understand your inclusion policy and will not misrepresent the provenance of the project. Could you confirm the outstanding findings and whether continued review is appropriate?
 
 Leer la respuesta real antes de enviar este borrador; adaptar a la petición concreta y validar la declaración de procedencia con el mantenedor. No ocultar el uso de IA ni afirmar que el código es enteramente humano sin evidencia. No iniciar nueva solicitud ni enviar APK privada.
 
 ## Android Developer Console (ADV)
 
-El titular informa que dispone de cuenta limitada para estudiantes. No se ha comprobado su panel ni se ha registrado la aplicación.
+El titular informa que dispone de cuenta limitada para estudiantes. No se ha comprobado su panel ni se ha registrado la nueva identidad. Comprobar primero si existe registro anterior; no eliminarlo automáticamente.
 
 - La [guía limitada](https://developer.android.com/developer-verification/guides/limited-distribution?hl=es) admite 50 dispositivos autorizados, mediante consentimiento explícito y enlace/QR; no es distribución verificada ilimitada.
 - [Anuncio 19-11-2026](https://developer.android.com/blog/posts/android-developer-verification-2027): ampliación global gradual desde enero de 2027. Consultar condiciones vigentes por región/canal.
@@ -267,9 +271,9 @@ El titular informa que dispone de cuenta limitada para estudiantes. No se ha com
 
 ## Contrato de distribución y actualización
 
-1. Una única fuente de verdad: release estable oficial, tag inmutable, paquete estable y versionCode creciente. La siguiente versión no está autorizada aún.
+1. Una única fuente de verdad: release estable oficial, tag inmutable, paquete estable tras la migración y versionCode creciente. El cambio de identidad requiere transición de catálogo. La siguiente versión no está autorizada aún.
 2. Validar hash del APK oficial y huella del certificado de la versión anterior; comparar la firma del nuevo release antes de distribuir. No usar digest del archivo APK como huella del certificado.
-3. Un solo artefacto upstream para tiendas que admitan APK idéntico. Para F-Droid u otras que recompilan/firman, exigir evaluación de actualización cruzada y aprobación separada; preferir reproducción verificable de firma upstream. No fragmentar el package ID ni ceder claves.
+3. Un solo artefacto upstream para tiendas que admitan APK idéntico. Para F-Droid u otras que recompilan/firman, exigir evaluación de actualización cruzada y aprobación separada; preferir reproducción verificable de firma upstream. No fragmentar el nuevo package ID entre tiendas ni ceder claves.
 4. No activar publicación vía tag/rama release sin autorización: el workflow actual firma y publica automáticamente cuando se activa por esos refs.
 5. Verificar 16 KiB, ABI, SDK exigido por cada tienda, declaraciones de privacidad y derechos; no actualizar SDK ni agregar SDK propietario solo por anticipación.
 6. Tras cada inclusión, registrar versión visible, enlace, fecha, firma y hash si está disponible; conservar evidencia. Para clientes que indexan fuentes, no subir una segunda APK.

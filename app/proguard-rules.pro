@@ -12,8 +12,8 @@
 
 # Moshi & Kotlin Reflection DTOs
 -dontwarn com.squareup.moshi.**
--keep class com.example.data.** { *; }
--keepclassmembers class com.example.data.** { *; }
+-keep class studio.latanvillegas.openradio.data.** { *; }
+-keepclassmembers class studio.latanvillegas.openradio.data.** { *; }
 -keep @com.squareup.moshi.JsonClass class * { *; }
 
 # Room Database

@@ -41,3 +41,7 @@ This section summarizes the documented behavior for store questionnaires. It is 
 No advertising or analytics SDK is intentionally included; a known-group scan does not prove that third parties do not log requests. Some radio connections are unencrypted HTTP. Do not declare all data encrypted in transit, no data shared, no collection by any third party, or universal suitability for children without a store-specific assessment. A public privacy contact chosen by the maintainer and any required standalone policy page remain to be confirmed. Users can report privacy concerns using the repository issue tracker without posting private information; a dedicated private contact, retention schedule and store-specific declarations are pending owner review.
 
 See [Licenses and third-party attribution](THIRD_PARTY_ATTRIBUTION.md) and [Distribution readiness](DISTRIBUTION_READINESS.md).
+
+## Package migration
+
+The development identity is `studio.latanvillegas.openradio`; earlier public releases keep their original package. Android isolates application storage and backup eligibility by identity. Installing the new package does not automatically migrate favorites, history, custom stations, preferences or backups. Use supported exports/imports and verify what is transferred before uninstalling the previous app. See [identity migration](IDENTITY_MIGRATION.md).

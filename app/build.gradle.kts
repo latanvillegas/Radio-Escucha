@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example"
+    namespace = "studio.latanvillegas.openradio"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.aistudio.radiosenvivo.pxtrkz"
+        applicationId = "studio.latanvillegas.openradio"
         minSdk = 24
         targetSdk = 35
         val requestedCode = providers.gradleProperty("APP_VERSION_CODE").orNull

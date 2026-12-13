@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
-CATALOG = ROOT / "app/src/main/java/com/example/data/LanguagePackCatalog.kt"
+CATALOG = ROOT / "app/src/main/java/studio/latanvillegas/openradio/data/LanguagePackCatalog.kt"
 FORMAT = re.compile(r"%[1-9][0-9]*\$[dsf]")
 
 

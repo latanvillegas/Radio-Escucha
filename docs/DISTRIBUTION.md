@@ -1,6 +1,6 @@
 # Distribución de OpenRadio
 
-Esta guía documenta el proceso **actual** del repositorio. El paquete Android de producción es `com.aistudio.radiosenvivo.pxtrkz`; no cambies el `applicationId` ni la clave de firma después del primer lanzamiento.
+El nuevo candidato en `dev` utiliza `studio.latanvillegas.openradio`, basado en latanvillegas.studio. La versión pública v1.0.2 conserva su identidad anterior; no se puede actualizar directamente entre paquetes distintos. Conservar la clave oficial. Consultar [migración de identidad](IDENTITY_MIGRATION.md).
 
 - APK oficial más reciente: https://github.com/latanvillegas/Radio-Escucha/releases/latest
 - Automatización: [GitHub Actions](../.github/workflows/build-apk.yml)
@@ -66,8 +66,8 @@ Consulta [la preparación de recursos](STORE_ASSETS_AND_RELEASE.md) y [la guía 
 | Canal | Estado de referencia |
 | --- | --- |
 | GitHub Releases | APK Release firmado disponible |
-| Orion Store | [Incidencia oficial generada desde la app #3187](https://github.com/RookieEnough/Orion-Data/issues/3187); inclusión aprobada el 22-11-2026 ([respuesta](https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510)) |
-| IzzyOnDroid | [Solicitud #930](https://codeberg.org/IzzyOnDroid/repodata/issues/930); respuesta y estado no verificados |
+| Orion Store | [Incidencia oficial generada desde la app #3187](https://github.com/RookieEnough/Orion-Data/issues/3187); inclusión del paquete anterior aprobada el 22-11-2026 ([respuesta](https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510)) |
+| IzzyOnDroid | [Solicitud #930](https://codeberg.org/IzzyOnDroid/repodata/issues/930); solicitud del paquete anterior, respuesta y estado no verificados |
 | F-Droid | No incorporado: requiere auditoría de licencias, fuentes, dependencias y receta de compilación |
 | Obtainium | Permite seguir Releases de https://github.com/latanvillegas/Radio-Escucha |
 
@@ -87,3 +87,5 @@ Más detalles: [Privacidad](PRIVACY.md) y [Auditoría técnica](SECURITY_PRIVACY
 ## Plan multicanal y verificación de desarrollador
 
 Consultar [Distribution Readiness](DISTRIBUTION_READINESS.md) para las 23 plataformas, estados y formularios, y [Licencias y atribuciones](THIRD_PARTY_ATTRIBUTION.md). Mantener paquete, versión y certificado upstream únicos; no activar etiquetas ni ramas release sin autorización. La cuenta limitada de Android Developer Console no equivale a distribución pública verificada ilimitada. No registrar claves temporales.
+
+No presentar la APK v1.0.2 como el nuevo package ID ni registrar la clave temporal en Android Developer Console. Las fichas y los feeds existentes deben coordinar la transición antes de publicar.
