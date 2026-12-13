@@ -53,13 +53,13 @@ No se anuncian funciones de **grabación de emisoras** ni **alarma despertador**
 
 ## Compilar desde el código fuente
 
-**Entorno:** Android SDK con plataforma 35, JDK 17 y Android Studio compatible con Android Gradle Plugin 8.7.3. El proyecto utiliza **Gradle 8.9**.
+**Entorno:** Android SDK con plataforma 37, JDK 17 y Android Studio compatible con Android Gradle Plugin 9.3.1. El proyecto utiliza **Gradle 9.6.1**. Se mantienen minSdk 24 y targetSdk 35.
 
 ```bash
 git clone https://github.com/latanvillegas/Radio-Escucha.git
 cd Radio-Escucha
 
-# Linux/macOS: descargar Gradle 8.9 con el Wrapper y compilar.
+# Linux/macOS: descargar Gradle 9.6.1 con el Wrapper y compilar.
 ./gradlew :app:assembleDebug --no-daemon
 
 # Ejecutar pruebas unitarias JVM/Robolectric.
@@ -106,16 +106,16 @@ Las versiones se declaran en [`gradle/libs.versions.toml`](gradle/libs.versions.
 
 | Componente | Versión declarada |
 | --- | --- |
-| Kotlin | `2.0.21` |
-| Android Gradle Plugin | `8.7.3` |
-| Compose BOM | `2024.10.01` |
-| Media3 | `1.3.1` |
-| Room | `2.7.0` |
-| Retrofit | `2.12.0` |
-| OkHttp | `4.12.1` |
-| DataStore Preferences | `1.1.7` |
+| Kotlin | `2.4.21` |
+| Android Gradle Plugin | `9.3.1` |
+| Compose BOM | `2026.12.00` |
+| Media3 | `1.11.1` |
+| Room | `2.8.5` |
+| Retrofit | `3.0.0` |
+| OkHttp | `5.5.1` |
+| DataStore Preferences | `1.3.0` |
 | Coil | `2.7.0` |
-| Robolectric / Roborazzi | `4.16.1` / `1.59.0` |
+| Robolectric / Roborazzi | `4.18.1` / `1.81.0` |
 
 La arquitectura utiliza Compose, `StateFlow`, un ViewModel, un repositorio, persistencia Room/DataStore y un servicio Media3. **No** se presume cumplimiento integral de Clean Architecture ni reproducibilidad binaria sin una evaluación independiente.
 

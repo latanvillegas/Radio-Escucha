@@ -1,5 +1,6 @@
 """Ensure public documentation stays consistent with tracked project assets."""
 from pathlib import Path
+import hashlib
 import re
 import unittest
 
@@ -19,8 +20,21 @@ class ReadmeIntegrityTest(unittest.TestCase):
             with self.subTest(file=file):
                 self.assertTrue((ROOT / file).is_file(), file)
         prop = (ROOT / "gradle/wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
-        self.assertIn("gradle-8.9-bin.zip", prop)
-        self.assertIn("distributionSha256Sum=d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab", prop)
+        self.assertIn("gradle-9.6.1-bin.zip", prop)
+        self.assertIn("distributionSha256Sum=9c0f7faeeb306cb14e4279a3e084ca6b596894089a0638e68a07c945a32c9e14", prop)
+
+        jar = ROOT / "gradle/wrapper/gradle-wrapper.jar"
+        self.assertEqual(hashlib.sha256(jar.read_bytes()).hexdigest(),
+                         "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7")
+
+    def test_sdk_compatibility_contract(self):
+        app = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertRegex(app, r"(?m)^\s*minSdk\s*=\s*24\s*$")
+        self.assertRegex(app, r"(?m)^\s*targetSdk\s*=\s*35\s*$")
+        self.assertRegex(app, r"(?m)^\s*compileSdk\s*=\s*37\s*$")
+        self.assertNotIn("tools:overrideLibrary", manifest)
+        self.assertNotIn("alias(libs.plugins.kotlin.android)", app)
 
     def test_readme_reports_actual_stack_versions(self):
         catalog = CATALOG.read_text(encoding="utf-8")

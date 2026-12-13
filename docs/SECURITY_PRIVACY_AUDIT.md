@@ -18,7 +18,7 @@
 4. **Software licences:** Static package group checks do not establish FOSS status for every transitively bundled dependency. Review resolved artifacts and individual SPDX licences before F-Droid submission. MIT only covers original project code; broadcaster names, imagery and streams have separate rights.
 5. **Android Auto:** The AndroidManifest metadata named com.google.android.gms.car.application is not itself a Play Services runtime dependency; verify the resolved release graph rather than assuming it is.
 6. **Human review and AI policy:** IzzyOnDroid currently restricts LLM-produced application code. This project must be reviewed and declared transparently by its maintainers; CI cannot certify code provenance or guarantee inclusion.
-7. **Reproducible builds:** Gradle 8.9 is pinned in the official Gradle Wrapper committed to the source repository. A complete F-Droid build recipe is still missing, and source builds have not been shown to be deterministically reproducible. Perform independent clean-build and APK reproducibility checks before requesting official F-Droid inclusion.
+7. **Reproducible builds:** Gradle 9.6.1 is pinned in the official Gradle Wrapper committed to the source repository. A complete F-Droid build recipe is still missing, and source builds have not been shown to be deterministically reproducible. Perform independent clean-build and APK reproducibility checks before requesting official F-Droid inclusion.
 8. **Device testing:** Validate Android 7–15+, HTTP-only stations, HTTPS/HLS streams with redirected segment requests, logo fallbacks, local country selection, explicit IP refresh, manual country override, and Android Auto on real devices.
 
 ## Manual CI-equivalent audit

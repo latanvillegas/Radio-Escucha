@@ -9,7 +9,7 @@ Esta guía documenta el proceso **actual** del repositorio. El paquete Android d
 
 ## Compilación local
 
-Requisitos: JDK 17 y Android SDK API 35. Desde un clon nuevo del repositorio, usa el Gradle Wrapper **8.9** versionado junto al proyecto:
+Requisitos: JDK 17 y Android SDK API 37. Desde un clon nuevo del repositorio, usa el Gradle Wrapper **9.6.1** versionado junto al proyecto:
 
 ```bash
 git clone https://github.com/latanvillegas/Radio-Escucha.git
