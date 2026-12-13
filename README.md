@@ -38,7 +38,7 @@ Capturas reales en español, tomadas de la aplicación, normalizadas a 768 × 15
 - **Biblioteca local:** favoritas, historial de reproducción y emisoras personalizadas persistidas con Room.
 - **Segundo plano y controles multimedia:** servicio `MediaLibraryService`, notificaciones de medios, controles externos y estructura de navegación para Android Auto (pendiente de pruebas en todos los vehículos).
 - **Audio:** ecualizador y ajustes DSP en `RadioAudioDspEngine`, además de temporizador de apagado.
-- **Personalización:** seis temas —Cósmico 3D, AMOLED 3D, Medianoche Azul 3D, Ámbar Cálido 3D, Esmeralda 3D y Neón Cyber 3D—, escalado de tipografía e iconos.
+- **Personalización:** nueve temas predefinidos —Cósmico 3D, Medianoche Azul 3D, Ámbar Cálido 3D, Esmeralda 3D, AMOLED Negro Puro, Violeta Eléctrico 3D, Papel Sepia Suave, Papel Sepia Ámbar y Papel Moderno—, paletas personalizadas, horarios y escalado de tipografía e iconos.
 - **Ubicación opcional:** país inicial basado en la configuración regional del dispositivo. La consulta de país por IP se realiza solamente si el usuario la solicita y emplea HTTPS.
 
 No se anuncian funciones de **grabación de emisoras** ni **alarma despertador**: no están implementadas como características disponibles en la versión actual.

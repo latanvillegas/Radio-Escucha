@@ -618,19 +618,11 @@ private fun AppLanguage.labelRes(): Int = when (this) {
 @StringRes
 internal fun AppTheme.labelRes(): Int = when (this) {
     AppTheme.COSMICO -> R.string.theme_cosmico
-    AppTheme.AMOLED -> R.string.theme_amoled
     AppTheme.MEDIANOCHE_AZUL -> R.string.theme_medianoche_azul
     AppTheme.AMBAR_CALIDO -> R.string.theme_ambar_calido
     AppTheme.ESMERALDA_3D -> R.string.theme_esmeralda_3d
-    AppTheme.CYBER_NEON_3D -> R.string.theme_cyber_neon_3d
     AppTheme.AMOLED_PURE -> R.string.theme_amoled_pure
-    AppTheme.ELECTRIC_BLUE -> R.string.theme_electric_blue
-    AppTheme.VIVID_FUCHSIA -> R.string.theme_vivid_fuchsia
-    AppTheme.VIVID_LIME -> R.string.theme_vivid_lime
-    AppTheme.VIVID_SUNSET -> R.string.theme_vivid_sunset
     AppTheme.VIVID_VIOLET -> R.string.theme_vivid_violet
-    AppTheme.FLAT_COBALT -> R.string.theme_flat_cobalt
-    AppTheme.FLAT_CRIMSON -> R.string.theme_flat_crimson
     AppTheme.PAPER_SOFT_SEPIA -> R.string.theme_paper_soft_sepia
     AppTheme.PAPER_AMBER_SEPIA -> R.string.theme_paper_amber_sepia
     AppTheme.PAPER_MODERN -> R.string.theme_paper_modern

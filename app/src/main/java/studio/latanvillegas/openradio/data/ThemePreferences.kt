@@ -19,19 +19,11 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "se
 
 enum class AppTheme(val displayName: String) {
     COSMICO("Cósmico 3D"),
-    AMOLED("AMOLED 3D"),
     MEDIANOCHE_AZUL("Medianoche Azul 3D"),
     AMBAR_CALIDO("Ámbar Cálido 3D"),
     ESMERALDA_3D("Esmeralda 3D"),
-    CYBER_NEON_3D("Neón Cyber 3D"),
     AMOLED_PURE("AMOLED Negro Puro"),
-    ELECTRIC_BLUE("Azul Eléctrico 3D"),
-    VIVID_FUCHSIA("Fucsia Intenso 3D"),
-    VIVID_LIME("Lima Eléctrico 3D"),
-    VIVID_SUNSET("Atardecer Intenso 3D"),
     VIVID_VIOLET("Violeta Eléctrico 3D"),
-    FLAT_COBALT("Cobalto Saturado"),
-    FLAT_CRIMSON("Rojo Carmesí"),
     PAPER_SOFT_SEPIA("Papel Sepia Suave"),
     PAPER_AMBER_SEPIA("Papel Sepia Ámbar"),
     PAPER_MODERN("Papel Moderno");
@@ -40,7 +32,17 @@ enum class AppTheme(val displayName: String) {
         get() = this == PAPER_SOFT_SEPIA || this == PAPER_AMBER_SEPIA || this == PAPER_MODERN
 
     val isFlat: Boolean
-        get() = isPaper || this == FLAT_COBALT || this == FLAT_CRIMSON
+        get() = isPaper
+
+    companion object {
+        /** Only known retired identifiers migrate; unknown backup values remain invalid. */
+        internal fun fromStored(value: String?): AppTheme? = when (value) {
+            "AMOLED" -> AMOLED_PURE
+            "CYBER_NEON_3D", "ELECTRIC_BLUE", "VIVID_FUCHSIA", "VIVID_LIME",
+            "VIVID_SUNSET", "FLAT_COBALT", "FLAT_CRIMSON" -> COSMICO
+            else -> entries.firstOrNull { it.name == value }
+        }
+    }
 }
 
 enum class AppFontSize(val displayName: String, val scale: Float) {
@@ -74,7 +76,7 @@ class ThemePreferences(private val context: Context) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val themeFlow: Flow<AppTheme> = context.dataStore.data.map { preferences ->
-        val manual = AppTheme.entries.firstOrNull { it.name == preferences[THEME_KEY] } ?: AppTheme.COSMICO
+        val manual = AppTheme.fromStored(preferences[THEME_KEY]) ?: AppTheme.COSMICO
         val mode = preferences[SettingKey.APPEARANCE_MODE.storageKey]
         Triple(manual,
             if (mode == "custom") CustomThemePalette.parse(preferences[SettingKey.CUSTOM_PALETTE.storageKey].orEmpty()) else null,
@@ -82,7 +84,7 @@ class ThemePreferences(private val context: Context) {
     }.distinctUntilChanged().transformLatest { (manual, palette, schedule) ->
         if (palette != null) {
             // MainActivity already derives system-bar contrast from the effective built-in theme.
-            emit(if (palette.isLight) AppTheme.PAPER_MODERN else AppTheme.FLAT_COBALT)
+            emit(if (palette.isLight) AppTheme.PAPER_MODERN else AppTheme.COSMICO)
         } else if (schedule == null) {
             emit(manual)
         } else {

@@ -72,7 +72,10 @@ class AdvancedPreferences(context: Context) {
     private val app = context.applicationContext
     private fun read(preferences: Preferences): AdvancedSettings {
         val values = SettingKey.entries.associateWith { key ->
-            preferences[key.storageKey]?.takeIf(key::accepts) ?: key.defaultValue
+            val stored = preferences[key.storageKey]
+            val normalized = if (key == SettingKey.THEME_SCHEDULE && stored != null)
+                ThemeSchedule.parse(stored)?.encode() ?: stored else stored
+            normalized?.takeIf(key::accepts) ?: key.defaultValue
         }
         val mode = values[SettingKey.APPEARANCE_MODE]
         val valid = when (mode) {

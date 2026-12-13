@@ -48,24 +48,6 @@ private val CosmicoColorScheme = darkColorScheme(
     outline = SophisticatedOutline
 )
 
-private val AmoledColorScheme = darkColorScheme(
-    primary = CosmicoPrimary,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF311666),
-    onPrimaryContainer = Color(0xFFEDE2FF),
-    secondary = SophisticatedSecondary,
-    onSecondary = SophisticatedOnSecondary,
-    tertiary = CosmicoAccent,
-    onTertiary = Color.White,
-    background = AmoledBg,
-    onBackground = Color.White,
-    surface = AmoledSurface,
-    onSurface = Color.White,
-    surfaceVariant = AmoledSurfaceVariant,
-    onSurfaceVariant = SophisticatedOnSurfaceVariant,
-    outline = SophisticatedOutline
-)
-
 private val MidnightBlueColorScheme = darkColorScheme(
     primary = MidnightBluePrimary,
     onPrimary = Color.White,
@@ -120,24 +102,6 @@ private val Emerald3DColorScheme = darkColorScheme(
     outline = Color(0xFF25684F)
 )
 
-private val CyberNeonColorScheme = darkColorScheme(
-    primary = CyberNeonPrimary,
-    onPrimary = Color.White,
-    primaryContainer = CyberNeonPrimaryContainer,
-    onPrimaryContainer = Color(0xFFFFD9E8),
-    secondary = CyberNeonSurfaceVariant,
-    onSecondary = Color(0xFFF5E6FF),
-    tertiary = CyberNeonAccent,
-    onTertiary = Color(0xFF002326),
-    background = CyberNeonBg,
-    onBackground = Color(0xFFFFF0F8),
-    surface = CyberNeonSurface,
-    onSurface = Color(0xFFFFF0F8),
-    surfaceVariant = CyberNeonSurfaceVariant,
-    onSurfaceVariant = Color(0xFFE4C6FA),
-    outline = Color(0xFF6D2F9E)
-)
-
 private val AMOLED_PUREColorScheme = darkColorScheme(
     primary = Color(0xFFE0D4FF),
     onPrimary = Color.Black,
@@ -168,126 +132,6 @@ private val AMOLED_PUREColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF000000)
 )
 
-private val ELECTRIC_BLUEColorScheme = darkColorScheme(
-    primary = Color(0xFF28C8FF),
-    onPrimary = Color.Black,
-    primaryContainer = Color(0xFF073D72),
-    onPrimaryContainer = Color.White,
-    secondary = Color(0xFF7DFFEF),
-    onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF12368F),
-    onSecondaryContainer = Color.White,
-    tertiary = Color(0xFF7DFFEF),
-    onTertiary = Color.Black,
-    tertiaryContainer = Color(0xFF073D72),
-    onTertiaryContainer = Color.White,
-    background = Color(0xFF050E33),
-    onBackground = Color.White,
-    surface = Color(0xFF0A1E61),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF12368F),
-    onSurfaceVariant = Color(0xFFECE7F0),
-    outline = Color(0xFF5C99F5),
-    surfaceTint = Color.Transparent,
-    surfaceBright = Color(0xFF12368F),
-    surfaceDim = Color(0xFF050E33),
-    surfaceContainerLowest = Color(0xFF050E33),
-    surfaceContainerLow = Color(0xFF0A1E61),
-    surfaceContainer = Color(0xFF0A1E61),
-    surfaceContainerHigh = Color(0xFF12368F),
-    surfaceContainerHighest = Color(0xFF12368F)
-)
-
-private val VIVID_FUCHSIAColorScheme = darkColorScheme(
-    primary = Color(0xFFFF70DA),
-    onPrimary = Color.Black,
-    primaryContainer = Color(0xFF8C145F),
-    onPrimaryContainer = Color.White,
-    secondary = Color(0xFFFFB52C),
-    onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF731054),
-    onSecondaryContainer = Color.White,
-    tertiary = Color(0xFFFFB52C),
-    onTertiary = Color.Black,
-    tertiaryContainer = Color(0xFF8C145F),
-    onTertiaryContainer = Color.White,
-    background = Color(0xFF29051E),
-    onBackground = Color.White,
-    surface = Color(0xFF520A40),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF731054),
-    onSurfaceVariant = Color(0xFFECE7F0),
-    outline = Color(0xFFE979C7),
-    surfaceTint = Color.Transparent,
-    surfaceBright = Color(0xFF731054),
-    surfaceDim = Color(0xFF29051E),
-    surfaceContainerLowest = Color(0xFF29051E),
-    surfaceContainerLow = Color(0xFF520A40),
-    surfaceContainer = Color(0xFF520A40),
-    surfaceContainerHigh = Color(0xFF731054),
-    surfaceContainerHighest = Color(0xFF731054)
-)
-
-private val VIVID_LIMEColorScheme = darkColorScheme(
-    primary = Color(0xFFC7FF00),
-    onPrimary = Color.Black,
-    primaryContainer = Color(0xFF3A5100),
-    onPrimaryContainer = Color.White,
-    secondary = Color(0xFF48FFCF),
-    onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF2C4B06),
-    onSecondaryContainer = Color.White,
-    tertiary = Color(0xFF48FFCF),
-    onTertiary = Color.Black,
-    tertiaryContainer = Color(0xFF3A5100),
-    onTertiaryContainer = Color.White,
-    background = Color(0xFF0D2000),
-    onBackground = Color.White,
-    surface = Color(0xFF193800),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF2C4B06),
-    onSurfaceVariant = Color(0xFFECE7F0),
-    outline = Color(0xFF93C94B),
-    surfaceTint = Color.Transparent,
-    surfaceBright = Color(0xFF2C4B06),
-    surfaceDim = Color(0xFF0D2000),
-    surfaceContainerLowest = Color(0xFF0D2000),
-    surfaceContainerLow = Color(0xFF193800),
-    surfaceContainer = Color(0xFF193800),
-    surfaceContainerHigh = Color(0xFF2C4B06),
-    surfaceContainerHighest = Color(0xFF2C4B06)
-)
-
-private val VIVID_SUNSETColorScheme = darkColorScheme(
-    primary = Color(0xFFFFB000),
-    onPrimary = Color.Black,
-    primaryContainer = Color(0xFF793000),
-    onPrimaryContainer = Color.White,
-    secondary = Color(0xFFFF6880),
-    onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF782D0A),
-    onSecondaryContainer = Color.White,
-    tertiary = Color(0xFFFF6880),
-    onTertiary = Color.Black,
-    tertiaryContainer = Color(0xFF793000),
-    onTertiaryContainer = Color.White,
-    background = Color(0xFF2C0902),
-    onBackground = Color.White,
-    surface = Color(0xFF561604),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF782D0A),
-    onSurfaceVariant = Color(0xFFECE7F0),
-    outline = Color(0xFFF68B42),
-    surfaceTint = Color.Transparent,
-    surfaceBright = Color(0xFF782D0A),
-    surfaceDim = Color(0xFF2C0902),
-    surfaceContainerLowest = Color(0xFF2C0902),
-    surfaceContainerLow = Color(0xFF561604),
-    surfaceContainer = Color(0xFF561604),
-    surfaceContainerHigh = Color(0xFF782D0A),
-    surfaceContainerHighest = Color(0xFF782D0A)
-)
-
 private val VIVID_VIOLETColorScheme = darkColorScheme(
     primary = Color(0xFFBD87FF),
     onPrimary = Color.Black,
@@ -316,40 +160,6 @@ private val VIVID_VIOLETColorScheme = darkColorScheme(
     surfaceContainer = Color(0xFF2D095D),
     surfaceContainerHigh = Color(0xFF4D1686),
     surfaceContainerHighest = Color(0xFF4D1686)
-)
-
-private val FLAT_COBALTColorScheme = darkColorScheme(
-    primary = Color(0xFF65CEFF), onPrimary = Color(0xFF000000),
-    primaryContainer = Color(0xFF194A91), onPrimaryContainer = Color(0xFFFFFFFF),
-    secondary = Color(0xFFFCE24A), onSecondary = Color(0xFF000000),
-    secondaryContainer = Color(0xFF1B3974), onSecondaryContainer = Color(0xFFFFFFFF),
-    tertiary = Color(0xFFFCE24A), onTertiary = Color(0xFF000000),
-    tertiaryContainer = Color(0xFF194A91), onTertiaryContainer = Color(0xFFFFFFFF),
-    background = Color(0xFF071B46), onBackground = Color(0xFFFFFFFF),
-    surface = Color(0xFF10295B), onSurface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFF1B3974), onSurfaceVariant = Color(0xFFDCEAFF),
-    outline = Color(0xFF89B6EA), surfaceTint = Color.Transparent,
-    surfaceBright = Color(0xFF10295B), surfaceDim = Color(0xFF071B46),
-    surfaceContainerLowest = Color(0xFF10295B), surfaceContainerLow = Color(0xFF10295B),
-    surfaceContainer = Color(0xFF10295B), surfaceContainerHigh = Color(0xFF1B3974),
-    surfaceContainerHighest = Color(0xFF1B3974)
-)
-
-private val FLAT_CRIMSONColorScheme = darkColorScheme(
-    primary = Color(0xFFFF8AA4), onPrimary = Color(0xFF000000),
-    primaryContainer = Color(0xFF8E1941), onPrimaryContainer = Color(0xFFFFFFFF),
-    secondary = Color(0xFFFFC34D), onSecondary = Color(0xFF000000),
-    secondaryContainer = Color(0xFF761534), onSecondaryContainer = Color(0xFFFFFFFF),
-    tertiary = Color(0xFFFFC34D), onTertiary = Color(0xFF000000),
-    tertiaryContainer = Color(0xFF8E1941), onTertiaryContainer = Color(0xFFFFFFFF),
-    background = Color(0xFF390719), onBackground = Color(0xFFFFFFFF),
-    surface = Color(0xFF590E27), onSurface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFF761534), onSurfaceVariant = Color(0xFFFFE2E9),
-    outline = Color(0xFFE18DA6), surfaceTint = Color.Transparent,
-    surfaceBright = Color(0xFF590E27), surfaceDim = Color(0xFF390719),
-    surfaceContainerLowest = Color(0xFF590E27), surfaceContainerLow = Color(0xFF590E27),
-    surfaceContainer = Color(0xFF590E27), surfaceContainerHigh = Color(0xFF761534),
-    surfaceContainerHighest = Color(0xFF761534)
 )
 
 private val PAPER_SOFT_SEPIAColorScheme = lightColorScheme(
@@ -432,19 +242,11 @@ private fun scaleTypography(typography: Typography, scale: Float): Typography {
 
 internal fun colorSchemeForTheme(appTheme: AppTheme): ColorScheme = when (appTheme) {
     AppTheme.COSMICO -> CosmicoColorScheme
-    AppTheme.AMOLED -> AmoledColorScheme
     AppTheme.MEDIANOCHE_AZUL -> MidnightBlueColorScheme
     AppTheme.AMBAR_CALIDO -> WarmAmberColorScheme
     AppTheme.ESMERALDA_3D -> Emerald3DColorScheme
-    AppTheme.CYBER_NEON_3D -> CyberNeonColorScheme
     AppTheme.AMOLED_PURE -> AMOLED_PUREColorScheme
-    AppTheme.ELECTRIC_BLUE -> ELECTRIC_BLUEColorScheme
-    AppTheme.VIVID_FUCHSIA -> VIVID_FUCHSIAColorScheme
-    AppTheme.VIVID_LIME -> VIVID_LIMEColorScheme
-    AppTheme.VIVID_SUNSET -> VIVID_SUNSETColorScheme
     AppTheme.VIVID_VIOLET -> VIVID_VIOLETColorScheme
-    AppTheme.FLAT_COBALT -> FLAT_COBALTColorScheme
-    AppTheme.FLAT_CRIMSON -> FLAT_CRIMSONColorScheme
     AppTheme.PAPER_SOFT_SEPIA -> PAPER_SOFT_SEPIAColorScheme
     AppTheme.PAPER_AMBER_SEPIA -> PAPER_AMBER_SEPIAColorScheme
     AppTheme.PAPER_MODERN -> PAPER_MODERNColorScheme

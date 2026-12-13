@@ -1,6 +1,9 @@
 package studio.latanvillegas.openradio
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import studio.latanvillegas.openradio.data.dataStore
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.test.core.app.ApplicationProvider
@@ -46,7 +49,7 @@ class SettingsAppearanceTest {
         assertNull(CustomThemePalette.parse(dark.copy(primary = dark.surface).encode()))
         assertNull(CustomThemePalette.parse(dark.copy(background = "#FFFFFF").encode()))
         assertNull(CustomThemePalette.parse(dark.encode() + "|#000000"))
-        assertEquals(17, AppTheme.entries.size)
+        assertEquals(9, AppTheme.entries.size)
     }
 
     @Test
@@ -65,6 +68,50 @@ class SettingsAppearanceTest {
         assertNull(ThemeSchedule.parseTime("12:60"))
         assertNull(ThemeSchedule.parse("08:00|08:00|COSMICO|AMOLED"))
         assertNull(ThemeSchedule.parse("08:00|20:00|INVALID|AMOLED"))
+    }
+
+    @Test
+    fun retiredThemesMigrateWithoutLosingScheduleOrRejectingOldBackups() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val original = SettingsBackup.current(context)
+        val scheduleKey = SettingKey.THEME_SCHEDULE.storageKey.name
+        val modeKey = SettingKey.APPEARANCE_MODE.storageKey.name
+        val retired = listOf("AMOLED", "CYBER_NEON_3D", "ELECTRIC_BLUE", "VIVID_FUCHSIA",
+            "VIVID_LIME", "VIVID_SUNSET", "FLAT_COBALT", "FLAT_CRIMSON")
+        try {
+            for (name in retired) {
+                val replacement = if (name == "AMOLED") AppTheme.AMOLED_PURE else AppTheme.COSMICO
+                assertEquals(replacement, AppTheme.fromStored(name))
+                val schedule = ThemeSchedule.parse("07:00|19:00|$name|PAPER_MODERN")
+                assertEquals("07:00|19:00|${replacement.name}|PAPER_MODERN", schedule?.encode())
+                val old = original + mapOf("app_theme" to name,
+                    scheduleKey to "07:00|19:00|$name|PAPER_MODERN", modeKey to "schedule")
+                val migrated = SettingsBackup.decode(JSONObject().put("schema_version", 4)
+                    .put("preferences", JSONObject(old)).toString().toByteArray())
+                assertEquals(replacement.name, migrated["app_theme"])
+                assertEquals(schedule?.encode(), migrated[scheduleKey])
+                assertEquals("schedule", migrated[modeKey])
+                assertEquals(original - setOf("app_theme", scheduleKey, modeKey),
+                    migrated - setOf("app_theme", scheduleKey, modeKey))
+            }
+            context.dataStore.edit {
+                it[stringPreferencesKey("app_theme")] = "AMOLED"
+                it[SettingKey.APPEARANCE_MODE.storageKey] = "manual"
+                it[SettingKey.THEME_SCHEDULE.storageKey] = "07:00|19:00|FLAT_COBALT|AMOLED"
+            }
+            assertEquals(AppTheme.AMOLED_PURE, ThemePreferences(context).themeFlow.first())
+            assertEquals("07:00|19:00|COSMICO|AMOLED_PURE",
+                AdvancedPreferences(context).settings.first()[SettingKey.THEME_SCHEDULE])
+            assertEquals("AMOLED_PURE", SettingsBackup.current(context)["app_theme"])
+            AdvancedPreferences(context).set(SettingKey.CUSTOM_PALETTE, CustomThemePalette.darkDefault.encode())
+            assertEquals(AppTheme.COSMICO, ThemePreferences(context).themeFlow.first())
+            assertEquals(CustomThemePalette.darkDefault.encode(),
+                AdvancedPreferences(context).settings.first()[SettingKey.CUSTOM_PALETTE])
+            assertNull(AppTheme.fromStored("INVALID"))
+            assertNull(ThemeSchedule.parse("07:00|19:00|INVALID|PAPER_MODERN"))
+        } finally {
+            SettingsBackup.apply(context, original)
+        }
     }
 
     @Test
@@ -115,7 +162,7 @@ class SettingsAppearanceTest {
             assertEquals(schedule, preferences.settings.first()[SettingKey.THEME_SCHEDULE])
             SettingsBackup.apply(context, before)
             assertEquals("custom", preferences.settings.first()[SettingKey.APPEARANCE_MODE])
-            themes.setTheme(AppTheme.AMOLED)
+            themes.setTheme(AppTheme.AMOLED_PURE)
             assertEquals("manual", preferences.settings.first()[SettingKey.APPEARANCE_MODE])
             assertEquals(palette, preferences.settings.first()[SettingKey.CUSTOM_PALETTE])
             SettingsBackup.reset(context, "appearance")

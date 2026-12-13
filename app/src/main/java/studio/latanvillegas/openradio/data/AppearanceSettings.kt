@@ -3,7 +3,7 @@ package studio.latanvillegas.openradio.data
 import java.util.Locale
 import kotlin.math.pow
 
-/** Appearance preferences are independent of the stable 17 built-in theme identifiers. */
+/** Appearance preferences are independent of the built-in theme identifiers. */
 internal data class CustomThemePalette(
     val primary: String,
     val secondary: String,
@@ -89,8 +89,8 @@ internal data class ThemeSchedule(
             val day = parseTime(parts[0]) ?: return null
             val night = parseTime(parts[1]) ?: return null
             if (day == night) return null
-            val a = AppTheme.entries.firstOrNull { it.name == parts[2] } ?: return null
-            val b = AppTheme.entries.firstOrNull { it.name == parts[3] } ?: return null
+            val a = AppTheme.fromStored(parts[2]) ?: return null
+            val b = AppTheme.fromStored(parts[3]) ?: return null
             return ThemeSchedule(day, night, a, b)
         }
     }

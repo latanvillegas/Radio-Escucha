@@ -71,11 +71,17 @@ internal object SettingsBackup {
         else -> advancedKeys[key]?.accepts(value) == true
     }
 
+    private fun normalizeRetiredThemes(key: String, value: String): String = when (key) {
+        "app_theme" -> AppTheme.fromStored(value)?.name ?: value
+        SettingKey.THEME_SCHEDULE.storageKey.name -> ThemeSchedule.parse(value)?.encode() ?: value
+        else -> value
+    }
+
     private fun snapshot(preferences: Preferences): Map<String, String> {
         val values = defaults.mapValues { (key, fallback) ->
             val stored = if (key == "station_animations_enabled") preferences[booleanPreferencesKey(key)]?.toString()
             else preferences[stringPreferencesKey(key)]
-            stored?.takeIf { allowed(key, it) } ?: fallback
+            stored?.let { normalizeRetiredThemes(key, it) }?.takeIf { allowed(key, it) } ?: fallback
         }
         // A corrupted or partially restored active mode must not make all backup operations fail.
         return if (compatibleModes(values)) values else values + manualAppearance
@@ -133,7 +139,7 @@ internal object SettingsBackup {
                         while (reader.hasNext()) {
                             val key = reader.nextName()
                             require(key in defaults && key !in values && reader.peek() == JsonReader.Token.STRING)
-                            val value = reader.nextString()
+                            val value = normalizeRetiredThemes(key, reader.nextString())
                             require(allowed(key, value))
                             values[key] = value
                         }
