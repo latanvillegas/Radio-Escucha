@@ -269,7 +269,7 @@
     <string name="settings_cache_confirm">Eliminar la caché de imágenes y descubrimiento. No se eliminan emisoras ni favoritos.</string>
     <string name="settings_confirm">Confirmar</string>
     <string name="settings_source">Código fuente</string>
-    <string name="settings_licenses">Licencia del proyecto</string>
+    <string name="settings_licenses">Licencias de software</string>
     <string name="settings_support">Soporte y errores</string>
     <string name="settings_link_error">No se pudo abrir el enlace.</string>
     <string name="settings_track_number">Pista %1$d</string>

@@ -269,7 +269,7 @@
     <string name="settings_cache_confirm">Vider le cache d\'images et de découverte. Les stations et favoris ne sont pas supprimés.</string>
     <string name="settings_confirm">Confirmer</string>
     <string name="settings_source">Code source</string>
-    <string name="settings_licenses">Licence du projet</string>
+    <string name="settings_licenses">Licences logicielles</string>
     <string name="settings_support">Assistance et problèmes</string>
     <string name="settings_link_error">Impossible d\'ouvrir le lien.</string>
     <string name="settings_track_number">Piste %1$d</string>

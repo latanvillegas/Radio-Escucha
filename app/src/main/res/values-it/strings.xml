@@ -269,7 +269,7 @@
     <string name="settings_cache_confirm">Svuota la cache di immagini e ricerca. Stazioni e preferiti non vengono eliminati.</string>
     <string name="settings_confirm">Conferma</string>
     <string name="settings_source">Codice sorgente</string>
-    <string name="settings_licenses">Licenza del progetto</string>
+    <string name="settings_licenses">Licenze software</string>
     <string name="settings_support">Supporto e problemi</string>
     <string name="settings_link_error">Impossibile aprire il collegamento.</string>
     <string name="settings_track_number">Traccia %1$d</string>

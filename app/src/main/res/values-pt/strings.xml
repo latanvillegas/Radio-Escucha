@@ -269,7 +269,7 @@
     <string name="settings_cache_confirm">Limpar cache de imagens e descoberta. Estações e favoritos não são excluídos.</string>
     <string name="settings_confirm">Confirmar</string>
     <string name="settings_source">Código-fonte</string>
-    <string name="settings_licenses">Licença do projeto</string>
+    <string name="settings_licenses">Licenças de software</string>
     <string name="settings_support">Suporte e problemas</string>
     <string name="settings_link_error">Não foi possível abrir o link.</string>
     <string name="settings_track_number">Faixa %1$d</string>

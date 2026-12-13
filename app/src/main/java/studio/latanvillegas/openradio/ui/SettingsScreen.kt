@@ -140,6 +140,7 @@ internal fun SettingsContent(
     var picker by rememberSaveable { mutableStateOf<SettingsPicker?>(null) }
     var showLanguagePacks by rememberSaveable { mutableStateOf(false) }
     var showMaintenance by rememberSaveable { mutableStateOf(false) }
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
     var suggestStation by rememberSaveable { mutableStateOf(false) }
     var showCustomTheme by rememberSaveable { mutableStateOf(false) }
     var showThemeSchedule by rememberSaveable { mutableStateOf(false) }
@@ -437,8 +438,9 @@ internal fun SettingsContent(
                     PreferenceRow(Icons.Default.Code, "GitHub", stringResource(R.string.settings_source),
                         external = true, searchId = R.string.settings_source, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha") })
                     SettingsDivider()
-                    PreferenceRow(Icons.Default.Description, stringResource(R.string.settings_licenses), "MIT",
-                        external = true, searchId = R.string.settings_licenses, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha/blob/main/LICENSE") })
+                    PreferenceRow(Icons.Default.Description, stringResource(R.string.settings_licenses), "MIT · Apache-2.0 · BSD-3-Clause",
+                        modifier = Modifier.testTag("settings_licenses"), searchId = R.string.settings_licenses,
+                        onClick = { showLicenses = true })
                     SettingsDivider()
                     PreferenceRow(Icons.Default.HelpOutline, stringResource(R.string.settings_support), "GitHub Issues",
                         external = true, searchId = R.string.settings_support, onClick = { openLink("https://github.com/latanvillegas/Radio-Escucha/issues") })
@@ -519,6 +521,7 @@ internal fun SettingsContent(
 
     if (showLanguagePacks) LanguagePackManager(onDismiss = { showLanguagePacks = false })
     if (showMaintenance) SettingsMaintenance(onDismiss = { showMaintenance = false })
+    if (showLicenses) ThirdPartyLicensesDialog(onDismiss = { showLicenses = false })
     if (showCustomTheme) CustomThemeDialog(customPalette, customActive, currentTheme.isPaper,
         library = advanced[SettingKey.PALETTE_LIBRARY],
         onLibraryChange = onPaletteLibraryChange,

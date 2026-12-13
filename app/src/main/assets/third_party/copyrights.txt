@@ -1,0 +1,216 @@
+[androidx]
+* Copyright (C) 2009 The Android Open Source Project
+* Copyright (C) 2011 The Android Open Source Project
+* Copyright (C) 2012 The Android Open Source Project
+* Copyright (C) 2013 The Android Open Source Project
+* Copyright (C) 2014 The Android Open Source Project
+* Copyright (C) 2015 The Android Open Source Project
+* Copyright (C) 2016 The Android Open Source Project
+* Copyright (C) 2017 The Android Open Source Project
+* Copyright (C) 2018 The Android Open Source Project
+* Copyright (C) 2019 The Android Open Source Project
+* Copyright (C) 2020 The Android Open Source Project
+* Copyright (C) 2021 The Android Open Source Project
+* Copyright (C) 2022 The Android Open Source Project
+* Copyright (C) 2023 The Android Open Source Project
+* Copyright (C) 2024 The Android Open Source Project
+* Copyright (C) 2026 The Android Open Source Project
+* Copyright 2015 The Android Open Source Project
+* Copyright 2016 The Android Open Source Project
+* Copyright 2016-2019 JetBrains s.r.o.
+* Copyright 2016-2020 JetBrains s.r.o.
+* Copyright 2017 The Android Open Source Project
+* Copyright 2018 The Android Open Source Project
+* Copyright 2019 The Android Open Source Project
+* Copyright 2020 The Android Open Source Project
+* Copyright 2021 The Android Open Source Project
+* Copyright 2022 The Android Open Source Project
+* Copyright 2023 The Android Open Source Project
+* Copyright 2024 The Android Open Source Project
+* Copyright 2025 The Android Open Source Project
+* Copyright 2026 The Android Open Source Project
+/* Copyright 2014, The Android Open Source Project
+
+[androidx.media3]
+* Copyright (C) 2010 Bill Cox, Sonic Library
+* Copyright (C) 2014 The Android Open Source Project
+* Copyright (C) 2016 The Android Open Source Project
+* Copyright (C) 2017 The Android Open Source Project
+* Copyright (C) 2018 The Android Open Source Project
+* Copyright (C) 2019 The Android Open Source Project
+* Copyright (C) 2020 The Android Open Source Project
+* Copyright (C) 2021 The Android Open Source Project
+* Copyright (C) 2022 The Android Open Source Project
+* Copyright (C) 2023 The Android Open Source Project
+* Copyright (C) 2024 The Android Open Source Project
+* Copyright (C) 2025 The Android Open Source Project
+* Copyright (C) 2026 The Android Open Source Project
+* Copyright 2017 The Android Open Source Project
+* Copyright 2019 The Android Open Source Project
+* Copyright 2020 The Android Open Source Project
+* Copyright 2021 The Android Open Source Project
+* Copyright 2022 The Android Open Source Project
+* Copyright 2023 The Android Open Source Project
+* Copyright 2024 The Android Open Source Project
+* Copyright 2025 The Android Open Source Project
+* Copyright 2026 The Android Open Source Project
+
+[com.caverock]
+Copyright 2013 Paul LeBeau, Cave Rock Software Ltd.
+Copyright 2014 Paul LeBeau, Cave Rock Software Ltd.
+Copyright 2018 Paul LeBeau, Cave Rock Software Ltd.
+
+[com.google.accompanist]
+* Copyright 2021 The Android Open Source Project
+
+[com.google.errorprone]
+* Copyright 2014 The Error Prone Authors.
+* Copyright 2015 The Error Prone Authors.
+* Copyright 2016 The Error Prone Authors.
+* Copyright 2017 The Error Prone Authors.
+* Copyright 2018 The Error Prone Authors.
+* Copyright 2021 The Error Prone Authors.
+* Copyright 2023 The Error Prone Authors.
+Copyright 2015 The Error Prone Authors.
+
+[com.google.guava]
+* Copyright (C) 2005 The Guava Authors
+* Copyright (C) 2006 The Guava Authors
+* Copyright (C) 2007 The Guava Authors
+* Copyright (C) 2008 The Guava Authors
+* Copyright (C) 2009 The Guava Authors
+* Copyright (C) 2010 The Guava Authors
+* Copyright (C) 2011 The Guava Authors
+* Copyright (C) 2011 The Guava Authors.
+* Copyright (C) 2012 The Guava Authors
+* Copyright (C) 2013 The Guava Authors
+* Copyright (C) 2014 The Guava Authors
+* Copyright (C) 2015 The Guava Authors
+* Copyright (C) 2016 The Guava Authors
+* Copyright (C) 2017 The Guava Authors
+* Copyright (C) 2018 The Guava Authors
+* Copyright (C) 2019 The Guava Authors
+* Copyright (C) 2020 The Guava Authors
+* Copyright (C) 2021 The Guava Authors
+* Copyright (C) 2023 The Guava Authors
+* Copyright (C) 2024 The Guava Authors
+* Copyright (C) 2026 The Guava Authors
+* Copyright 2019 The Guava Authors
+// Copyright 2011 Google Inc. All Rights Reserved.
+
+[com.google.j2objc]
+* Copyright 2012 Google Inc. All Rights Reserved.
+
+[com.squareup.moshi]
+* Copyright (C) 2008 Google Inc.
+* Copyright (C) 2010 Google Inc.
+* Copyright (C) 2010-2012 Square, Inc.
+* Copyright (C) 2011 Google Inc.
+* Copyright (C) 2014 Square, Inc.
+* Copyright (C) 2015 Square, Inc.
+* Copyright (C) 2016 Square, Inc.
+* Copyright (C) 2017 Square, Inc.
+* Copyright (C) 2018 Square, Inc.
+* Copyright (C) 2019 Square, Inc.
+* Copyright (C) 2020 Square, Inc.
+* Copyright (C) 2021 Square, Inc.
+
+[com.squareup.okhttp3]
+* Copyright (C) 2010 The Android Open Source Project
+* Copyright (C) 2011 The Android Open Source Project
+* Copyright (C) 2012 Square, Inc.
+* Copyright (C) 2012 The Android Open Source Project
+* Copyright (C) 2013 Square, Inc.
+* Copyright (C) 2014 Square, Inc.
+* Copyright (C) 2015 Square, Inc.
+* Copyright (C) 2016 Square, Inc.
+* Copyright (C) 2017 Square, Inc.
+* Copyright (C) 2018 Square, Inc.
+* Copyright (C) 2019 Square, Inc.
+* Copyright (C) 2020 Square, Inc.
+* Copyright (C) 2021 Square, Inc.
+* Copyright (C) 2022 Block, Inc.
+* Copyright (C) 2022 Square, Inc.
+* Copyright (C) 2023 Block, Inc.
+* Copyright (C) 2023 Square, Inc.
+* Copyright (C) 2024 Block, Inc.
+* Copyright (C) 2024 Square, Inc.
+* Copyright (C) 2025 Block, Inc.
+* Copyright (C) 2025 Square, Inc.
+* Copyright (c) 2022 Square, Inc.
+* Copyright (c) 2025 Block, Inc.
+* Copyright (c) 2026 OkHttp Authors
+* Copyright 2013 Twitter, Inc.
+
+[com.squareup.okio]
+* Copyright (C) 2014 Square, Inc.
+* Copyright (C) 2015 Square, Inc.
+* Copyright (C) 2016 Square, Inc.
+* Copyright (C) 2017 Square, Inc.
+* Copyright (C) 2018 Square, Inc.
+* Copyright (C) 2019 Square, Inc.
+* Copyright (C) 2020 Square, Inc.
+* Copyright (C) 2020 Square, Inc. and others.
+* Copyright (C) 2021 Square, Inc.
+* Copyright (C) 2023 Square, Inc.
+* Copyright (C) 2024 Square, Inc.
+* Copyright (C) 2025 Square, Inc.
+* Copyright (c) 2026 Okio Authors
+* Copyright 2014 Square Inc.
+
+[com.squareup.retrofit2]
+* Copyright (C) 2008 Google Inc.
+* Copyright (C) 2011 Square, Inc.
+* Copyright (C) 2012 Square, Inc.
+* Copyright (C) 2013 Square, Inc.
+* Copyright (C) 2014 Square, Inc.
+* Copyright (C) 2015 Square, Inc.
+* Copyright (C) 2016 Square, Inc.
+* Copyright (C) 2017 Square, Inc.
+* Copyright (C) 2018 Square, Inc.
+* Copyright (C) 2019 Square, Inc.
+* Copyright (C) 2024 Square, Inc.
+* Copyright (C) 2025 Square, Inc.
+// Copyright 2014 Square, Inc.
+
+[io.coil-kt]
+* Copyright (C) 2011 The Android Open Source Project
+
+[org.jetbrains]
+* Copyright 2000-2020 JetBrains s.r.o.
+* Copyright 2000-2021 JetBrains s.r.o.
+
+[org.jetbrains.kotlin]
+* Copyright (c) 2007-present, Stephen Colebourne & Michael Nascimento Santos
+* Copyright 2000-2018 JetBrains s.r.o. and Kotlin Programming Language contributors.
+* Copyright 2007 Google Inc.
+* Copyright 2010-2015 JetBrains s.r.o.
+* Copyright 2010-2016 JetBrains s.r.o.
+* Copyright 2010-2017 JetBrains s.r.o.
+* Copyright 2010-2018 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license
+* Copyright 2010-2018 JetBrains s.r.o. and Kotlin Programming Language contributors.
+* Copyright 2010-2019 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license
+* Copyright 2010-2019 JetBrains s.r.o. and Kotlin Programming Language contributors.
+* Copyright 2010-2020 JetBrains s.r.o. and Kotlin Programming Language contributors.
+* Copyright 2010-2021 JetBrains s.r.o. and Kotlin Programming Language contributors.
+* Copyright 2010-2022 JetBrains s.r.o. and Kotlin Programming Language contributors.
+* Copyright 2010-2023 JetBrains s.r.o. and Kotlin Programming Language contributors.
+* Copyright 2010-2024 JetBrains s.r.o. and Kotlin Programming Language contributors.
+* Copyright 2010-2025 JetBrains s.r.o. and Kotlin Programming Language contributors.
+* Copyright 2010-2026 JetBrains s.r.o. and Kotlin Programming Language contributors.
+// Copyright 2011 The Guava Authors
+
+[org.jetbrains.kotlinx]
+* Copyright 2016-2020 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
+* Copyright 2017-2018 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
+* Copyright 2017-2019 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
+* Copyright 2017-2020 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
+* Copyright 2017-2021 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
+* Copyright 2017-2022 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
+* Copyright 2017-2023 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
+* Copyright 2017-2024 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license.
+
+[org.jspecify]
+* Copyright 2018-2020 The JSpecify Authors.
+* Copyright 2022 The JSpecify Authors.
+

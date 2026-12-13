@@ -1,0 +1,55 @@
+OPENRADIO — SOFTWARE LICENSES AND THIRD-PARTY ATTRIBUTIONS
+
+OpenRadio's own source code is MIT-licensed (OpenRadio-MIT.txt). Third-party
+components retain their original licenses and copyright notices.
+
+Scope: the frozen releaseRuntimeClasspath inventory for source commit
+a23e8c59377151b1c85d2331fb2abe124fe11e46, reused for b5858d1c83d5bec71298fa81438afce94cd576fd.
+The 179 coordinates are a conservative dependency inventory, not a measurement
+of the exact classes and resources retained after R8. Seven POM-packaging
+coordinates are metadata; ListenableFuture's 9999.0 artifact is declared empty.
+Build-only tools, test-only dependencies, the Kotlin compiler NOTICE and
+store-image generation tools are not included merely because they appear in CI.
+
+The inventory lists 178 Apache-2.0 and one BSD-3-Clause license identification.
+The three Guava parent POMs were retrieved at their exact versions. Copyright
+lines extracted from source archives are grouped by family, not assigned to
+every individual file. All rights remain with the respective holders.
+
+Documents:
+runtime-inventory.tsv — exact coordinates, license identification, POM packaging.
+copyrights.txt — original source copyright lines, grouped by family.
+Apache-2.0.txt — full Apache license text, matching the recovered canonical text.
+BSD-3-Clause.txt — exact LICENSE text from the DataStore external-protobuf JAR.
+OpenRadio-MIT.txt — original project license.
+
+Supplemental exact upstream legal files:
+Coil-2.7.0-LICENSE.txt
+https://github.com/coil-kt/coil/blob/2.7.0/LICENSE.txt
+Coroutines-1.11.0-LICENSE.txt
+https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/LICENSE.txt
+AndroidSVG-1.4-LICENSE.txt
+https://github.com/BigBadaboom/androidsvg/blob/Release_1.4/LICENSE
+Java-annotations-23.0.0-LICENSE.txt
+https://github.com/JetBrains/java-annotations/blob/23.0.0/LICENSE.txt
+Kotlin-1.8.21-1.9.0-COPYRIGHT.txt
+https://github.com/JetBrains/kotlin/blob/v1.8.21/license/COPYRIGHT.txt
+https://github.com/JetBrains/kotlin/blob/v1.9.0/license/COPYRIGHT.txt
+Kotlin-2.4.21-COPYRIGHT.txt
+https://github.com/JetBrains/kotlin/blob/v2.4.21/license/COPYRIGHT.txt
+
+Protobuf-upstream-reference.txt is a separately identified upstream project
+reference, not a verified exact source-version match for the repackaged
+DataStore artifact:
+https://github.com/protocolbuffers/protobuf/blob/1fac2d32e3a90300ec59c4e55b2d12f9bda2f127/LICENSE
+The exact published BSD license body is preserved in BSD-3-Clause.txt.
+The embedded license body lacks its copyright heading; the precise repackaged
+protobuf version and corresponding copyright notice remain subject to review.
+
+Evidence archive SHA-256:
+722b4be85266d7c3a79616cafdfa2c285a08283a3c8631aa761340e41fbc2a6a
+
+This is a documented attribution snapshot, not a legal clearance, FOSS
+certification or guarantee that every source-level notice and embedded
+third-party component has been identified. See docs/THIRD_PARTY_ATTRIBUTION.md
+in the source distribution for the outstanding release gates.

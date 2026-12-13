@@ -77,6 +77,16 @@ class SettingsLayoutTest {
     }
 
     @Test
+    fun softwareLicensesOpenOfflineAndClose() {
+        showSettings()
+        compose.onNodeWithTag("settings_group_about").performScrollTo().performClick()
+        compose.onNodeWithTag("settings_licenses").performScrollTo().performClick()
+        compose.onNodeWithTag("third_party_licenses").assertIsDisplayed()
+        compose.onNodeWithTag("third_party_licenses_close").performClick()
+        compose.onNodeWithTag("third_party_licenses").assertDoesNotExist()
+    }
+
+    @Test
     fun fontIconAndAnimationControlsRemainFunctional() {
         showSettings()
         compose.onNodeWithTag("settings_group_accessibility").performScrollTo().performClick()

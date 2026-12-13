@@ -269,7 +269,7 @@
     <string name="settings_cache_confirm">Clear image and discovery cache. Stations and favorites are not deleted.</string>
     <string name="settings_confirm">Confirm</string>
     <string name="settings_source">Source code</string>
-    <string name="settings_licenses">Project license</string>
+    <string name="settings_licenses">Software licenses</string>
     <string name="settings_support">Support and issues</string>
     <string name="settings_link_error">Could not open the link.</string>
     <string name="settings_track_number">Track %1$d</string>
