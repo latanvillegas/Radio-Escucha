@@ -7,6 +7,7 @@ import org.junit.Test
 import studio.latanvillegas.openradio.data.AppTheme
 import studio.latanvillegas.openradio.data.ThemeSchedule
 import studio.latanvillegas.openradio.ui.theme.paperSpecFor
+import studio.latanvillegas.openradio.ui.theme.roseSurfaceStops
 import studio.latanvillegas.openradio.ui.theme.roseSpecFor
 import studio.latanvillegas.openradio.ui.theme.colorSchemeForTheme
 
@@ -37,6 +38,23 @@ class RoseThemeTest {
             }
             assertTrue(ratio(colors.primary, colors.onPrimary) >= 4.5f)
             assertTrue(ratio(colors.secondary, colors.onSecondary) >= 4.5f)
+        }
+    }
+
+    @Test fun satinSurfacesUseDistinctLightingStopsAndReadableInk() {
+        for (theme in listOf(AppTheme.PEARL_ROSE_LIGHT, AppTheme.PEARL_ROSE_DARK)) {
+            val spec = requireNotNull(roseSpecFor(theme))
+            for (page in listOf(false, true)) {
+                val colors = roseSurfaceStops(spec, if (page) spec.background else spec.sheet, page)
+                assertEquals(5, colors.size)
+                assertTrue(colors.distinct().size >= 4)
+                for (color in colors) {
+                    val a = color.luminance()
+                    val b = spec.ink.luminance()
+                    assertTrue((maxOf(a,b)+0.05f)/(minOf(a,b)+0.05f) >= 4.5f)
+                }
+            }
+            assertTrue(spec.grain >= 0.6f)
         }
     }
 

@@ -207,6 +207,8 @@ internal object LanguagePackCatalog {
         "theme_paper_soft_sepia" to R.string.theme_paper_soft_sepia,
         "theme_paper_amber_sepia" to R.string.theme_paper_amber_sepia,
         "theme_paper_modern" to R.string.theme_paper_modern,
+        "theme_pearl_rose_light" to R.string.theme_pearl_rose_light,
+        "theme_pearl_rose_dark" to R.string.theme_pearl_rose_dark,
         "settings_startup" to R.string.settings_startup,
         "settings_startup_desc" to R.string.settings_startup_desc,
         "settings_player_mode" to R.string.settings_player_mode,

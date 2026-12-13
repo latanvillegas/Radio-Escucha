@@ -388,6 +388,7 @@ fun DiscoverTab(
         ) {
             item {
                 FilterChip(
+                    modifier = if (LocalPaperTheme.current?.rose == true) Modifier.paperRaisedSurface(RoundedCornerShape(8.dp), elevation = 1.dp) else Modifier,
                     selected = selectedProvider == "RadioBrowser" && result.criteria.mode == DiscoverMode.VOTED,
                     onClick = { viewModel.loadRadioBrowserTopVoted() },
                     label = { Text(stringResource(R.string.ui_mas_votadas)) },
@@ -396,6 +397,7 @@ fun DiscoverTab(
             }
             item {
                 FilterChip(
+                    modifier = if (LocalPaperTheme.current?.rose == true) Modifier.paperRaisedSurface(RoundedCornerShape(8.dp), elevation = 1.dp) else Modifier,
                     selected = selectedProvider == "RadioBrowser" && result.criteria.mode == DiscoverMode.TRENDING,
                     onClick = { viewModel.loadRadioBrowserTopClicked() },
                     label = { Text(stringResource(R.string.ui_tendencias)) },
@@ -404,6 +406,7 @@ fun DiscoverTab(
             }
             item {
                 AssistChip(
+                    modifier = if (LocalPaperTheme.current?.rose == true) Modifier.paperRaisedSurface(RoundedCornerShape(8.dp), elevation = 1.dp) else Modifier,
                     onClick = { showLocationDialog = true },
                     label = {
                         val locLabel = listOf(filters.city, filters.region, filters.country).filter { it.isNotBlank() }.joinToString(", ")
@@ -414,6 +417,7 @@ fun DiscoverTab(
             }
             item {
                 FilterChip(
+                    modifier = if (LocalPaperTheme.current?.rose == true) Modifier.paperRaisedSurface(RoundedCornerShape(8.dp), elevation = 1.dp) else Modifier,
                     selected = StationSearch.normalize(filters.genre) == "rock",
                     onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "rock") "" else "rock") },
                     label = { Text("Rock") }
@@ -421,6 +425,7 @@ fun DiscoverTab(
             }
             item {
                 FilterChip(
+                    modifier = if (LocalPaperTheme.current?.rose == true) Modifier.paperRaisedSurface(RoundedCornerShape(8.dp), elevation = 1.dp) else Modifier,
                     selected = StationSearch.normalize(filters.genre) == "news",
                     onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "news") "" else "news") },
                     label = { Text(stringResource(R.string.ui_noticias)) }
@@ -428,6 +433,7 @@ fun DiscoverTab(
             }
             item {
                 FilterChip(
+                    modifier = if (LocalPaperTheme.current?.rose == true) Modifier.paperRaisedSurface(RoundedCornerShape(8.dp), elevation = 1.dp) else Modifier,
                     selected = StationSearch.normalize(filters.genre) == "pop",
                     onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "pop") "" else "pop") },
                     label = { Text("Pop") }
@@ -435,6 +441,7 @@ fun DiscoverTab(
             }
             item {
                 FilterChip(
+                    modifier = if (LocalPaperTheme.current?.rose == true) Modifier.paperRaisedSurface(RoundedCornerShape(8.dp), elevation = 1.dp) else Modifier,
                     selected = StationSearch.normalize(filters.genre) == "jazz",
                     onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "jazz") "" else "jazz") },
                     label = { Text("Jazz") }
@@ -442,6 +449,7 @@ fun DiscoverTab(
             }
             item {
                 FilterChip(
+                    modifier = if (LocalPaperTheme.current?.rose == true) Modifier.paperRaisedSurface(RoundedCornerShape(8.dp), elevation = 1.dp) else Modifier,
                     selected = StationSearch.normalize(filters.genre) == "latin",
                     onClick = { viewModel.fetchRadioBrowserByTag(if (StationSearch.normalize(filters.genre) == "latin") "" else "latin") },
                     label = { Text(stringResource(R.string.ui_latina)) }

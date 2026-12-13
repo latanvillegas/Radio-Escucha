@@ -1,5 +1,7 @@
 package studio.latanvillegas.openradio.ui
 
+import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
+import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
 import studio.latanvillegas.openradio.data.LanguagePacks
 
 import studio.latanvillegas.openradio.data.appString
@@ -124,11 +126,14 @@ internal fun SettingsGroup(id: String, icon: ImageVector, title: String, summary
     val rowQuery = if (query.isNotBlank() && settingsHeadingMatches(id, query)) "" else query
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(
+                if (LocalPaperTheme.current?.rose == true) Modifier.paperRaisedSurface(RoundedCornerShape(16.dp))
+                else Modifier
+            ),
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = if (LocalPaperTheme.current?.rose == true) Color.Transparent else MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+            border = if (LocalPaperTheme.current?.rose == true) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
         ) {
             Column {
                 Row(

@@ -323,6 +323,8 @@
     "language_pack_remote_verified": "SHA-256 integrity verified.",
     "language_pack_remote_public": "Open public catalog",
     "language_pack_remote_installed": "Already installed",
-    "language_pack_remote_empty": "No compatible languages available."
+    "language_pack_remote_empty": "No compatible languages available.",
+    "theme_pearl_rose_light": "Perla Rosé Light",
+    "theme_pearl_rose_dark": "Perla Rosé Dark"
   }
 }

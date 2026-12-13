@@ -14,7 +14,7 @@ private val pearlRoseLight = PaperThemeSpec(
     sheet = Color(0xFFFFEEE5), layer = Color(0xFFF0D0C5),
     ink = Color(0xFF3B1524), mutedInk = Color(0xFF6A334A),
     accent = Color(0xFF8C2956), edge = Color(0xFFB77A4B), shadow = Color(0xFF9C586E),
-    grain = 0.36f, patina = 0.06f, rose = true
+    grain = 0.72f, patina = 0.12f, rose = true
 )
 
 private val pearlRoseDark = PaperThemeSpec(
@@ -22,7 +22,7 @@ private val pearlRoseDark = PaperThemeSpec(
     sheet = Color(0xFF421A32), layer = Color(0xFF5B2843),
     ink = Color(0xFFFFF0F3), mutedInk = Color(0xFFF5CDD9),
     accent = Color(0xFFF2A4C1), edge = Color(0xFFDBA676), shadow = Color(0xFF190811),
-    grain = 0.24f, patina = 0.08f, rose = true, dark = true
+    grain = 0.60f, patina = 0.13f, rose = true, dark = true
 )
 
 internal fun roseSpecFor(theme: AppTheme, customPalette: Boolean = false): PaperThemeSpec? =

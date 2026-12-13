@@ -274,7 +274,8 @@ fun Modifier.card3D(
     isSelectedOrPlaying: Boolean = false,
     elevation: Dp = if (isSelectedOrPlaying) 10.dp else 5.dp
 ): Modifier {
-    if (LocalPaperTheme.current != null) return paperRaisedSurface(shape, isSelectedOrPlaying, elevation.coerceAtMost(4.dp))
+    if (LocalPaperTheme.current != null) return paperRaisedSurface(shape, isSelectedOrPlaying,
+        elevation.coerceAtMost(if (LocalPaperTheme.current?.rose == true) 6.dp else 4.dp))
     val primary = MaterialTheme.colorScheme.primary
     val brush = Surface3D.cardBrush(isSelectedOrPlaying)
     val borderBrush = Surface3D.cardBorderBrush(isSelectedOrPlaying)
