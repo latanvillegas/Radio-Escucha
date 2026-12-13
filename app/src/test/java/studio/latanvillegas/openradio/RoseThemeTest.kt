@@ -7,6 +7,7 @@ import org.junit.Test
 import studio.latanvillegas.openradio.data.AppTheme
 import studio.latanvillegas.openradio.data.ThemeSchedule
 import studio.latanvillegas.openradio.ui.theme.paperSpecFor
+import studio.latanvillegas.openradio.ui.theme.roseFoldColors
 import studio.latanvillegas.openradio.ui.theme.roseSurfaceStops
 import studio.latanvillegas.openradio.ui.theme.roseSpecFor
 import studio.latanvillegas.openradio.ui.theme.colorSchemeForTheme
@@ -54,7 +55,20 @@ class RoseThemeTest {
                     assertTrue((maxOf(a,b)+0.05f)/(minOf(a,b)+0.05f) >= 4.5f)
                 }
             }
-            assertTrue(spec.grain >= 0.6f)
+            assertTrue(spec.grain in 0.30f..0.50f)
+        }
+    }
+
+    @Test fun cornerFoldsRetainReadableInkAndDistinctSatinLayers() {
+        for (theme in listOf(AppTheme.PEARL_ROSE_LIGHT, AppTheme.PEARL_ROSE_DARK)) {
+            val spec = requireNotNull(roseSpecFor(theme))
+            val folds = roseFoldColors(spec)
+            assertEquals(3, folds.distinct().size)
+            for (color in folds) {
+                val a = color.luminance()
+                val b = spec.ink.luminance()
+                assertTrue("$theme fold contrast", (maxOf(a,b)+0.05f)/(minOf(a,b)+0.05f) >= 4.5f)
+            }
         }
     }
 
