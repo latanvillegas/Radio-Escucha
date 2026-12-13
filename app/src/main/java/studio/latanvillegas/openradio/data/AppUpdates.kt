@@ -5,7 +5,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import android.os.Build
 import studio.latanvillegas.openradio.BuildConfig
 import kotlinx.coroutines.CancellationException
@@ -93,7 +97,7 @@ internal fun mayCheckProduction(debug: Boolean, official: Boolean, channel: Upda
 internal fun productionUpdateEligible(context: Context): Boolean =
     mayCheckProduction(BuildConfig.DEBUG, BuildConfig.OFFICIAL_RELEASE, currentUpdateChannel(context))
 
-/** Serialize foreground/worker requests and share a six-hour persisted response cache. */
+/** Serialize foreground requests and preserve the six-hour throttle across Activity recreation. */
 internal object ReleaseLookup {
     private val mutex = Mutex()
     private val client = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS)
@@ -102,7 +106,11 @@ internal object ReleaseLookup {
 
     suspend fun check(context: Context, manual: Boolean): AppRelease? = withContext(Dispatchers.IO) {
         mutex.withLock {
+            currentCoroutineContext().ensureActive()
             if (!productionUpdateEligible(context)) return@withLock null
+            if (!manual && !ForegroundUpdateConditions.allowed(context,
+                    AdvancedPreferences(context).settings.first().enabled(SettingKey.UPDATE_NOTICES)))
+                return@withLock null
             val prefs = context.getSharedPreferences("update_checks", Context.MODE_PRIVATE)
             val now = System.currentTimeMillis()
             if (!manual && !UpdatePolicy.due(now, prefs.getLong("last_attempt", 0L))) {
@@ -148,6 +156,17 @@ internal object ReleaseLookup {
     }
 }
 
+/** No persistent scheduler: these emissions exist only inside the resumed Activity's scope. */
+internal fun foregroundUpdateTriggers(enabled: Boolean): Flow<Boolean> = flow {
+    emit(false)
+    if (enabled) {
+        while (true) {
+            delay(UpdatePolicy.INTERVAL)
+            emit(false)
+        }
+    }
+}
+
 internal sealed interface UpdateStatus {
     object Idle : UpdateStatus
     object Checking : UpdateStatus
@@ -182,24 +201,30 @@ internal class AppUpdateCoordinator(context: Context) {
         _status.value = UpdateStatus.Idle
     }
 
-    /** Caller must collect only while the Activity is STARTED. Cancellation cancels the HTTP call. */
+    /** Caller must collect only while the Activity is RESUMED. Cancellation cancels the HTTP call. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun whileVisible() {
         val noticeChanges = advanced.settings.map { it.enabled(SettingKey.UPDATE_NOTICES) }
             .distinctUntilChanged()
-            .onEach { UpdateSchedule.sync(app, it) }
-            .map { false }
+            .flatMapLatest { enabled ->
+                foregroundUpdateTriggers(enabled && productionUpdateEligible(app) &&
+                    UpdateNotifications.permitted(app))
+            }
         merge(noticeChanges, requests).collectLatest { manual ->
             val enabled = advanced.settings.first().enabled(SettingKey.UPDATE_NOTICES)
-            if (!manual && !enabled) {
-                _status.value = UpdateStatus.Idle
-                return@collectLatest
-            }
             if (channel != UpdateChannel.GITHUB) {
-                if (manual) _status.value = UpdateStatus.StoreManaged
+                UpdateNotifications.cancel(app)
+                _status.value = if (manual) UpdateStatus.StoreManaged else UpdateStatus.Idle
                 return@collectLatest
             }
             if (BuildConfig.DEBUG || !BuildConfig.OFFICIAL_RELEASE) {
-                if (manual) _status.value = UpdateStatus.TestBuild
+                UpdateNotifications.cancel(app)
+                _status.value = if (manual) UpdateStatus.TestBuild else UpdateStatus.Idle
+                return@collectLatest
+            }
+            if (!manual && !ForegroundUpdateConditions.allowed(app, enabled)) {
+                if (!enabled || !UpdateNotifications.permitted(app)) UpdateNotifications.cancel(app)
+                _status.value = UpdateStatus.Idle
                 return@collectLatest
             }
             _status.value = UpdateStatus.Checking
@@ -207,13 +232,24 @@ internal class AppUpdateCoordinator(context: Context) {
                 val release = ReleaseLookup.check(app, manual)
                 currentCoroutineContext().ensureActive()
                 val stillEnabled = advanced.settings.first().enabled(SettingKey.UPDATE_NOTICES)
+                if (!stillEnabled || !UpdateNotifications.permitted(app) || !productionUpdateEligible(app))
+                    UpdateNotifications.cancel(app)
+                currentCoroutineContext().ensureActive()
                 _status.value = when {
-                    !manual && !stillEnabled -> UpdateStatus.Idle
+                    !manual && !ForegroundUpdateConditions.allowed(app, stillEnabled) -> UpdateStatus.Idle
                     release == null -> if (manual) UpdateStatus.Failed else UpdateStatus.Idle
                     release.code <= BuildConfig.VERSION_CODE -> if (manual) UpdateStatus.Current else UpdateStatus.Idle
                     !UpdatePolicy.shouldOffer(release.code, BuildConfig.VERSION_CODE,
                         preferences.getInt("omitted_code", -1), manual) -> UpdateStatus.Idle
                     else -> UpdateStatus.Available(release)
+                }
+                // Only the resumed Activity can reach this point. Manual requests remain visual only.
+                currentCoroutineContext().ensureActive()
+                if (!manual && _status.value is UpdateStatus.Available && release != null &&
+                    ForegroundUpdateConditions.allowed(app, stillEnabled)) {
+                    UpdateNotifications.post(app, release)
+                } else if (release != null && release.code <= BuildConfig.VERSION_CODE) {
+                    UpdateNotifications.cancel(app)
                 }
             } catch (cancelled: CancellationException) {
                 _status.value = UpdateStatus.Idle

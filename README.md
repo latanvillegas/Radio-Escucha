@@ -142,7 +142,7 @@ Lee [la política de privacidad y red](docs/PRIVACY.md) y [la auditoría técnic
 
 ## Avisos de actualizaciones
 
-Las compilaciones oficiales de distribución directa consultan versiones estables de GitHub y pueden mostrar una notificación periódica mediante WorkManager, sin Firebase. El intervalo nominal es de seis horas y Android puede diferirlo. El usuario controla los avisos y el permiso de notificaciones; no se descarga ni instala ninguna APK automáticamente. Las tiendas y gestores mantienen su propio mecanismo. [Política y procedimiento de distribución](docs/UPDATE_DISTRIBUTION.md).
+Las compilaciones oficiales de distribución directa consultan versiones estables de GitHub exclusivamente mientras OpenRadio está en primer plano (`RESUMED`). El intervalo mínimo automático es de seis horas; al volver a la aplicación se comprueba si corresponde y, si permanece activa, puede volver a consultar tras el intervalo. No se usa WorkManager, Firebase, alarmas ni trabajos de actualización en segundo plano. Si los avisos están desactivados, las notificaciones no están permitidas, hay ahorro de batería, batería al 15 % o menos (o desconocida), o falta conexión, se omite la consulta automática. La búsqueda manual sigue disponible en primer plano. Las tiendas gestionan sus propias actualizaciones. [Política y procedimiento de distribución](docs/UPDATE_DISTRIBUTION.md).
 
 ## Distribución
 

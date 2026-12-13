@@ -47,6 +47,8 @@ def check_dependency_graph(graph: str) -> list[str]:
             errors.append(f"Unresolved runtime dependency at line {line_number}: {line.strip()}")
         for match in coordinate.finditer(line):
             group = match.group(1)
+            if group == "androidx.work" or group.startswith("androidx.work."):
+                errors.append(f"Background update scheduler forbidden: {match.group(0)}")
             if any(group == blocked or group.startswith(blocked + ".")
                    for blocked in PROPRIETARY_GROUPS):
                 errors.append(f"Dependency at line {line_number}: {match.group(0)}")

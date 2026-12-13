@@ -19,6 +19,10 @@ class DistributionAuditTest(unittest.TestCase):
         graph = "\\--- com.google.firebase:firebase-analytics:22.1.0\n"
         self.assertTrue(check_dependency_graph(graph))
 
+    def test_rejects_background_update_scheduler(self):
+        graph = "+--- androidx.work:work-runtime:2.12.0\n"
+        self.assertTrue(check_dependency_graph(graph))
+
     def test_accepts_open_libraries(self):
         graph = "+--- androidx.media3:media3-exoplayer:1.3.1\n"
         self.assertEqual([], check_dependency_graph(graph))

@@ -92,4 +92,4 @@ No presentar la APK v1.0.2 como el nuevo package ID ni registrar la clave tempor
 
 ## Avisos y actualización multitienda
 
-La fuente oficial se mantiene en GitHub Releases. El mecanismo directo utiliza WorkManager y una marca de identidad del paquete en las notas del Release; no publica ni actualiza tiendas automáticamente. Consultar [UPDATE_DISTRIBUTION.md](UPDATE_DISTRIBUTION.md) antes de autorizar una nueva versión. No registrar ni distribuir la APK privada.
+La fuente oficial se mantiene en GitHub Releases. El mecanismo directo consulta exclusivamente en primer plano, sin WorkManager, y utiliza una marca de identidad del paquete en las notas del Release; no publica ni actualiza tiendas automáticamente. Consultar [UPDATE_DISTRIBUTION.md](UPDATE_DISTRIBUTION.md) antes de autorizar una nueva versión. No registrar ni distribuir la APK privada.

@@ -9,45 +9,39 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.work.Constraints
-import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.WorkerParameters
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import studio.latanvillegas.openradio.BuildConfig
 import studio.latanvillegas.openradio.R
-import java.util.concurrent.TimeUnit
 
-internal object UpdateSchedule {
-    const val WORK_NAME = "openradio-release-notices"
+/** Conservative foreground equivalent of BatteryNotLow, without a persistent job or receiver. */
+internal object ForegroundUpdateConditions {
+    const val MIN_BATTERY_PERCENT = 15
 
-    fun sync(context: Context, enabled: Boolean) {
-        if (!enabled || !productionUpdateEligible(context)) {
-            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-            UpdateNotifications.cancel(context)
-            return
-        }
-        val request = PeriodicWorkRequestBuilder<ReleaseNoticeWorker>(
-            UpdatePolicy.HOURS, TimeUnit.HOURS
-        ).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setInitialDelay(UpdatePolicy.HOURS, TimeUnit.HOURS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request
-        )
+    fun allowed(enabled: Boolean, permitted: Boolean, powerSave: Boolean,
+                batteryPercent: Int, connected: Boolean): Boolean =
+        enabled && permitted && !powerSave &&
+            batteryPercent in (MIN_BATTERY_PERCENT + 1)..100 && connected
+
+    fun allowed(context: Context, enabled: Boolean): Boolean {
+        if (!enabled || !productionUpdateEligible(context) || !UpdateNotifications.permitted(context))
+            return false
+        val power = context.getSystemService(PowerManager::class.java)
+        val battery = context.getSystemService(BatteryManager::class.java)
+        val network = context.getSystemService(ConnectivityManager::class.java)
+        val connected = network?.let { manager ->
+            manager.getNetworkCapabilities(manager.activeNetwork)
+                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } == true
+        return allowed(enabled, true, power?.isPowerSaveMode != false,
+            battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1, connected)
     }
 }
 
@@ -116,37 +110,6 @@ internal object UpdateNotifications {
             NotificationManagerCompat.from(context).notify(ID, notification)
         } catch (_: SecurityException) {
             // The user or OS revoked notification access.
-        }
-    }
-}
-
-/** Public constructor for WorkManager's default reflective worker factory. */
-class ReleaseNoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val app = applicationContext
-        val advanced = AdvancedPreferences(app)
-        try {
-            if (!productionUpdateEligible(app) ||
-                !advanced.settings.first().enabled(SettingKey.UPDATE_NOTICES)) {
-                UpdateNotifications.cancel(app)
-                return@withContext Result.success()
-            }
-            if (!UpdateNotifications.permitted(app)) return@withContext Result.success()
-            val release = ReleaseLookup.check(app, manual = false) ?: return@withContext Result.success()
-            currentCoroutineContext().ensureActive()
-            if (release.code <= BuildConfig.VERSION_CODE) {
-                UpdateNotifications.cancel(app)
-            } else if (advanced.settings.first().enabled(SettingKey.UPDATE_NOTICES) &&
-                productionUpdateEligible(app) && UpdateNotifications.permitted(app)) {
-                currentCoroutineContext().ensureActive()
-                UpdateNotifications.post(app, release)
-            }
-            Result.success()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // Bounded network/parse failures: next periodic run, no rapid retries.
-            Result.success()
         }
     }
 }

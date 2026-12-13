@@ -4,6 +4,12 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import studio.latanvillegas.openradio.data.*
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -75,6 +81,35 @@ class AppServicesTest {
         }
         assertEquals(6L, UpdatePolicy.HOURS)
         assertEquals(21_600_000L, UpdatePolicy.INTERVAL)
+    }
+
+    @Test fun automaticChecksRespectBatteryPermissionNetworkAndPreference() {
+        assertTrue(ForegroundUpdateConditions.allowed(true, true, false, 16, true))
+        assertTrue(ForegroundUpdateConditions.allowed(true, true, false, 100, true))
+        assertFalse(ForegroundUpdateConditions.allowed(false, true, false, 100, true))
+        assertFalse(ForegroundUpdateConditions.allowed(true, false, false, 100, true))
+        assertFalse(ForegroundUpdateConditions.allowed(true, true, true, 100, true))
+        assertFalse(ForegroundUpdateConditions.allowed(true, true, false, 15, true))
+        assertFalse(ForegroundUpdateConditions.allowed(true, true, false, -1, true))
+        assertFalse(ForegroundUpdateConditions.allowed(true, true, false, 101, true))
+        assertFalse(ForegroundUpdateConditions.allowed(true, true, false, 100, false))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun foregroundTimerStopsWithItsOwningCoroutine() = runTest {
+        assertEquals(listOf(false), foregroundUpdateTriggers(false).toList())
+        val events = mutableListOf<Boolean>()
+        val job = launch { foregroundUpdateTriggers(true).take(3).collect { events.add(it) } }
+        runCurrent()
+        assertEquals(1, events.size)
+        advanceTimeBy(UpdatePolicy.INTERVAL)
+        runCurrent()
+        assertEquals(2, events.size)
+        job.cancel()
+        runCurrent()
+        advanceTimeBy(UpdatePolicy.INTERVAL * 2)
+        runCurrent()
+        assertEquals(2, events.size)
     }
 
     @Test fun notificationClaimsPersistAndRespectOmittedAndInstalledVersions() {

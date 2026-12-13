@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
                 onDispose { lifecycle.removeObserver(observer) }
             }
             LaunchedEffect(updates) {
-                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { updates.whileVisible() }
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { updates.whileVisible() }
             }
             val network by radioViewModel.networkDetails.collectAsStateWithLifecycle()
             val allowImages = remember(advanced, network) { advanced.allowImages(this@MainActivity) }
