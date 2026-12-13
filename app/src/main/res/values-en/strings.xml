@@ -201,6 +201,8 @@
     <string name="theme_paper_soft_sepia">Soft Sepia Paper</string>
     <string name="theme_paper_amber_sepia">Amber Sepia Paper</string>
     <string name="theme_paper_modern">Modern Paper</string>
+    <string name="theme_pearl_rose_light">Perla Rosé Light</string>
+    <string name="theme_pearl_rose_dark">Perla Rosé Dark</string>
     <string name="settings_startup">Resume last station</string>
     <string name="settings_startup_desc">Play the last station saved in history when the app opens.</string>
     <string name="settings_player_mode">Initial player layout</string>

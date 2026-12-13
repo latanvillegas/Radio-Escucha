@@ -523,7 +523,7 @@ internal fun SettingsContent(
     if (showLanguagePacks) LanguagePackManager(onDismiss = { showLanguagePacks = false })
     if (showMaintenance) SettingsMaintenance(onDismiss = { showMaintenance = false })
     if (showLicenses) ThirdPartyLicensesDialog(onDismiss = { showLicenses = false })
-    if (showCustomTheme) CustomThemeDialog(customPalette, customActive, currentTheme.isPaper,
+    if (showCustomTheme) CustomThemeDialog(customPalette, customActive, currentTheme.isLight,
         library = advanced[SettingKey.PALETTE_LIBRARY],
         onLibraryChange = onPaletteLibraryChange,
         onSave = { onAdvancedChange(SettingKey.CUSTOM_PALETTE, it); showCustomTheme = false },
@@ -627,6 +627,8 @@ internal fun AppTheme.labelRes(): Int = when (this) {
     AppTheme.PAPER_SOFT_SEPIA -> R.string.theme_paper_soft_sepia
     AppTheme.PAPER_AMBER_SEPIA -> R.string.theme_paper_amber_sepia
     AppTheme.PAPER_MODERN -> R.string.theme_paper_modern
+    AppTheme.PEARL_ROSE_LIGHT -> R.string.theme_pearl_rose_light
+    AppTheme.PEARL_ROSE_DARK -> R.string.theme_pearl_rose_dark
 }
 
 @StringRes

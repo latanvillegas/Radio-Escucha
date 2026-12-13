@@ -26,13 +26,18 @@ enum class AppTheme(val displayName: String) {
     VIVID_VIOLET("Violeta Eléctrico 3D"),
     PAPER_SOFT_SEPIA("Papel Sepia Suave"),
     PAPER_AMBER_SEPIA("Papel Sepia Ámbar"),
-    PAPER_MODERN("Papel Moderno");
+    PAPER_MODERN("Papel Moderno"),
+    PEARL_ROSE_LIGHT("Perla Rosé Claro"),
+    PEARL_ROSE_DARK("Perla Rosé Oscuro");
 
     val isPaper: Boolean
         get() = this == PAPER_SOFT_SEPIA || this == PAPER_AMBER_SEPIA || this == PAPER_MODERN
 
+    val isLight: Boolean
+        get() = isPaper || this == PEARL_ROSE_LIGHT
+
     val isFlat: Boolean
-        get() = isPaper
+        get() = isPaper || this == PEARL_ROSE_LIGHT || this == PEARL_ROSE_DARK
 
     companion object {
         /** Only known retired identifiers migrate; unknown backup values remain invalid. */

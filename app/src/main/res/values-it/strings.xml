@@ -201,6 +201,8 @@
     <string name="theme_paper_soft_sepia">Carta seppia delicata</string>
     <string name="theme_paper_amber_sepia">Carta seppia ambrata</string>
     <string name="theme_paper_modern">Carta moderna</string>
+    <string name="theme_pearl_rose_light">Perla Rosé Chiaro</string>
+    <string name="theme_pearl_rose_dark">Perla Rosé Scuro</string>
     <string name="settings_startup">Riprendi ultima stazione</string>
     <string name="settings_startup_desc">Riproduci l\'ultima stazione salvata nella cronologia all\'avvio dell\'app.</string>
     <string name="settings_player_mode">Layout iniziale del lettore</string>

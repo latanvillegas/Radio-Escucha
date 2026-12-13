@@ -201,6 +201,8 @@
     <string name="theme_paper_soft_sepia">Papier sépia doux</string>
     <string name="theme_paper_amber_sepia">Papier sépia ambré</string>
     <string name="theme_paper_modern">Papier moderne</string>
+    <string name="theme_pearl_rose_light">Perla Rosé Clair</string>
+    <string name="theme_pearl_rose_dark">Perla Rosé Sombre</string>
     <string name="settings_startup">Reprendre la dernière station</string>
     <string name="settings_startup_desc">Lire la dernière station de l\'historique à l\'ouverture de l\'application.</string>
     <string name="settings_player_mode">Disposition initiale du lecteur</string>

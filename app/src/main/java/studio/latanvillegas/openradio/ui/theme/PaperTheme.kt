@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
@@ -46,7 +47,9 @@ internal data class PaperThemeSpec(
     val shadow: Color,
     val grain: Float,
     val patina: Float,
-    val modern: Boolean = false
+    val modern: Boolean = false,
+    val rose: Boolean = false,
+    val dark: Boolean = false
 ) {
     fun scheme(): ColorScheme = lightColorScheme(
         primary = accent, onPrimary = Color.White,
@@ -157,7 +160,8 @@ private val grainImage by lazy {
 private fun Modifier.paperMaterial(spec: PaperThemeSpec, base: Color, page: Boolean = false): Modifier =
     drawWithCache {
         val shaded = if (page) spec.lower else lerp(base, spec.shadow, 0.06f)
-        val gradient = Brush.verticalGradient(listOf(lerp(base, Color.White, 0.12f), base, shaded))
+        val highlight = if (spec.rose && spec.dark) 0.035f else 0.12f
+        val gradient = Brush.verticalGradient(listOf(lerp(base, Color.White, highlight), base, shaded))
         val radius = size.maxDimension.coerceAtLeast(1f)
         val patina = Brush.radialGradient(
             listOf(Color.Transparent, spec.shadow.copy(alpha = spec.patina)),
@@ -183,12 +187,39 @@ private fun Modifier.paperMaterial(spec: PaperThemeSpec, base: Color, page: Bool
             listOf(spec.sheet.copy(alpha = 0.7f), spec.layer.copy(alpha = 0.32f)),
             start = Offset.Zero, end = Offset(size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
         )
+        val roseWave = if (spec.rose && page) Path().apply {
+            moveTo(size.width * 0.34f, 0f)
+            cubicTo(size.width * 0.70f, size.height * 0.04f, size.width * 0.61f, size.height * 0.13f, size.width, size.height * 0.095f)
+            lineTo(size.width, 0f)
+            close()
+        }
+        else null
+        val roseRibbon = if (spec.rose && page) Path().apply {
+            moveTo(0f, size.height * 0.97f)
+            cubicTo(size.width * 0.48f, size.height * 1.015f, size.width * 0.66f, size.height * 0.91f, size.width, size.height * 0.955f)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        else null
+        val roseRibbonBrush = if (spec.rose && page) Brush.linearGradient(
+            listOf(spec.layer, spec.accent, spec.layer),
+            start = Offset.Zero, end = Offset(size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
+        )
+        else null
         onDrawBehind {
             drawRect(gradient)
             if (page) {
                 drawRect(patina)
-                drawPath(fold, foldBrush, alpha = if (spec.modern) 1f else 0.42f)
-                drawPath(lowerFold, foldBrush, alpha = if (spec.modern) 0.8f else 0.30f)
+                if (roseWave != null && roseRibbon != null && roseRibbonBrush != null) {
+                    drawPath(roseWave, roseRibbonBrush, alpha = 0.18f)
+                    drawPath(roseRibbon, roseRibbonBrush, alpha = 0.18f)
+                    drawPath(roseWave, spec.edge.copy(alpha = 0.50f), style = Stroke(0.8.dp.toPx()))
+                    drawPath(roseRibbon, spec.edge.copy(alpha = 0.50f), style = Stroke(0.8.dp.toPx()))
+                } else {
+                    drawPath(fold, foldBrush, alpha = if (spec.modern) 1f else 0.42f)
+                    drawPath(lowerFold, foldBrush, alpha = if (spec.modern) 0.8f else 0.30f)
+                }
             }
             drawRect(grain, alpha = spec.grain)
         }
@@ -211,7 +242,8 @@ internal fun Modifier.paperRaisedSurface(
     val paper = LocalPaperTheme.current ?: return this
     val color = base ?: if (selected) paper.layer else paper.sheet
     val edge = if (selected) MaterialTheme.colorScheme.primary else paper.edge
-    val rim = Brush.verticalGradient(listOf(lerp(color, Color.White, 0.8f), edge.copy(alpha = 0.65f)))
+    val rim = if (paper.rose) Brush.verticalGradient(listOf(paper.edge.copy(alpha = 0.85f), edge.copy(alpha = 0.42f)))
+        else Brush.verticalGradient(listOf(lerp(color, Color.White, 0.8f), edge.copy(alpha = 0.65f)))
     return shadow(elevation, shape, ambientColor = paper.shadow, spotColor = paper.shadow)
         .clip(shape)
         .paperMaterial(paper, color)
@@ -230,4 +262,4 @@ internal fun Modifier.paperInputSurface(shape: Shape): Modifier {
 
 @Composable
 internal fun paperHeading(style: TextStyle): TextStyle =
-    if (LocalPaperTheme.current != null) style.copy(fontFamily = FontFamily.Serif) else style
+    if (LocalPaperTheme.current?.rose == false) style.copy(fontFamily = FontFamily.Serif) else style

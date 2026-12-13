@@ -115,8 +115,8 @@ class MainActivity : ComponentActivity() {
             val stationAnimationsEnabled by settingsViewModel.stationAnimationsEnabled.collectAsStateWithLifecycle()
             
             SideEffect {
-                windowInsetsController.isAppearanceLightStatusBars = appTheme.isPaper
-                windowInsetsController.isAppearanceLightNavigationBars = appTheme.isPaper
+                windowInsetsController.isAppearanceLightStatusBars = appTheme.isLight
+                windowInsetsController.isAppearanceLightNavigationBars = appTheme.isLight
             }
 
             CompositionLocalProvider(LocalLanguagePack provides packs.active, LocalLayoutDirection provides direction,

@@ -206,6 +206,7 @@ internal fun colorSchemeForTheme(appTheme: AppTheme): ColorScheme = when (appThe
     AppTheme.PAPER_SOFT_SEPIA -> PAPER_SOFT_SEPIAColorScheme
     AppTheme.PAPER_AMBER_SEPIA -> PAPER_AMBER_SEPIAColorScheme
     AppTheme.PAPER_MODERN -> PAPER_MODERNColorScheme
+    AppTheme.PEARL_ROSE_LIGHT, AppTheme.PEARL_ROSE_DARK -> roseColorScheme(requireNotNull(roseSpecFor(appTheme)))
 }
 
 /** Apply the custom palette via the existing Material theme, not a second theme engine. */
@@ -254,10 +255,10 @@ fun MyApplicationTheme(
         CustomThemePalette.parse(advanced[SettingKey.CUSTOM_PALETTE]) else null
     val original = colorSchemeForTheme(appTheme)
     val accent = when (advanced[SettingKey.ACCENT]) {
-        "blue" -> if (appTheme.isPaper) Color(0xFF164CA0) else Color(0xFF69D2FF)
-        "green" -> if (appTheme.isPaper) Color(0xFF245B31) else Color(0xFFAAEF8C)
-        "violet" -> if (appTheme.isPaper) Color(0xFF61359B) else Color(0xFFE0BDFF)
-        "amber" -> if (appTheme.isPaper) Color(0xFF804600) else Color(0xFFFFD073)
+        "blue" -> if (appTheme.isLight) Color(0xFF164CA0) else Color(0xFF69D2FF)
+        "green" -> if (appTheme.isLight) Color(0xFF245B31) else Color(0xFFAAEF8C)
+        "violet" -> if (appTheme.isLight) Color(0xFF61359B) else Color(0xFFE0BDFF)
+        "amber" -> if (appTheme.isLight) Color(0xFF804600) else Color(0xFFFFD073)
         else -> null
     }
     val colorScheme = if (palette != null) customColorScheme(palette) else if (accent == null) original else original.copy(
@@ -266,8 +267,9 @@ fun MyApplicationTheme(
     )
 
     val paper = paperSpecFor(appTheme, customPalette = palette != null)
+        ?: roseSpecFor(appTheme, customPalette = palette != null)
     val typography = scaleTypography(Typography, appFontSize.scale)
-    val scaledTypography = if (paper == null) typography else typography.copy(
+    val scaledTypography = if (paper == null || paper.rose) typography else typography.copy(
         titleLarge = typography.titleLarge.copy(fontFamily = FontFamily.Serif),
         titleMedium = typography.titleMedium.copy(fontFamily = FontFamily.Serif),
         headlineSmall = typography.headlineSmall.copy(fontFamily = FontFamily.Serif)

@@ -49,7 +49,7 @@ class SettingsAppearanceTest {
         assertNull(CustomThemePalette.parse(dark.copy(primary = dark.surface).encode()))
         assertNull(CustomThemePalette.parse(dark.copy(background = "#FFFFFF").encode()))
         assertNull(CustomThemePalette.parse(dark.encode() + "|#000000"))
-        assertEquals(9, AppTheme.entries.size)
+        assertEquals(11, AppTheme.entries.size)
     }
 
     @Test

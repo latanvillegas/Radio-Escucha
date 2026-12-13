@@ -74,9 +74,10 @@ class AppearancePreferencesTest {
     }
 
     @Test
-    fun onlyNineRequestedThemesRemainSelectable() {
+    fun onlyApprovedThemesRemainSelectable() {
         assertEquals(listOf("COSMICO", "MEDIANOCHE_AZUL", "AMBAR_CALIDO", "ESMERALDA_3D",
-            "AMOLED_PURE", "VIVID_VIOLET", "PAPER_SOFT_SEPIA", "PAPER_AMBER_SEPIA", "PAPER_MODERN"),
+            "AMOLED_PURE", "VIVID_VIOLET", "PAPER_SOFT_SEPIA", "PAPER_AMBER_SEPIA", "PAPER_MODERN",
+            "PEARL_ROSE_LIGHT", "PEARL_ROSE_DARK"),
             AppTheme.entries.map { it.name })
         assertTrue(AppTheme.entries.take(6).none { it.isFlat })
         assertTrue(AppTheme.entries.drop(6).all { it.isFlat })

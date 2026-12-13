@@ -201,6 +201,8 @@
     <string name="theme_paper_soft_sepia">Papel Sepia Suave</string>
     <string name="theme_paper_amber_sepia">Papel Sepia Ámbar</string>
     <string name="theme_paper_modern">Papel Moderno</string>
+    <string name="theme_pearl_rose_light">Perla Rosé Claro</string>
+    <string name="theme_pearl_rose_dark">Perla Rosé Oscuro</string>
     <string name="settings_startup">Reanudar última emisora</string>
     <string name="settings_startup_desc">Al abrir la aplicación, reproducir la última emisora guardada en el historial.</string>
     <string name="settings_player_mode">Reproductor inicial</string>
