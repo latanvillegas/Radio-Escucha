@@ -1,49 +1,41 @@
-name: Generate store icon and normalize Fastlane screenshots
+name: Generate store assets for manual review
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/store-assets.yml'
-      - 'scripts/prepare_store_assets.py'
-      - 'app/src/main/res/mipmap/ic_launcher.xml'
-      - 'fastlane/metadata/android/es-ES/images/phoneScreenshots/*.jpg'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: store-assets-main
+  group: store-assets-review
   cancel-in-progress: false
 
 jobs:
   assets:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main
+      - name: Checkout selected source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: main
-          persist-credentials: true
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Install image tools
-        run: python -m pip install --disable-pip-version-check Pillow==11.3.0 CairoSVG==2.8.2
-      - name: Generate icon and normalize screenshots
-        run: python scripts/prepare_store_assets.py
-      - name: Commit generated Fastlane assets
-        shell: bash
         run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add             fastlane/metadata/android/en-US/images/icon.png             fastlane/metadata/android/es-ES/images/icon.png             fastlane/metadata/android/es-ES/images/phoneScreenshots/1.jpg             fastlane/metadata/android/es-ES/images/phoneScreenshots/2.jpg             fastlane/metadata/android/es-ES/images/phoneScreenshots/3.jpg             fastlane/metadata/android/es-ES/images/phoneScreenshots/4.jpg             fastlane/metadata/android/es-ES/images/phoneScreenshots/5.jpg
-          if git diff --cached --quiet; then
-            echo "Store assets already current."
-            exit 0
-          fi
-          git commit -m "build(store): render official icon and normalize screenshots"
-          git push origin HEAD:main
+          python -m pip install --disable-pip-version-check Pillow==13.0.0 CairoSVG==2.9.1
+          python -m pip check
+      - name: Generate icon and normalize screenshots for review
+        run: python scripts/prepare_store_assets.py
+      - name: Upload generated assets for manual review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: openradio-store-assets-review
+          path: |
+            fastlane/metadata/android/en-US/images/icon.png
+            fastlane/metadata/android/es-ES/images/icon.png
+            fastlane/metadata/android/es-ES/images/phoneScreenshots/*.jpg
+          if-no-files-found: error
+          retention-days: 7

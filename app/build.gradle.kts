@@ -83,7 +83,19 @@ android {
     }
 }
 
+// KSP runs on the build JVM; keep the JRE variant separate from the Android runtime.
+configurations.configureEach {
+    if (name.startsWith("ksp") && name.endsWith("ProcessorClasspath")) {
+        resolutionStrategy.force("com.google.guava:guava:33.7.2-jre")
+    }
+}
+
 dependencies {
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-android") {
+            because("GHSA-xxph-c9ww-hj94: corrected Guava deserialization allocation")
+        }
+    }
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

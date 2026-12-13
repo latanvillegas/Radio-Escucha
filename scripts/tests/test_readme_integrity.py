@@ -20,12 +20,29 @@ class ReadmeIntegrityTest(unittest.TestCase):
             with self.subTest(file=file):
                 self.assertTrue((ROOT / file).is_file(), file)
         prop = (ROOT / "gradle/wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
-        self.assertIn("gradle-9.6.1-bin.zip", prop)
-        self.assertIn("distributionSha256Sum=9c0f7faeeb306cb14e4279a3e084ca6b596894089a0638e68a07c945a32c9e14", prop)
+        self.assertIn("gradle-9.9.4-bin.zip", prop)
+        self.assertIn("distributionSha256Sum=b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b", prop)
 
         jar = ROOT / "gradle/wrapper/gradle-wrapper.jar"
         self.assertEqual(hashlib.sha256(jar.read_bytes()).hexdigest(),
-                         "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7")
+                         "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8")
+
+    def test_promotion_workflows_do_not_publish_implicitly(self):
+        build = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+        validation, release = build.split("\n  release:\n", 1)
+        self.assertNotIn(":app:assemble", validation)
+        self.assertNotIn("openradio-debug-ci", validation)
+        self.assertNotIn("contents: write", validation)
+        self.assertIn("Verify validation generated no Android packages", validation)
+        self.assertIn("startsWith(github.ref, 'refs/tags/v')", release)
+        self.assertIn(":app:assembleRelease", release)
+        store = (ROOT / ".github/workflows/store-assets.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", store)
+        self.assertNotIn("\n  push:", store)
+        self.assertNotIn("git push", store)
+        self.assertNotIn("git commit", store)
+        self.assertNotIn("contents: write", store)
+        self.assertIn("Pillow==13.0.0 CairoSVG==2.9.1", store)
 
     def test_sdk_compatibility_contract(self):
         app = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")

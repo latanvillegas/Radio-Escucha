@@ -9,7 +9,7 @@ Esta guía documenta el proceso **actual** del repositorio. El paquete Android d
 
 ## Compilación local
 
-Requisitos: JDK 17 y Android SDK API 37.1. Desde un clon nuevo del repositorio, usa el Gradle Wrapper **9.6.1** versionado junto al proyecto:
+Requisitos: JDK 17 y Android SDK API 37.1. Desde un clon nuevo del repositorio, usa el Gradle Wrapper **9.9.4** versionado junto al proyecto:
 
 ```bash
 git clone https://github.com/latanvillegas/Radio-Escucha.git
@@ -37,7 +37,7 @@ Configúralos en **Settings → Secrets and variables → Actions**. El workflow
 
 ## Preparar una versión nueva
 
-1. Confirma que el último commit de `main` pasó la auditoría de dependencias, tests, compilación Debug y compilación Release minificada.
+1. Confirma que el último commit de `main` pasó la auditoría de dependencias, tests y Release Lint sin generar APK. Verifica una Release privada del candidato antes de autorizar su publicación.
 2. Comprueba el icono en `fastlane/metadata/android/en-US/images/icon.png` y `es-ES/images/icon.png`, y las cinco capturas reales en `fastlane/metadata/android/es-ES/images/phoneScreenshots/1.jpg` a `5.jpg`.
 3. Crea los changelogs `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` y `es-ES/changelogs/<versionCode>.txt`, según corresponda.
 4. Publica una **etiqueta nueva** `vMAJOR.MINOR.PATCH` (sin modificar etiquetas ya existentes) o crea una rama `release/vMAJOR.MINOR.PATCH` desde el commit aprobado. Ejemplo:
@@ -55,7 +55,7 @@ El workflow genera `OpenRadio-vX.Y.Z.apk`, valida su firma con `apksigner` y pub
 
 ## Recursos de tienda
 
-- El icono oficial se genera desde el vector del launcher (PNG de 512 × 512).
+- El icono oficial se genera desde el vector del launcher (PNG de 512 × 512). El workflow `store-assets.yml` se ejecuta manualmente y entrega recursos para revisión; nunca hace push a `main`.
 - Las capturas originales se preparan para la relación 2:1 sin recortar contenido; el directorio en español contiene cinco imágenes de 768 × 1536.
 - La presencia de imágenes, iconos y metadatos no garantiza que una tienda apruebe la aplicación.
 

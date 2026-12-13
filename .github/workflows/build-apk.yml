@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   test:
-    name: Test and debug build
+    name: Validate without APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -73,10 +73,8 @@ jobs:
           test -s "$sdk_root/platforms/android-37.1/android.jar"
           test -x "$sdk_root/build-tools/36.0.0/apksigner"
           echo "Verified Android SDK 37.1 and Build Tools 36.0.0 at $sdk_root"
-      - name: Set up Gradle 9.6.1
+      - name: Set up Gradle 9.9.4
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-        with:
-          gradle-version: '9.6.1'
       - name: Verify repository Gradle Wrapper
         run: ./gradlew --version --no-daemon
       - name: Audit release dependencies and network policy
@@ -95,18 +93,16 @@ jobs:
           retention-days: 30
       - name: Run unit tests and Release Lint
         run: ./gradlew :app:testDebugUnitTest :app:lintRelease --no-daemon
-      - name: Build debug APK for CI only
-        run: ./gradlew :app:assembleDebug --no-daemon
-      - name: Validate minified release build without publishing
-        run: ./gradlew :app:assembleRelease --no-daemon
-      - name: Upload debug CI artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: openradio-debug-ci
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+      - name: Verify validation generated no Android packages
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find app/build -type f \( -iname '*.apk' -o -iname '*.aab' -o -iname '*.apks' \) -print 2>/dev/null | grep -q .; then
+            echo "::error::Validation must not generate Android packages"
+            exit 1
+          fi
+          echo "No APK, AAB or APKS generated in app/build."
 
   release:
     name: Sign and publish production APK
@@ -172,10 +168,8 @@ jobs:
           test -s "$sdk_root/platforms/android-37.1/android.jar"
           test -x "$sdk_root/build-tools/36.0.0/apksigner"
           echo "Verified Android SDK 37.1 and Build Tools 36.0.0 at $sdk_root"
-      - name: Set up Gradle 9.6.1
+      - name: Set up Gradle 9.9.4
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-        with:
-          gradle-version: '9.6.1'
       - name: Validate release tag and derive Android version
         shell: bash
         run: |
