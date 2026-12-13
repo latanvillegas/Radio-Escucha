@@ -44,8 +44,8 @@ jobs:
           path: release-runtime-dependencies.txt
           if-no-files-found: error
           retention-days: 30
-      - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+      - name: Run unit tests and Release Lint
+        run: ./gradlew :app:testDebugUnitTest :app:lintRelease --no-daemon
       - name: Build debug APK for CI only
         run: ./gradlew :app:assembleDebug --no-daemon
       - name: Validate minified release build without publishing

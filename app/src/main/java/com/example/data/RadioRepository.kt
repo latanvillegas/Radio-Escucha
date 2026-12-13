@@ -39,6 +39,8 @@ class RadioRepository(
     suspend fun saveToLibrary(station: RadioStation, refresh: Boolean = true): RadioStation =
         radioDao.saveFavorite(station, toggle = false, refresh = refresh, keepExistingFavorite = true)
 
+    internal suspend fun importFavorites(stations: List<RadioStation>): Int = radioDao.importFavorites(stations)
+
     suspend fun findLocal(station: RadioStation): RadioStation? {
         val origin = StationIdentity.origin(station)
         return if (origin != null) radioDao.getByOrigin(origin.source, origin.originalId)

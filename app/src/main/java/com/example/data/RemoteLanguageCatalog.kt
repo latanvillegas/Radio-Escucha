@@ -2,6 +2,8 @@ package com.example.data
 
 import android.content.Context
 import android.util.AtomicFile
+import com.example.BuildConfig
+import kotlinx.coroutines.CancellationException
 import java.io.File
 import com.squareup.moshi.JsonReader
 import okhttp3.OkHttpClient
@@ -27,8 +29,10 @@ internal data class RemoteLanguageEntry(
 
 /** Explicit, bounded downloads from one fixed HTTPS origin. No arbitrary URLs or redirects. */
 internal object RemoteLanguageCatalog {
-    const val PUBLIC_URL = "https://github.com/latanvillegas/Radio-Escucha/tree/dev/languages"
-    private const val BASE_URL = "https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/dev/languages/"
+    internal fun catalogBranch(officialRelease: Boolean): String = if (officialRelease) "main" else "dev"
+    private val branch = catalogBranch(BuildConfig.OFFICIAL_RELEASE && !BuildConfig.DEBUG)
+    val PUBLIC_URL = "https://github.com/latanvillegas/Radio-Escucha/tree/$branch/languages"
+    private val BASE_URL = "https://raw.githubusercontent.com/latanvillegas/Radio-Escucha/$branch/languages/"
     private const val CATALOG_FILE = "catalog-v1.json"
     private const val MAX_CATALOG_BYTES = 256 * 1024
     private const val MAX_ENTRIES = 500
@@ -49,24 +53,53 @@ internal object RemoteLanguageCatalog {
     data class CatalogSnapshot(val entries: List<RemoteLanguageEntry>, val offline: Boolean)
 
     fun fetchWithCache(context: Context): CatalogSnapshot {
-        val cache = AtomicFile(File(context.cacheDir, "remote-language-catalog-v1.json"))
-        val raw = try {
-            readRemote(CATALOG_FILE, MAX_CATALOG_BYTES)
-        } catch (error: java.io.IOException) {
-            val cached = cache.openRead().use { readBounded(it, MAX_CATALOG_BYTES) }
-            return CatalogSnapshot(parseCatalog(cached), true)
-        }
-        val entries = parseCatalog(raw)
-        // Only cache a complete, validated catalog. Never replace it with bad data.
-        runCatching {
-            val stream = cache.startWrite()
-            try {
-                stream.write(raw)
-                cache.finishWrite(stream)
-            } catch (e: Exception) {
-                cache.failWrite(stream)
-                throw e
+        // Never reuse a development catalog in a production build or vice versa.
+        val cache = AtomicFile(File(context.cacheDir, "remote-language-catalog-v1-$branch.json"))
+        return loadSnapshot(
+            readNetwork = { readRemote(CATALOG_FILE, MAX_CATALOG_BYTES) },
+            readCache = { cache.openRead().use { readBounded(it, MAX_CATALOG_BYTES) } },
+            writeCache = { raw ->
+                val stream = cache.startWrite()
+                try {
+                    stream.write(raw)
+                    cache.finishWrite(stream)
+                } catch (e: Exception) {
+                    cache.failWrite(stream)
+                    throw e
+                }
             }
+        )
+    }
+
+    /** Only a complete, validated network catalog may replace the last valid snapshot. */
+    internal fun loadSnapshot(
+        readNetwork: () -> ByteArray,
+        readCache: () -> ByteArray,
+        writeCache: (ByteArray) -> Unit
+    ): CatalogSnapshot {
+        val raw: ByteArray
+        val entries: List<RemoteLanguageEntry>
+        try {
+            raw = readNetwork()
+            entries = parseCatalog(raw)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (networkError: Exception) {
+            return try {
+                CatalogSnapshot(parseCatalog(readCache()), true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cacheError: Exception) {
+                if (cacheError !== networkError) networkError.addSuppressed(cacheError)
+                throw networkError
+            }
+        }
+        try {
+            writeCache(raw)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // A cache write failure does not invalidate the verified network result.
         }
         return CatalogSnapshot(entries, false)
     }

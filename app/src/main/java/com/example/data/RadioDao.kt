@@ -2,6 +2,8 @@ package com.example.data
 
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 @Dao
 interface RadioDao {
@@ -64,6 +66,22 @@ interface RadioDao {
         val updated = metadata.copy(isFavorite = favorite, isPinned = favorite && existing.isPinned)
         updateStation(updated)
         return updated
+    }
+
+    /** One Room transaction: a failed or cancelled import cannot leave a partial library. */
+    @Transaction
+    suspend fun importFavorites(stations: List<RadioStation>): Int {
+        var added = 0
+        for (station in stations) {
+            currentCoroutineContext().ensureActive()
+            val origin = StationIdentity.origin(station)
+            val existing = if (origin != null) getByOrigin(origin.source, origin.originalId)
+                else getStationById(station.id.toLong())?.takeIf { StationIdentity.same(it, station) }
+            saveFavorite(station, toggle = false, refresh = false, keepExistingFavorite = false)
+            if (existing == null) added++
+        }
+        currentCoroutineContext().ensureActive()
+        return added
     }
 
     @Transaction

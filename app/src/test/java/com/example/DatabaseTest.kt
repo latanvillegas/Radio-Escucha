@@ -90,6 +90,30 @@ class DatabaseTest {
     }
 
     @Test
+    fun favoritesImportIsAtomicAndPreservesExistingRows() = runBlocking {
+        val existing = RadioStation(name = "Saved station", url = "https://example.org/saved",
+            source = "RadioBrowser", sourceId = "saved", isFavorite = false)
+        val id = repo.insert(existing)
+        val first = existing.copy(id = 0, name = "First import", sourceId = "first")
+        val rejected = first.copy(name = "Rejected import", sourceId = "rejected")
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER reject_test_import BEFORE INSERT ON radio_stations " +
+                "WHEN NEW.name = 'Rejected import' BEGIN SELECT RAISE(ABORT, 'test import failure'); END"
+        )
+        val failure = runCatching {
+            com.example.data.StationTransfer.importFavorites(repo, listOf(existing, first, rejected))
+        }.exceptionOrNull()
+        assertNotNull(failure)
+        assertTrue(failure!!.message.orEmpty().contains("test import failure"))
+        assertEquals(listOf(existing.copy(id = id.toInt())), repo.allStations.first())
+
+        db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_test_import")
+        assertEquals(1, com.example.data.StationTransfer.importFavorites(repo, listOf(existing, first, first)))
+        assertTrue(repo.getStationById(id)!!.isFavorite)
+        assertEquals(2, repo.allStations.first().size)
+    }
+
+    @Test
     fun testPrepopulate() = runBlocking {
         repo.checkAndPrepopulate()
         val stations = db.radioDao().getAllStations().first()

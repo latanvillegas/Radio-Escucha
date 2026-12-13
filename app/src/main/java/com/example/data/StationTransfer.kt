@@ -2,8 +2,6 @@ package com.example.data
 
 import com.example.util.PlaybackRequestPolicy
 import com.squareup.moshi.JsonAdapter
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
@@ -41,16 +39,8 @@ internal object StationTransfer {
         }
     }
 
-    suspend fun importFavorites(repository: RadioRepository, stations: List<RadioStation>): Int {
-        var added = 0
-        for (station in stations) {
-            currentCoroutineContext().ensureActive()
-            val existing = repository.findLocal(station)
-            repository.saveFavorite(station, toggle = false)
-            if (existing == null) added++
-        }
-        return added
-    }
+    suspend fun importFavorites(repository: RadioRepository, stations: List<RadioStation>): Int =
+        repository.importFavorites(stations)
 
     private fun singleLine(value: String): String = value.map { if (it.isISOControl()) ' ' else it }.joinToString("")
     private fun attribute(value: String): String = singleLine(value).replace('"', '\'')

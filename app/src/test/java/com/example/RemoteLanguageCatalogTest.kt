@@ -15,6 +15,52 @@ class RemoteLanguageCatalogTest {
         """{"schema_version":1,"packs":[{"language_code":"${e.code}","language_name":"${e.name}","file":"${e.file}","sha256":"${e.sha256}","bytes":${e.bytes},"strings":${e.strings}}]}""".toByteArray(Charsets.UTF_8)
 
     @Test
+    fun selectsSeparateProductionAndDevelopmentCatalogs() {
+        assertEquals("main", RemoteLanguageCatalog.catalogBranch(true))
+        assertEquals("dev", RemoteLanguageCatalog.catalogBranch(false))
+    }
+
+    @Test
+    fun invalidNetworkCatalogRecoversLastValidSnapshotWithoutReplacingIt() {
+        var writes = 0
+        for (invalid in listOf("not JSON".toByteArray(), catalog(entry().copy(sha256 = "bad")))) {
+            val snapshot = RemoteLanguageCatalog.loadSnapshot(
+                { invalid }, { catalog() }, { writes++ }
+            )
+            assertTrue(snapshot.offline)
+            assertEquals(listOf(entry()), snapshot.entries)
+        }
+        assertEquals(0, writes)
+        val offline = RemoteLanguageCatalog.loadSnapshot(
+            { throw java.io.IOException("offline") }, { catalog() }, { writes++ }
+        )
+        assertTrue(offline.offline)
+        assertEquals(0, writes)
+        val online = RemoteLanguageCatalog.loadSnapshot(
+            { catalog() }, { error("unexpected cache read") }, { writes++ }
+        )
+        assertFalse(online.offline)
+        assertEquals(1, writes)
+    }
+
+    @Test
+    fun invalidCacheDoesNotMaskNetworkFailureOrCancellation() {
+        val original = java.io.IOException("network")
+        val result = runCatching {
+            RemoteLanguageCatalog.loadSnapshot(
+                { throw original }, { "invalid".toByteArray() }, { error("unexpected write") }
+            )
+        }
+        assertSame(original, result.exceptionOrNull())
+        val cancelled = kotlinx.coroutines.CancellationException("cancelled")
+        assertSame(cancelled, runCatching {
+            RemoteLanguageCatalog.loadSnapshot(
+                { throw cancelled }, { error("unexpected cache read") }, { error("unexpected write") }
+            )
+        }.exceptionOrNull())
+    }
+
+    @Test
     fun verifiesCatalogAndRealPayload() {
         val parsed = RemoteLanguageCatalog.parseCatalog(catalog()).single()
         assertEquals(entry(), parsed)
