@@ -273,6 +273,8 @@
     <string name="settings_source">Source code</string>
     <string name="settings_licenses">Software licenses</string>
     <string name="settings_support">Support and issues</string>
+    <string name="settings_support_coffee">Buy us a coffee</string>
+    <string name="settings_support_coffee_desc">Optional support via PayPal. Choose your amount; all features remain free.</string>
     <string name="settings_link_error">Could not open the link.</string>
     <string name="settings_track_number">Track %1$d</string>
     <string name="settings_section_general">Language, startup and player</string>

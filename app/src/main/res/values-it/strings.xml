@@ -273,6 +273,8 @@
     <string name="settings_source">Codice sorgente</string>
     <string name="settings_licenses">Licenze software</string>
     <string name="settings_support">Supporto e problemi</string>
+    <string name="settings_support_coffee">Offrici un caffè</string>
+    <string name="settings_support_coffee_desc">Sostegno facoltativo tramite PayPal. Scegli tu l\'importo; tutte le funzioni restano gratuite.</string>
     <string name="settings_link_error">Impossibile aprire il collegamento.</string>
     <string name="settings_track_number">Traccia %1$d</string>
     <string name="settings_section_general">Lingua, avvio e lettore</string>

@@ -3,6 +3,10 @@ package studio.latanvillegas.openradio
 import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import org.junit.Before
+import org.robolectric.Robolectric
+import studio.latanvillegas.openradio.ui.ExportFileProvider
 import android.net.Uri
 import studio.latanvillegas.openradio.ui.SharedStationExport
 import studio.latanvillegas.openradio.ui.tryDocumentLaunch
@@ -18,6 +22,16 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SharedExportsTest {
+    @Before fun initializeActualProviderForEachSandbox() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val authority = context.packageName + ".fileprovider"
+        val info = requireNotNull(context.packageManager.resolveContentProvider(authority, PackageManager.GET_META_DATA))
+        assertFalse(info.exported)
+        assertTrue(info.grantUriPermissions)
+        // Fresh provider lifecycle clears AndroidX path cache across Robolectric sandboxes.
+        Robolectric.buildContentProvider(ExportFileProvider::class.java).create(info)
+    }
+
     @Test fun pickerLaunchFailureIsContainedAndReported() {
         assertTrue(tryDocumentLaunch {})
         assertFalse(tryDocumentLaunch { throw ActivityNotFoundException("No picker") })

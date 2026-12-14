@@ -273,6 +273,8 @@
     <string name="settings_source">Código-fonte</string>
     <string name="settings_licenses">Licenças de software</string>
     <string name="settings_support">Suporte e problemas</string>
+    <string name="settings_support_coffee">Ofereça-nos um café</string>
+    <string name="settings_support_coffee_desc">Apoio voluntário via PayPal. Escolha o valor; todos os recursos continuam gratuitos.</string>
     <string name="settings_link_error">Não foi possível abrir o link.</string>
     <string name="settings_track_number">Faixa %1$d</string>
     <string name="settings_section_general">Idioma, início e leitor</string>

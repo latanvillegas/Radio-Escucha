@@ -82,6 +82,7 @@ private val settingsSearchIndex = mapOf(
         listOf(R.string.feedback_suggest)
     )),
     "support" to SearchSection(listOf(R.string.settings_support_development, R.string.settings_support_development_desc), listOf(
+        listOf(R.string.settings_support_coffee, R.string.settings_support_coffee_desc),
         listOf(R.string.settings_share_app)
     ))
 )

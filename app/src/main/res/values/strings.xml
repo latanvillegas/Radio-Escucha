@@ -273,6 +273,8 @@
     <string name="settings_source">Código fuente</string>
     <string name="settings_licenses">Licencias de software</string>
     <string name="settings_support">Soporte y errores</string>
+    <string name="settings_support_coffee">Invítanos un café</string>
+    <string name="settings_support_coffee_desc">Apoyo voluntario por PayPal. Tú eliges el importe; todas las funciones siguen siendo gratuitas.</string>
     <string name="settings_link_error">No se pudo abrir el enlace.</string>
     <string name="settings_track_number">Pista %1$d</string>
     <string name="settings_section_general">Idioma, inicio y reproductor</string>

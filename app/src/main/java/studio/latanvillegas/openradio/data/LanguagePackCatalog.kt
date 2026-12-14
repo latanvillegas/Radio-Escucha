@@ -279,6 +279,8 @@ internal object LanguagePackCatalog {
         "settings_source" to R.string.settings_source,
         "settings_licenses" to R.string.settings_licenses,
         "settings_support" to R.string.settings_support,
+        "settings_support_coffee" to R.string.settings_support_coffee,
+        "settings_support_coffee_desc" to R.string.settings_support_coffee_desc,
         "settings_link_error" to R.string.settings_link_error,
         "settings_track_number" to R.string.settings_track_number,
         "settings_section_general" to R.string.settings_section_general,

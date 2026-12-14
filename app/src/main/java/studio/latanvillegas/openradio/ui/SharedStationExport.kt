@@ -21,6 +21,9 @@ internal fun tryDocumentLaunch(launch: () -> Unit): Boolean = try {
 }
 
 /** Explicit user-initiated fallback when the Storage Access Framework cannot launch. */
+// A concrete FileProvider subclass avoids platform-specific base-provider issues.
+class ExportFileProvider : FileProvider()
+
 internal object SharedStationExport {
     enum class Format(val suffix: String, val mime: String) {
         JSON(".json", "application/json"),
@@ -29,7 +32,8 @@ internal object SharedStationExport {
 
     // Run on IO. The manifest exposes only this cache subdirectory, never the database.
     fun prepare(context: Context, format: Format, text: String): Intent {
-        val folder = File(context.cacheDir, "shared_exports")
+        val app = context.applicationContext
+        val folder = File(app.cacheDir, "shared_exports").canonicalFile
         check(folder.isDirectory || folder.mkdirs())
         val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
         folder.listFiles()?.filter { it.isFile && it.name.startsWith("station-export-") &&
@@ -37,7 +41,7 @@ internal object SharedStationExport {
         val file = File.createTempFile("station-export-", format.suffix, folder)
         try {
             file.writeText(text, Charsets.UTF_8)
-            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+            val uri = FileProvider.getUriForFile(app, app.packageName + ".fileprovider", file.canonicalFile)
             val share = Intent(Intent.ACTION_SEND).apply {
                 type = format.mime
                 putExtra(Intent.EXTRA_STREAM, uri)
@@ -45,7 +49,7 @@ internal object SharedStationExport {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             // User must choose a destination. Do not grant write permission.
-            return Intent.createChooser(share, null).apply {
+            return Intent.createChooser(share, "OpenRadio").apply {
                 clipData = share.clipData
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }

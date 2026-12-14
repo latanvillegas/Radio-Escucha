@@ -451,6 +451,11 @@ internal fun SettingsContent(
                 }
                 SettingsGroup("support", Icons.Default.FavoriteBorder, stringResource(R.string.settings_support_development),
                     stringResource(R.string.settings_support_development_desc), false) {
+                    PreferenceRow(Icons.Default.LocalCafe, stringResource(R.string.settings_support_coffee),
+                        stringResource(R.string.settings_support_coffee_desc), external = true,
+                        modifier = Modifier.testTag("settings_support_paypal"), searchId = R.string.settings_support_coffee,
+                        onClick = { openLink(VoluntarySupport.payPalUrl) })
+                    SettingsDivider()
                     PreferenceRow(Icons.Default.Share, stringResource(R.string.settings_share_app), "",
                         searchId = R.string.settings_share_app, onClick = { shareOpenRadio(context) })
                 }

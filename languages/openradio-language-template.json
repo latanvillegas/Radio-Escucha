@@ -325,6 +325,8 @@
     "language_pack_remote_installed": "Already installed",
     "language_pack_remote_empty": "No compatible languages available.",
     "theme_pearl_rose_light": "Perla Rosé Light",
-    "theme_pearl_rose_dark": "Perla Rosé Dark"
+    "theme_pearl_rose_dark": "Perla Rosé Dark",
+    "settings_support_coffee": "Buy us a coffee",
+    "settings_support_coffee_desc": "Optional support via PayPal. Choose your amount; all features remain free."
   }
 }
