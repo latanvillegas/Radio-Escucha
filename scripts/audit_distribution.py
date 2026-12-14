@@ -69,6 +69,61 @@ def check_action_pins(directory: Path) -> list[str]:
     return errors
 
 
+EXPORT_PROVIDER = "studio.latanvillegas.openradio.ui.ExportFileProvider"
+EXPORT_PROVIDER_SOURCE = "app/src/main/java/studio/latanvillegas/openradio/ui/SharedStationExport.kt"
+EXPORT_AUTHORITY = "${applicationId}.fileprovider"
+
+
+def check_export_provider(root: Path, application: ET.Element) -> list[str]:
+    """Fail closed on changes to the reviewed export provider and its URI scope."""
+    errors = []
+    providers = application.findall("provider")
+    if len(providers) != 1:
+        return ["Expected exactly one reviewed export FileProvider"]
+    provider = providers[0]
+    expected = {
+        ANDROID + "name": EXPORT_PROVIDER,
+        ANDROID + "authorities": EXPORT_AUTHORITY,
+        ANDROID + "exported": "false",
+        ANDROID + "grantUriPermissions": "true",
+    }
+    if provider.attrib != expected:
+        errors.append("FileProvider must use the reviewed class, exact authority, non-exported status and explicit URI grants only")
+
+    metadata = provider.findall("meta-data")
+    if (len(provider) != 1 or len(metadata) != 1 or metadata[0].attrib != {
+            ANDROID + "name": "android.support.FILE_PROVIDER_PATHS",
+            ANDROID + "resource": "@xml/file_paths",
+    } or len(metadata[0]) != 0):
+        errors.append("FileProvider must use only the reviewed paths resource without additional grants or path permissions")
+
+    source_path = root / EXPORT_PROVIDER_SOURCE
+    try:
+        source = source_path.read_text(encoding="utf-8")
+    except OSError:
+        errors.append("Reviewed ExportFileProvider source is missing")
+    else:
+        # This intentionally recognizes only the reviewed, empty Kotlin subclass.
+        # It is a source-shape check, not a general Kotlin inheritance parser.
+        if (re.findall(r"(?m)^package\s+([^\n]+)$", source) != ["studio.latanvillegas.openradio.ui"]
+                or not re.search(r"(?m)^import androidx\.core\.content\.FileProvider[ \t]*$", source)
+                or re.search(r"(?m)^import .+\s+as\s+FileProvider\s*$", source)
+                or not re.search(r"(?m)^class ExportFileProvider : FileProvider\(\)[ \t]*\n[ \t]*\ninternal object SharedStationExport\s*\{", source)
+                or len(re.findall(r"\bclass\s+ExportFileProvider\b", source)) != 1):
+            errors.append("ExportFileProvider must be the reviewed empty subclass of androidx.core.content.FileProvider")
+
+    try:
+        paths = ET.parse(root / "app/src/main/res/xml/file_paths.xml").getroot()
+    except (OSError, ET.ParseError):
+        errors.append("FileProvider paths resource is missing or invalid")
+    else:
+        if (paths.tag != "paths" or paths.attrib or len(paths) != 1
+                or paths[0].tag != "cache-path" or len(paths[0]) != 0
+                or paths[0].attrib != {"name": "shared_exports", "path": "shared_exports/"}):
+            errors.append("FileProvider must expose only shared_exports/")
+    return errors
+
+
 def check_project(root: Path) -> list[str]:
     errors = []
     manifest = ET.parse(root / "app/src/main/AndroidManifest.xml").getroot()
@@ -80,15 +135,7 @@ def check_project(root: Path) -> list[str]:
     if ANDROID + "usesCleartextTraffic" in application.attrib:
         errors.append("Remove redundant usesCleartextTraffic flag; use Network Security Config")
 
-    # Keep URI grants limited to explicit exports, never the complete cache.
-    providers = [p for p in application.findall("provider")
-                 if p.get(ANDROID + "name") == "androidx.core.content.FileProvider"]
-    if len(providers) != 1 or providers[0].get(ANDROID + "exported") != "false" or providers[0].get(ANDROID + "grantUriPermissions") != "true":
-        errors.append("FileProvider must be non-exported and use explicit URI grants")
-    else:
-        paths = ET.parse(root / "app/src/main/res/xml/file_paths.xml").getroot()
-        if len(paths) != 1 or paths[0].tag != "cache-path" or paths[0].get("path") != "shared_exports/":
-            errors.append("FileProvider must expose only shared_exports/")
+    errors += check_export_provider(root, application)
 
     errors += check_action_pins(root / ".github/workflows")
 
