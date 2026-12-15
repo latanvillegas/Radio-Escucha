@@ -59,11 +59,23 @@ class FullPlayerLayoutTest {
             .fetchSemanticsNode().size.width
         for (layout in listOf("compact", "expanded", "full")) {
             compose.runOnIdle { mode.value = layout; iconSize.value = AppIconSize.PEQUENO }
-            compose.onNodeWithContentDescription("Previous").assertWidthIsAtLeast(48.dp)
-            compose.onNodeWithTag("copy_track").assertWidthIsAtLeast(48.dp)
-            val labels = listOf("Previous", "Play", "Next", "Copy track information")
+            val transportLabels = listOf("Previous", "Play", "Next")
+            val labels = if (layout == "compact") transportLabels else transportLabels + "Copy track information"
+            fun assertTouchTargets() {
+                transportLabels.forEach { label ->
+                    compose.onNodeWithContentDescription(label).assertIsDisplayed().assertWidthIsAtLeast(48.dp)
+                }
+                val copy = compose.onNodeWithTag("copy_track")
+                if (layout == "compact") {
+                    copy.assertDoesNotExist()
+                } else {
+                    copy.assertIsDisplayed().assertWidthIsAtLeast(48.dp)
+                }
+            }
+            assertTouchTargets()
             val small = labels.map(::glyphWidth)
             compose.runOnIdle { iconSize.value = AppIconSize.GRANDE }
+            assertTouchTargets()
             labels.forEachIndexed { index, label ->
                 assertTrue("$layout / $label", glyphWidth(label) > small[index])
             }
