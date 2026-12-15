@@ -1,6 +1,6 @@
 # OpenRadio v1.0.3 — Release readiness
 
-Fecha: 2026-12-15 (Perú). Estado: CODE READY; RELEASE HOLD. Este registro no autoriza compilación, integración de ramas ni publicación.
+Fecha: 2026-12-15 (Perú). Estado: CODE READY; CERTIFICATE VERIFIED; RELEASE HOLD. El titular autorizó el fast-forward de dev a main el 2026-12-15; no autorizó todavía compilación de producción ni publicación.
 
 ## Identidad y evidencias
 
@@ -18,7 +18,7 @@ La huella SHA-256 del certificado histórico, confirmada en el [log real de firm
 
 `92758685b8b37bcf12d40672c9e3e7d4e3c315da867e4b02c8abe2f0e78a783b`
 
-Coincide exactamente con PRODUCTION_CERT_SHA256 de scripts/verify_release_apk.py. El workflow build-apk.yml exige coincidencia del certificado extraído del keystore **antes de assembleRelease**, y verifica posteriormente firma del APK, identidad y alineación ZIP/ELF. El certificado de la clave actualmente guardada en GitHub Secrets no se ha podido comprobar directamente mediante el conector. No se han leído, exportado, sustituido ni revelado credenciales. Una comprobación aislada autorizada de la clave actual, sin generar APK ni publicar, o el control fail-closed de una futura compilación oficial autorizada, deberá confirmar esta coincidencia. La firma temporal privada no demuestra continuidad de producción.
+Coincide exactamente con PRODUCTION_CERT_SHA256 de scripts/verify_release_apk.py. El workflow build-apk.yml exige coincidencia del certificado extraído del keystore **antes de assembleRelease**, y verifica posteriormente firma del APK, identidad y alineación ZIP/ELF. El 2026-12-15 la [comprobación aislada del certificado](https://github.com/latanvillegas/Radio-Escucha/actions/runs/49504826736) (run 49504826736, job 152404177198, commit 989c718) terminó SUCCESS: el certificado extraído dentro del runner del keystore actualmente configurado en GitHub Secrets coincide exactamente con la referencia histórica. El runner no generó APK, no publicó y no subió artefactos de secretos; se configuró eliminación de archivos temporales. No se verificó la contraseña de la clave privada ni se realizó una operación de firma. El workflow oficial deberá verificar ambas condiciones durante su ejecución autorizada. La firma temporal privada no demuestra continuidad de producción.
 
 ## Condiciones de transición
 
@@ -26,8 +26,8 @@ Android trata el package anterior `com.aistudio.radiosenvivo.pxtrkz` y el nuevo 
 
 ## Antes de publicar
 
-1. Confirmar certificado de producción actual y aceptación de la transición de identidad; cerrar las comprobaciones de migración pendientes según alcance.
-2. Verificar que el árbol de código validado permanece idéntico tras cambios exclusivamente documentales y obtener autorización explícita para integrar dev en main.
+1. Certificado de producción actual: verificado. Confirmar aceptación de la transición de identidad y cerrar las comprobaciones de migración pendientes según alcance.
+2. Código del candidato ea44120 conservado byte a byte; el titular autorizó el fast-forward de dev a main. Verificar el resultado de integración y CI ordinaria de main antes de publicar.
 3. Tras validar main, obtener autorización separada para activar un único ref de release v1.0.3. El workflow oficial firma y publica automáticamente; no activarlo como prueba.
 4. Verificar APK oficial, identidad, versión, certificado, SHA-256 y alineación; conservar los activos y tags históricos. Comprobar comportamiento real de avisos oficiales y compatibilidad física de 16 KiB cuando haya dispositivo disponible. Distribución por tienda sujeta a aprobación independiente.
 

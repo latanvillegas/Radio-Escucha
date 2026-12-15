@@ -9,7 +9,7 @@ Decisión del titular: adoptar el dominio inverso de https://latanvillegas.studi
 | Fuente oficial | https://github.com/latanvillegas/Radio-Escucha |
 | Última release pública al preparar la migración | v1.0.2 |
 | Firma | Conservar la clave oficial; referencia SHA-256 del certificado histórico: `92758685b8b37bcf12d40672c9e3e7d4e3c315da867e4b02c8abe2f0e78a783b` |
-| Estado | Base f715996 integrada en main; candidato de código `ea4412038346efd361242b46bb3ca188742619a0` en dev, CI 227/227 y prueba física privada aprobada por el titular el 2026-12-15. v1.0.3 aún no publicada; pendiente comprobación de la clave oficial y autorización de integración/publicación. |
+| Estado | Base f715996 integrada en main; candidato de código `ea4412038346efd361242b46bb3ca188742619a0` en dev, CI 227/227 y prueba física privada aprobada por el titular el 2026-12-15. v1.0.3 aún no publicada; certificado oficial actual verificado mediante [comprobación aislada del certificado](https://github.com/latanvillegas/Radio-Escucha/actions/runs/49504826736); integración fast-forward autorizada, publicación todavía no autorizada. |
 
 ## Alcance y conservación
 

@@ -28,7 +28,7 @@ Historical releases retain their original package and signing key. The developme
 
 ## Release v1.0.3 (pending authorization)
 
-The validated code candidate is `ea44120` (227 automated tests passed and private device testing reported successful by the maintainer). Release notes are maintained in both Fastlane locales for versionCode 1000003. The historical certificate reference matches the production verifier, but the current signing secret has not been inspected. Do not create a release ref, trigger production signing or publish without explicit authorization. See [Release Readiness v1.0.3](RELEASE_READINESS_V1.0.3.md).
+The validated code candidate is `ea44120` (227 automated tests passed and private device testing reported successful by the maintainer). Release notes are maintained in both Fastlane locales for versionCode 1000003. The current production keystore certificate matches the historical certificate, verified by [isolated certificate check](https://github.com/latanvillegas/Radio-Escucha/actions/runs/49504826736) (SUCCESS). Actual production signing and private-key password verification remain pending. Do not create a release ref, trigger production signing or publish without explicit authorization. See [Release Readiness v1.0.3](RELEASE_READINESS_V1.0.3.md).
 
 ## Submission after release
 
