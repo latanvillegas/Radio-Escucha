@@ -202,6 +202,22 @@ jobs:
               exit 1
             }
           done
+      - name: Protect existing releases and verify source before building
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo "::error::Release checkout commit mismatch"; exit 1; }
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt" || { echo "::error::Required aapt executable missing"; exit 1; }
+          command -v gh >/dev/null || { echo "::error::GitHub CLI missing"; exit 1; }
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$RELEASE_TAG\") | .id")"
+          [[ -z "$existing" ]] || { echo "::error::Release or draft already exists; do not overwrite"; exit 1; }
+          if [[ "$GITHUB_REF" == refs/heads/release/* ]]; then
+            existing_tag="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" --jq ".[] | select(.ref == \"refs/tags/$RELEASE_TAG\") | .ref")"
+            [[ -z "$existing_tag" ]] || { echo "::error::Release tag already exists; do not overwrite"; exit 1; }
+          fi
+          echo "PASS: exact source, aapt, GitHub CLI and unused release destination"
       - name: Restore permanent production signing key
         shell: bash
         env:
@@ -242,31 +258,30 @@ jobs:
           test -s "$apk"
           tools="$ANDROID_HOME/build-tools/36.0.0"
           python3 scripts/verify_release_apk.py --apk "$apk" --build-tools "$tools"
-          aapt2="$tools/aapt2"
-          test -x "$aapt2"
-          badging="$("$aapt2" dump badging "$apk")"
-          printf '%s\n' "$badging" | grep -F "package: name='studio.latanvillegas.openradio' versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'"
-          if grep -q '^application-debuggable' <<< "$badging"; then exit 1; fi
-          grep -Fxq "sdkVersion:'24'" <<< "$badging"
-          grep -Fxq "targetSdkVersion:'35'" <<< "$badging"
-          mkdir -p dist
-          cp "$apk" "dist/OpenRadio-$RELEASE_TAG.apk"
-          {
-            printf '%s\n\n' '<!-- openradio-package:studio.latanvillegas.openradio -->'
-            printf '%s\n\n' '## Español'
-            cat "fastlane/metadata/android/es-ES/changelogs/$APP_VERSION_CODE.txt"
-            printf '\n%s\n\n' '## English'
-            cat "fastlane/metadata/android/en-US/changelogs/$APP_VERSION_CODE.txt"
-          } > dist/RELEASE-NOTES.md
-          (cd dist && sha256sum "OpenRadio-$RELEASE_TAG.apk" > "OpenRadio-$RELEASE_TAG.apk.sha256")
-      - name: Create GitHub release
+          python3 scripts/prepare_release_assets.py --apk "$apk" --aapt "$tools/aapt" --tag "$RELEASE_TAG"
+      - name: Create unpublished GitHub release and upload verified assets
+        id: release_draft
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
+          draft: true
+          prerelease: false
+          overwrite_files: false
           files: |
-            dist/OpenRadio-*.apk
-            dist/OpenRadio-*.sha256
+            dist/OpenRadio-${{ env.RELEASE_TAG }}.apk
+            dist/OpenRadio-${{ env.RELEASE_TAG }}.apk.sha256
           body_path: dist/RELEASE-NOTES.md
           generate_release_notes: true
           fail_on_unmatched_files: true
+      - name: Verify uploaded draft before publishing stable Latest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ steps.release_draft.outputs.id }}
+        run: |
+          set -euo pipefail
+          [[ "$DRAFT_ID" =~ ^[0-9]+$ ]] || { echo "::error::Invalid draft release ID"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID" > "$RUNNER_TEMP/openradio-release-draft.json"
+          python3 scripts/prepare_release_assets.py --draft-json "$RUNNER_TEMP/openradio-release-draft.json" --tag "$RELEASE_TAG" --commit "$GITHUB_SHA"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID" -F draft=false -F prerelease=false -f make_latest=true --jq '.html_url'
