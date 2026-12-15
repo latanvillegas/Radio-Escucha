@@ -85,16 +85,18 @@ class PlayerSettingsIntegrationTest {
             compose.onNodeWithContentDescription(label).assertIsDisplayed()
                 .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         }
-        val transport = listOf("Previous", "Play", "Next", "Copy track information")
+        val transport = listOf("Previous", "Play", "Next")
         transport.forEach(::assertControl)
+        compose.onNodeWithContentDescription("Copy track information").assertDoesNotExist()
         val expand = compose.onNodeWithContentDescription("Expand player")
         expand.assertIsDisplayed().assertWidthIsAtLeast(48.dp).performClick()
-        (transport + listOf("Stop", "Shuffle", "Full screen", "Collapse player")).forEach(::assertControl)
+        (transport + listOf("Copy track information", "Stop", "Shuffle", "Full screen", "Collapse player")).forEach(::assertControl)
         fun centerY(label: String) = compose.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot.center.y
         assertEquals(centerY("Previous"), centerY("Play"), 1f)
         assertEquals(centerY("Play"), centerY("Next"), 1f)
         compose.onNodeWithContentDescription("Collapse player").assertIsDisplayed().performClick()
         expand.assertIsDisplayed()
+        compose.onNodeWithContentDescription("Copy track information").assertDoesNotExist()
     }
 
     @Test fun invalidUrlAppearsInDiagnosticsEvenBeforeAPlayerAcceptsTheStation() {

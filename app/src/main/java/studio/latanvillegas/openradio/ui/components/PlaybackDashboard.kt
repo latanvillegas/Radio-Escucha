@@ -115,14 +115,11 @@ fun PlaybackDashboard(
         val narrow = maxWidth < 268.dp
         if (isCompact) {
             // Reserve real 48 dp touch targets before allocating the metadata column.
-            val controlsWidth = (48 * if (currentStation != null) 5 else 4).dp
+            val controlsWidth = (48 * 4).dp
             val stacked = maxWidth < controlsWidth + 92.dp ||
                 LocalDensity.current.fontScale > 1.25f ||
                 MaterialTheme.typography.bodyMedium.fontSize.value > 18f
             val compactActions: @Composable () -> Unit = {
-                if (currentStation != null) {
-                    CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
-                }
                 IconButton(
                     onClick = onPreviousStation,
                     modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 1.dp)
@@ -289,7 +286,7 @@ fun PlaybackDashboard(
                     information(Modifier.fillMaxWidth())
                     FlowRow(
                         horizontalArrangement = Arrangement.Center,
-                        maxItemsInEachRow = if (narrow) 3 else 5
+                        maxItemsInEachRow = if (narrow) 3 else 4
                     ) { compactActions() }
                 }
             } else {

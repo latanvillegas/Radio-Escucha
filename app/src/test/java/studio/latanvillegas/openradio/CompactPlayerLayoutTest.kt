@@ -39,7 +39,7 @@ import studio.latanvillegas.openradio.ui.theme.MyApplicationTheme
 class CompactPlayerLayoutTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun fiveActionsStayInlineAndFunctionalOnPhoneAcrossThemes() {
+    @Test fun fourActionsStayInlineAndFunctionalOnPhoneAcrossThemes() {
         val theme = mutableStateOf(AppTheme.COSMICO)
         val compact = mutableStateOf(true)
         val playing = mutableStateOf(false)
@@ -66,10 +66,11 @@ class CompactPlayerLayoutTest {
                 }
             }
         }
-        val labels = listOf("Copy track information", "Previous", "Play", "Next", "Expand player")
+        val labels = listOf("Previous", "Play", "Next", "Expand player")
         for (preset in AppTheme.entries) {
             compose.runOnIdle { theme.value = preset }
             compose.onNodeWithTag("compact_player_inline").assertIsDisplayed()
+            compose.onNodeWithTag("copy_track").assertDoesNotExist()
             val information = compose.onNodeWithTag("compact_player_information").fetchSemanticsNode().boundsInRoot
             val bounds = labels.map { label ->
                 compose.onNodeWithContentDescription(label).assertIsDisplayed()
@@ -83,10 +84,6 @@ class CompactPlayerLayoutTest {
             }
             assertEquals(information.center.y, bounds.first().center.y, 2f)
         }
-        compose.onNodeWithTag("copy_track").performClick()
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        assertEquals("Song • Artist • Album", clipboard.primaryClip?.getItemAt(0)?.text.toString())
         compose.onNodeWithContentDescription("Previous").performClick()
         compose.onNodeWithContentDescription("Play").performClick()
         compose.onNodeWithContentDescription("Pause").assertIsDisplayed().performClick()
@@ -94,8 +91,14 @@ class CompactPlayerLayoutTest {
         compose.onNodeWithTag("compact_player_information").performClick()
         compose.runOnIdle { assertEquals(listOf("previous", "play", "play", "next", "full"), events) }
         compose.onNodeWithContentDescription("Expand player").performClick()
+        compose.onNodeWithTag("copy_track").assertIsDisplayed()
+        compose.onNodeWithTag("copy_track").performClick()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        assertEquals("Song • Artist • Album", clipboard.primaryClip?.getItemAt(0)?.text.toString())
         compose.onNodeWithContentDescription("Collapse player").assertIsDisplayed().performClick()
         compose.onNodeWithTag("compact_player_inline").assertIsDisplayed()
+        compose.onNodeWithTag("copy_track").assertDoesNotExist()
     }
 
     @Test fun constrainedPaneOrLargeFontKeepsAllActionsAccessible() {
@@ -116,7 +119,8 @@ class CompactPlayerLayoutTest {
             }
         }
         fun checkActions() {
-            listOf("Copy track information", "Previous", "Play", "Next", "Expand player").forEach { label ->
+            compose.onNodeWithTag("copy_track").assertDoesNotExist()
+            listOf("Previous", "Play", "Next", "Expand player").forEach { label ->
                 compose.onNodeWithContentDescription(label).assertIsDisplayed()
                     .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
             }
