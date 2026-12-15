@@ -154,24 +154,33 @@ class AppServicesTest {
         assertFalse(decoded.contains("https://example.org/private"))
     }
 
-    @Test fun v4PreferencesPreserveNewKeysWhenImportingV3() = runTest {
+    @Test fun preferencesPreserveNewKeysWhenImportingV3() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val original = SettingsBackup.current(context)
         val background = SettingKey.BACKGROUND_PLAYBACK.storageKey.name
         val notices = SettingKey.UPDATE_NOTICES.storageKey.name
+        val navigation = SettingKey.AUTO_HIDE_NAVIGATION.storageKey.name
         try {
             assertTrue(AdvancedSettings().enabled(SettingKey.BACKGROUND_PLAYBACK))
             assertTrue(AdvancedSettings().enabled(SettingKey.UPDATE_NOTICES))
+            assertTrue(AdvancedSettings().enabled(SettingKey.AUTO_HIDE_NAVIGATION))
             val old = JSONObject().put("schema_version", 3)
-                .put("preferences", JSONObject(original - setOf(background, notices)))
-            SettingsBackup.apply(context, mapOf(background to "off", notices to "off"))
+                .put("preferences", JSONObject(original - setOf(background, notices, navigation)))
+            SettingsBackup.apply(context, mapOf(background to "off", notices to "off", navigation to "off"))
             val migrated = SettingsBackup.decode(old.toString().toByteArray(Charsets.UTF_8))
             assertFalse(background in migrated)
             assertFalse(notices in migrated)
+            assertFalse(navigation in migrated)
             SettingsBackup.apply(context, migrated)
             val current = SettingsBackup.current(context)
             assertEquals("off", current[background])
             assertEquals("off", current[notices])
+            assertEquals("off", current[navigation])
+            val invalidV3 = JSONObject().put("schema_version", 3)
+                .put("preferences", JSONObject(original - setOf(background, notices)))
+            assertTrue(runCatching {
+                SettingsBackup.decode(invalidV3.toString().toByteArray(Charsets.UTF_8))
+            }.isFailure)
             assertEquals(current, SettingsBackup.decode(SettingsBackup.encode(current)))
         } finally {
             SettingsBackup.apply(context, original)
