@@ -8,8 +8,8 @@ Decisión del titular: adoptar el dominio inverso de https://latanvillegas.studi
 | Identificador anterior (registro histórico únicamente) | `com.aistudio.radiosenvivo.pxtrkz` |
 | Fuente oficial | https://github.com/latanvillegas/Radio-Escucha |
 | Última release pública al preparar la migración | v1.0.2 |
-| Firma | Conservar la clave oficial; no se ha firmado una nueva APK |
-| Estado | dev, validación pendiente; no publicado |
+| Firma | Conservar la clave oficial; referencia SHA-256 del certificado histórico: `92758685b8b37bcf12d40672c9e3e7d4e3c315da867e4b02c8abe2f0e78a783b` |
+| Estado | Base f715996 integrada en main; CI y pruebas físicas de exportación/importación y PayPal aprobados por el titular. Candidato d951441 posterior con CI 202/202 y prueba física dirigida pendiente. v1.0.3 no publicada |
 
 ## Alcance y conservación
 
@@ -25,4 +25,4 @@ Android considera ambos identificadores aplicaciones distintas, aun con el mismo
 - Orion #3187 confirma solo la inclusión anterior; coordinar la nueva identidad con el mantenedor y comprobar cómo su catálogo sigue Releases. IzzyOnDroid #930 sigue sin respuesta verificada; no duplicar ni declarar aprobación.
 - Antes de publicar un nuevo Release, evaluar cómo reaccionan los clientes de actualización de la identidad anterior y avisar claramente en el changelog. No asumir que la actualización automática instala el nuevo paquete.
 - Registrar el nuevo applicationId con el certificado de producción en Android Developer Console cuando corresponda; no registrar una clave temporal ni borrar registros anteriores. Verificar elegibilidad de la cuenta limitada.
-- No distribuir ni registrar hasta verificar CI, nueva APK privada autorizada, instalación en paralelo, exportación/importación, compatibilidad y firma de producción. La compilación privada requiere autorización aparte.
+- La APK privada de f715996 tiene firma temporal y no demuestra continuidad de producción ni migración completa desde la identidad anterior. Conservar evidencia de instalación paralela y transferencia compatible; no asumir restauración del historial. La versión prevista es v1.0.3 / 1000003. El nuevo commit d951441 se propone por corregir reproductor, historial, accesibilidad y diagnóstico, sujeto a validación física dirigida y autorización de integración. No distribuir ni registrar hasta cerrar firma, 16 KiB, compatibilidad y derechos pendientes. La compilación privada y publicación requieren autorizaciones separadas.

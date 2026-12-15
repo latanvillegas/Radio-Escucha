@@ -186,11 +186,11 @@ jobs:
           echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
           echo "APP_VERSION_NAME=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
           echo "APP_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
-          if [[ ! -f "fastlane/metadata/android/en-US/changelogs/$version_code.txt" ]]; then
-            echo "::error::Missing matching Fastlane changelog for versionCode=$version_code"
-            exit 1
-          fi
           for locale in en-US es-ES; do
+            test -s "fastlane/metadata/android/$locale/changelogs/$version_code.txt" || {
+              echo "::error::Missing matching Fastlane changelog ($locale) for versionCode=$version_code"
+              exit 1
+            }
             test -s "fastlane/metadata/android/$locale/images/icon.png" || {
               echo "::error::Missing store icon for $locale"
               exit 1
@@ -220,6 +220,9 @@ jobs:
           umask 077
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/openradio-release.jks"
           test -s "$RUNNER_TEMP/openradio-release.jks"
+          keytool -exportcert -keystore "$RUNNER_TEMP/openradio-release.jks" \
+            -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" -file "$RUNNER_TEMP/production-cert.der"
+          python3 scripts/verify_release_apk.py --certificate "$RUNNER_TEMP/production-cert.der"
       - name: Build signed production APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/openradio-release.jks
@@ -237,15 +240,24 @@ jobs:
           set -euo pipefail
           apk="app/build/outputs/apk/release/app-release.apk"
           test -s "$apk"
-          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -n "$signer"
-          "$signer" verify --verbose --print-certs "$apk"
-          aapt2="$(dirname "$signer")/aapt2"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          python3 scripts/verify_release_apk.py --apk "$apk" --build-tools "$tools"
+          aapt2="$tools/aapt2"
           test -x "$aapt2"
           badging="$("$aapt2" dump badging "$apk")"
           printf '%s\n' "$badging" | grep -F "package: name='studio.latanvillegas.openradio' versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'"
+          if grep -q '^application-debuggable' <<< "$badging"; then exit 1; fi
+          grep -Fxq "sdkVersion:'24'" <<< "$badging"
+          grep -Fxq "targetSdkVersion:'35'" <<< "$badging"
           mkdir -p dist
           cp "$apk" "dist/OpenRadio-$RELEASE_TAG.apk"
+          {
+            printf '%s\n\n' '<!-- openradio-package:studio.latanvillegas.openradio -->'
+            printf '%s\n\n' '## Español'
+            cat "fastlane/metadata/android/es-ES/changelogs/$APP_VERSION_CODE.txt"
+            printf '\n%s\n\n' '## English'
+            cat "fastlane/metadata/android/en-US/changelogs/$APP_VERSION_CODE.txt"
+          } > dist/RELEASE-NOTES.md
           (cd dist && sha256sum "OpenRadio-$RELEASE_TAG.apk" > "OpenRadio-$RELEASE_TAG.apk.sha256")
       - name: Create GitHub release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
@@ -255,7 +267,6 @@ jobs:
           files: |
             dist/OpenRadio-*.apk
             dist/OpenRadio-*.sha256
-          body: |
-            <!-- openradio-package:studio.latanvillegas.openradio -->
+          body_path: dist/RELEASE-NOTES.md
           generate_release_notes: true
           fail_on_unmatched_files: true

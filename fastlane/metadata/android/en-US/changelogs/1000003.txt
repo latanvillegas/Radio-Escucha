@@ -1,0 +1,1 @@
+New package: studio.latanvillegas.openradio. Install separately; export supported favorites and settings before removing the old app. New themes, player, history, accessibility, diagnostics, JSON/M3U export and import improvements, optional support and foreground-only update checks. All features remain free.

@@ -1,0 +1,1 @@
+Nuevo identificador: studio.latanvillegas.openradio. Instalación independiente; exporta los favoritos y ajustes compatibles antes de retirar la app anterior. Nuevos temas, mejoras del reproductor, historial, accesibilidad, diagnóstico, importación/exportación JSON y M3U, apoyo voluntario y avisos de actualización solo en primer plano. Todas las funciones siguen siendo gratuitas.
