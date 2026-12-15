@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -113,179 +114,197 @@ fun PlaybackDashboard(
         // and move actions below the text when five buttons plus padding won't fit.
         val narrow = maxWidth < 268.dp
         if (isCompact) {
-            val stacked = maxWidth < 440.dp || LocalDensity.current.fontScale > 1.25f ||
+            // Reserve real 48 dp touch targets before allocating the metadata column.
+            val controlsWidth = (48 * if (currentStation != null) 5 else 4).dp
+            val stacked = maxWidth < controlsWidth + 92.dp ||
+                LocalDensity.current.fontScale > 1.25f ||
                 MaterialTheme.typography.bodyMedium.fontSize.value > 18f
-            val controls: @Composable () -> Unit = {
-                FlowRow(
-                    horizontalArrangement = Arrangement.Center,
-                    maxItemsInEachRow = if (narrow) 3 else 4
-                ) {
-                    IconButton(
-                        onClick = onPreviousStation,
-                        modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 1.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = stringResource(R.string.ui_anterior),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.scaledIconSize(20.dp)
-                        )
-                    }
-
-                    FilledIconButton(
-                        onClick = onTogglePlay,
-                        modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 3.dp,
-                            base = MaterialTheme.colorScheme.primary).semantics { stateDescription = statusLabel },
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        if (isBuffering) {
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.scaledIconSize(18.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
-                                modifier = Modifier.scaledIconSize(20.dp)
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onNextStation,
-                        modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 1.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SkipNext,
-                            contentDescription = stringResource(R.string.ui_siguiente),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.scaledIconSize(20.dp)
-                        )
-                    }
-
-                    if (narrow && currentStation != null) {
-                        CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
-                    }
-                    IconButton(
-                        onClick = onToggleCompact,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ExpandMore,
-                            contentDescription = stringResource(R.string.ui_expandir_reproductor),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.scaledIconSize(20.dp)
-                        )
-                    }
+            val compactActions: @Composable () -> Unit = {
+                if (currentStation != null) {
+                    CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
                 }
-            }
-            Column(Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = currentStation != null, role = Role.Button) { onOpenFullScreen() }
-                    .semantics { stateDescription = statusLabel }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
+                IconButton(
+                    onClick = onPreviousStation,
+                    modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 1.dp)
                 ) {
-                    if (currentStation != null) {
-                        StationLogo(
-                            stationName = currentStation.name,
-                            stationUrl = currentStation.url,
-                            faviconUrl = currentStation.faviconUrl,
-                            stationSource = currentStation.source,
-                            stationSourceId = currentStation.sourceId,
-                            trackArtworkUrl = currentTrackArtworkUrl,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                                .graphicsLayer {
-                                    rotationZ = if (isPlaying) rotationAngle else 0f
-                                }
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Radio,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.scaledIconSize(22.dp)
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when (playbackStatus) {
-                                        PlaybackStatus.PLAYING -> Color(0xFF4CAF50)
-                                        PlaybackStatus.BUFFERING -> Color(0xFFFF9800)
-                                        PlaybackStatus.ERROR -> MaterialTheme.colorScheme.error
-                                        else -> Color.Gray
-                                    }
-                                )
-                        )
-                        Text(
-                            text = currentStation?.name ?: stringResource(R.string.ui_selecciona_una_emisora),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = if (stacked) 3 else 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-
-                    val songText = currentTrackTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_transmision_en_directo)
-                    val artistText = currentTrackArtist.orEmpty()
-                    val albumText = currentTrackAlbum.orEmpty()
-                    val subtitleLine = buildString {
-                        append(songText)
-                        if (artistText.isNotBlank()) append(" • $artistText")
-                        if (albumText.isNotBlank() && !albumText.equals(artistText, ignoreCase = true)) {
-                            append(" ($albumText)")
-                        }
-                    }
-
-                    Text(
-                        text = if (currentStation != null) subtitleLine else stringResource(R.string.ui_toca_una_emisora_de_la_lista),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = if (stacked) 3 else 1,
-                        modifier = Modifier.then(if (stacked) Modifier else Modifier.stationMarquee())
+                    Icon(
+                        imageVector = Icons.Default.SkipPrevious,
+                        contentDescription = stringResource(R.string.ui_anterior),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.scaledIconSize(20.dp)
                     )
                 }
 
-                if (!narrow && currentStation != null) {
-                    CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
+                FilledIconButton(
+                    onClick = onTogglePlay,
+                    modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 3.dp,
+                        base = MaterialTheme.colorScheme.primary).semantics { stateDescription = statusLabel },
+                    shape = CircleShape,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    if (isBuffering) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.scaledIconSize(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
+                            modifier = Modifier.scaledIconSize(20.dp)
+                        )
+                    }
                 }
 
-                if (!stacked) controls()
+                IconButton(
+                    onClick = onNextStation,
+                    modifier = Modifier.size(48.dp).paperRaisedSurface(CircleShape, elevation = 1.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.SkipNext,
+                        contentDescription = stringResource(R.string.ui_siguiente),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.scaledIconSize(20.dp)
+                    )
+                }
+
+                IconButton(
+                    onClick = onToggleCompact,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ExpandMore,
+                        contentDescription = stringResource(R.string.ui_expandir_reproductor),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.scaledIconSize(20.dp)
+                    )
+                }
             }
-            if (stacked) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { controls() }
+            val information: @Composable (Modifier) -> Unit = { modifier ->
+                Row(
+                    modifier = modifier
+                        .clickable(enabled = currentStation != null, role = Role.Button) { onOpenFullScreen() }
+                        .semantics { stateDescription = statusLabel }
+                        .testTag("compact_player_information"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (stacked) 10.dp else 4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(if (stacked) 46.dp else 36.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (currentStation != null) {
+                            StationLogo(
+                                stationName = currentStation.name,
+                                stationUrl = currentStation.url,
+                                faviconUrl = currentStation.faviconUrl,
+                                stationSource = currentStation.source,
+                                stationSourceId = currentStation.sourceId,
+                                trackArtworkUrl = currentTrackArtworkUrl,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .graphicsLayer {
+                                        rotationZ = if (isPlaying) rotationAngle else 0f
+                                    }
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Radio,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.scaledIconSize(22.dp)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when (playbackStatus) {
+                                            PlaybackStatus.PLAYING -> Color(0xFF4CAF50)
+                                            PlaybackStatus.BUFFERING -> Color(0xFFFF9800)
+                                            PlaybackStatus.ERROR -> MaterialTheme.colorScheme.error
+                                            else -> Color.Gray
+                                        }
+                                    )
+                            )
+                            Text(
+                                text = currentStation?.name ?: stringResource(R.string.ui_selecciona_una_emisora),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = if (stacked) 3 else 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                                    .then(if (stacked) Modifier else Modifier.stationMarquee())
+                            )
+                        }
+
+                        val songText = currentTrackTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_transmision_en_directo)
+                        val artistText = currentTrackArtist.orEmpty()
+                        val albumText = currentTrackAlbum.orEmpty()
+                        val subtitleLine = buildString {
+                            append(songText)
+                            if (artistText.isNotBlank()) append(" • $artistText")
+                            if (albumText.isNotBlank() && !albumText.equals(artistText, ignoreCase = true)) {
+                                append(" ($albumText)")
+                            }
+                        }
+
+                        Text(
+                            text = if (currentStation != null) subtitleLine else stringResource(R.string.ui_toca_una_emisora_de_la_lista),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = if (stacked) 3 else 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.then(if (stacked) Modifier else Modifier.stationMarquee())
+                        )
+                    }
+                }
+            }
+            if (stacked) {
+                Column(
+                    Modifier.fillMaxWidth().testTag("compact_player_stacked")
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    information(Modifier.fillMaxWidth())
+                    FlowRow(
+                        horizontalArrangement = Arrangement.Center,
+                        maxItemsInEachRow = if (narrow) 3 else 5
+                    ) { compactActions() }
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().testTag("compact_player_inline")
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    information(Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier.width(controlsWidth),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) { compactActions() }
+                }
             }
         } else {
             Column(
