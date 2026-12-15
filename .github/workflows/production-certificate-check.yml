@@ -1,0 +1,53 @@
+name: Isolated production certificate check (no APK)
+on:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/production-certificate-check.yml'
+permissions: {}
+concurrency:
+  group: production-certificate-check
+  cancel-in-progress: false
+jobs:
+  certificate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare current production certificate with v1.0.2
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for variable in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
+            if [[ -z "${!variable}" ]]; then
+              echo "::error::Required production signing configuration missing: $variable"
+              exit 1
+            fi
+          done
+          workdir="$(mktemp -d "$RUNNER_TEMP/production-cert-check.XXXXXXXX")"
+          trap 'rm -rf -- "$workdir"' EXIT
+          if ! printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$workdir/keystore.jks" 2>/dev/null; then
+            echo "::error::Invalid keystore encoding"
+            exit 1
+          fi
+          unset KEYSTORE_BASE64
+          test -s "$workdir/keystore.jks"
+          if ! keytool -exportcert -keystore "$workdir/keystore.jks" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" -file "$workdir/certificate.der" >/dev/null 2>&1; then
+            echo "::error::Cannot read production certificate with configured store password and alias"
+            exit 1
+          fi
+          unset KEYSTORE_PASSWORD KEY_ALIAS
+          expected='92758685b8b37bcf12d40672c9e3e7d4e3c315da867e4b02c8abe2f0e78a783b'
+          actual="$(sha256sum "$workdir/certificate.der" | cut -d ' ' -f 1)"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::Production certificate differs from v1.0.2"
+            exit 1
+          fi
+          echo "PASS: current production certificate matches historical v1.0.2"
+          printf 'Certificate SHA-256: %s\n' "$actual"
+          echo "No APK, build, publication or secret artifact created."
