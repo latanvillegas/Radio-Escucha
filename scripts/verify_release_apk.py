@@ -29,8 +29,10 @@ def check_certificate(data):
 def check_signer_output(output):
     counts = re.findall(r"(?m)^Number of signers:\s*(\d+)\s*$", output)
     require(counts == ["1"], "Expected exactly one APK signer")
-    digests = {value.lower() for value in re.findall(
-        r"(?mi)^(?:Signer #1|V[0-9.]+ Signer): certificate SHA-256 digest:\s*([a-f0-9]{64})\s*$",
+    # Build Tools 36 prints "Signer #1 certificate"; older formats include a colon.
+    # Capture malformed values too, so a valid line cannot mask a conflicting digest.
+    digests = {value.strip().lower() for value in re.findall(
+        r"(?mi)^(?:Signer #1:?|V[0-9.]+ Signer:) certificate SHA-256 digest:[ \t]*([^\r\n]*)",
         output)}
     require(digests == {PRODUCTION_CERT_SHA256},
             "APK signer differs from historical production certificate")

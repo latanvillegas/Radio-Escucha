@@ -39,9 +39,10 @@ class ReleaseGuardTest(unittest.TestCase):
                 guard.check_certificate(b"other")
 
     def test_accepts_modern_and_historical_signer_output(self):
-        for prefix in ("Signer #1", "V2 Signer", "V3 Signer"):
-            guard.check_signer_output("Number of signers: 1\n" + prefix +
-                                      ": certificate SHA-256 digest: " + guard.PRODUCTION_CERT_SHA256 + "\n")
+        for prefix in ("Signer #1", "Signer #1:", "V2 Signer:", "V3 Signer:", "V3.1 Signer:"):
+            with self.subTest(prefix=prefix):
+                guard.check_signer_output("Number of signers: 1\n" + prefix +
+                                          " certificate SHA-256 digest: " + guard.PRODUCTION_CERT_SHA256 + "\n")
 
     def test_rejects_other_missing_or_multiple_signers(self):
         good = "Signer #1: certificate SHA-256 digest: " + guard.PRODUCTION_CERT_SHA256
@@ -51,6 +52,34 @@ class ReleaseGuardTest(unittest.TestCase):
                        "Number of signers: 1\n" + good + "\n" + bad):
             with self.subTest(output=output), self.assertRaises(ValueError):
                 guard.check_signer_output(output)
+
+    def test_rejects_real_private_signer_output(self):
+        # Actual Build Tools 36 output from private validation job 152380431141.
+        with self.assertRaises(ValueError):
+            guard.check_signer_output(
+                "Number of signers: 1\n"
+                "Signer #1 certificate SHA-256 digest: "
+                "3e17b21fd3a65035ac79ff91ce0ba1f04ec835884b770e476ae9aa7b5d83acf3\n")
+
+    def test_modern_format_fails_closed_on_malformed_or_conflicting_digests(self):
+        good = "Signer #1 certificate SHA-256 digest: " + guard.PRODUCTION_CERT_SHA256
+        for digest in ("0" * 64, "x" * 64, "", guard.PRODUCTION_CERT_SHA256[:-1],
+                       guard.PRODUCTION_CERT_SHA256 + "0"):
+            bad = "Signer #1 certificate SHA-256 digest: " + digest
+            for output in (bad, "Number of signers: 1\n" + bad,
+                           "Number of signers: 1\n" + good + "\n" + bad):
+                with self.subTest(output=output), self.assertRaises(ValueError):
+                    guard.check_signer_output(output)
+        for output in ("Number of signers: 2\n" + good, "Number of signers: 1", good,
+                       "Number of signers: 1\n" + good + "\nV2 Signer: certificate SHA-256 digest: " + "0" * 64):
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                guard.check_signer_output(output)
+
+    def test_accepts_same_certificate_across_signature_schemes(self):
+        guard.check_signer_output(
+            "Number of signers: 1\nSigner #1 certificate SHA-256 digest: " +
+            guard.PRODUCTION_CERT_SHA256 + "\nV2 Signer: certificate SHA-256 digest: " +
+            guard.PRODUCTION_CERT_SHA256)
 
     def test_elf_accepts_16k_and_larger_alignment(self):
         self.assertEqual(1, guard.check_elf64(elf(), "arm64-v8a"))
