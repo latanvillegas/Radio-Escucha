@@ -208,7 +208,7 @@ internal fun SettingsContent(
                 if (query.isNotBlank() && !settingsSearchHasResults(query)) {
                     Text(stringResource(R.string.settings_search_empty), Modifier.padding(16.dp))
                 }
-                SettingsGroup("general", Icons.Default.Settings, stringResource(R.string.settings_general), stringResource(R.string.settings_section_general), true) {
+                SettingsGroup("general", Icons.Default.Settings, stringResource(R.string.settings_general), stringResource(R.string.settings_section_general), false) {
                     PreferenceRow(
                         icon = Icons.Default.Language,
                         title = stringResource(if (externalLanguage == null) R.string.settings_language else R.string.language_pack_builtin),
@@ -228,6 +228,11 @@ internal fun SettingsContent(
                     PreferenceRow(Icons.Default.ViewCompact, stringResource(R.string.settings_player_mode),
                         stringResource(settingValueLabel(SettingKey.PLAYER_MODE, advanced[SettingKey.PLAYER_MODE])),
                         searchId = R.string.settings_player_mode, onClick = { advancedPicker = SettingKey.PLAYER_MODE })
+                    SettingsDivider()
+                    SettingsToggle(Icons.Default.ViewAgenda, R.string.settings_auto_hide_navigation, R.string.settings_auto_hide_navigation_desc,
+                        advanced.enabled(SettingKey.AUTO_HIDE_NAVIGATION), modifier = Modifier.testTag("settings_auto_hide_navigation")) {
+                        onAdvancedChange(SettingKey.AUTO_HIDE_NAVIGATION, if (it) "on" else "off")
+                    }
                 }
                 SettingsGroup("appearance", Icons.Default.Palette, stringResource(R.string.settings_appearance), stringResource(R.string.settings_section_appearance), false) {
                     PreferenceRow(
@@ -579,6 +584,7 @@ internal fun SettingsContent(
 @StringRes
 internal fun settingTitle(key: SettingKey): Int = when (key) {
     SettingKey.PLAYER_MODE -> R.string.settings_player_mode
+    SettingKey.AUTO_HIDE_NAVIGATION -> R.string.settings_auto_hide_navigation
     SettingKey.DENSITY -> R.string.settings_density
     SettingKey.ACCENT -> R.string.settings_accent
     SettingKey.CUSTOM_PALETTE -> R.string.settings_custom_theme

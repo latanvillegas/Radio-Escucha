@@ -134,6 +134,11 @@ fun RadioApp(
 
     val advanced by viewModel.advancedSettings.collectAsStateWithLifecycle()
     val playerMode = advanced[SettingKey.PLAYER_MODE]
+    val autoHideNavigation = advanced.enabled(SettingKey.AUTO_HIDE_NAVIGATION)
+    val catalogNavigation = remember(activeTab, autoHideNavigation, density.density) {
+        CatalogNavigationScrollState(with(density) { 12.dp.toPx() })
+    }
+    val canAutoHide = autoHideNavigation && activeTab in 0..1
     var isDashboardCompact by key(playerMode) {
         rememberSaveable { mutableStateOf(playerMode == "compact") }
     }
@@ -164,10 +169,11 @@ fun RadioApp(
         )
     }
 
-    val nestedScrollConnection = remember(playerMode) {
+    val nestedScrollConnection = remember(playerMode, catalogNavigation, canAutoHide) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
+                if (canAutoHide && source == NestedScrollSource.UserInput && delta > 0f) catalogNavigation.show()
 
                 // Auto-collapse dashboard into compact mini-player when scrolling down the list
                 if (playerMode == "auto" && delta < -12f && !isDashboardCompact) {
@@ -180,6 +186,14 @@ fun RadioApp(
                 val newBottomOffset = bottomBarOffsetHeightPx - delta
                 bottomBarOffsetHeightPx = newBottomOffset.coerceIn(0f, bottomBarHeightPx)
 
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (canAutoHide && source == NestedScrollSource.UserInput) {
+                    catalogNavigation.onConsumedScroll(consumed.y)
+                    if (available.y > 0f) catalogNavigation.show()
+                }
                 return Offset.Zero
             }
         }
@@ -208,6 +222,8 @@ fun RadioApp(
             .paperScreenBackground()
     ) {
         val isTablet = maxWidth >= 600.dp
+        val showPhoneNavigation = !isTablet && (!canAutoHide || !catalogNavigation.hidden)
+        LaunchedEffect(isTablet, catalogNavigation) { catalogNavigation.show() }
         val isCompactScreenHeight = maxHeight < 780.dp
 
         LaunchedEffect(isCompactScreenHeight, playerMode) {
@@ -320,7 +336,7 @@ fun RadioApp(
                 }
             },
             floatingActionButton = {
-                if (!isTablet) {
+                if (showPhoneNavigation) {
                     Box(
                         modifier = Modifier
                             .size(56.dp)
@@ -339,7 +355,7 @@ fun RadioApp(
                 }
             },
             bottomBar = {
-                if (!isTablet) {
+                if (showPhoneNavigation) {
                     NavigationBar(
                         containerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                         modifier = Modifier.paperNavigationSurface(),

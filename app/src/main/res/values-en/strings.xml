@@ -322,4 +322,6 @@
     <string name="language_pack_remote_public">Open public catalog</string>
     <string name="language_pack_remote_installed">Already installed</string>
     <string name="language_pack_remote_empty">No compatible languages available.</string>
+    <string name="settings_auto_hide_navigation">Hide navigation on scroll</string>
+    <string name="settings_auto_hide_navigation_desc">Hide the bottom bar and add radio button while scrolling through the catalog; swipe down to show them again.</string>
 </resources>

@@ -86,7 +86,7 @@ class SettingsAppearanceTest {
                 assertEquals("07:00|19:00|${replacement.name}|PAPER_MODERN", schedule?.encode())
                 val old = original + mapOf("app_theme" to name,
                     scheduleKey to "07:00|19:00|$name|PAPER_MODERN", modeKey to "schedule")
-                val migrated = SettingsBackup.decode(JSONObject().put("schema_version", 4)
+                val migrated = SettingsBackup.decode(JSONObject().put("schema_version", 5)
                     .put("preferences", JSONObject(old)).toString().toByteArray())
                 assertEquals(replacement.name, migrated["app_theme"])
                 assertEquals(schedule?.encode(), migrated[scheduleKey])
@@ -143,7 +143,7 @@ class SettingsAppearanceTest {
             val scheduleKey = SettingKey.THEME_SCHEDULE.storageKey.name
             assertTrue(runCatching { SettingsBackup.encode(current + (paletteKey to "off")) }.isFailure)
             val libraryKey = SettingKey.PALETTE_LIBRARY.storageKey.name
-            val legacy = current - setOf(modeKey, paletteKey, scheduleKey, libraryKey, SettingKey.BACKGROUND_PLAYBACK.storageKey.name, SettingKey.UPDATE_NOTICES.storageKey.name)
+            val legacy = current - setOf(modeKey, paletteKey, scheduleKey, libraryKey, SettingKey.BACKGROUND_PLAYBACK.storageKey.name, SettingKey.UPDATE_NOTICES.storageKey.name, SettingKey.AUTO_HIDE_NAVIGATION.storageKey.name)
             val v1 = JSONObject().put("schema_version", 1).put("preferences", JSONObject(legacy))
             val migrated = SettingsBackup.decode(v1.toString().toByteArray())
             assertEquals(legacy, migrated - setOf(modeKey, paletteKey, scheduleKey))

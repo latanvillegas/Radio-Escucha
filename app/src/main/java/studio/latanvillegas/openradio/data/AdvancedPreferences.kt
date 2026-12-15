@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.map
 enum class SettingKey(val defaultValue: String, val allowed: Set<String>) {
     STARTUP("off", setOf("off", "on")),
     PLAYER_MODE("auto", setOf("auto", "compact", "expanded")),
+    AUTO_HIDE_NAVIGATION("on", setOf("off", "on")),
     DENSITY("normal", setOf("compact", "normal", "comfortable")),
     ACCENT("theme", setOf("theme", "blue", "green", "violet", "amber")),
     RECONNECT("on", setOf("off", "on")),

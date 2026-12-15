@@ -26,7 +26,7 @@ class SettingsBackupTest {
         val raw = SettingsBackup.encode(original)
         assertEquals(original, SettingsBackup.decode(raw))
         val text = raw.toString(Charsets.UTF_8)
-        assertTrue(runCatching { SettingsBackup.decode(text.replace("\"schema_version\": 4", "\"schema_version\": 5").toByteArray()) }.isFailure)
+        assertTrue(runCatching { SettingsBackup.decode(text.replace("\"schema_version\": 5", "\"schema_version\": 6").toByteArray()) }.isFailure)
         assertTrue(runCatching { SettingsBackup.decode(text.replace("\"app_theme\"", "\"unknown\"").toByteArray()) }.isFailure)
         assertTrue(runCatching { SettingsBackup.decode(text.replace("\"app_theme\": \"" + original.getValue("app_theme") + "\"", "\"app_theme\": \"INVALID\"").toByteArray()) }.isFailure)
         assertTrue(runCatching { SettingsBackup.decode(ByteArray(SettingsBackup.MAX_BYTES + 1)) }.isFailure)
@@ -76,6 +76,30 @@ class SettingsBackupTest {
             assertTrue(settings.enabled(SettingKey.DATA_SAVER))
             assertFalse(settings.enabled(SettingKey.HISTORY))
             assertEquals("theme", settings[SettingKey.ACCENT])
+        } finally {
+            SettingsBackup.apply(context, original)
+        }
+    }
+
+    @Test
+    fun navigationPreferencePersistsAndLegacyBackupsPreserveIt() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val original = SettingsBackup.current(context)
+        val preferences = AdvancedPreferences(context)
+        val key = SettingKey.AUTO_HIDE_NAVIGATION.storageKey.name
+        try {
+            assertEquals("on", SettingKey.AUTO_HIDE_NAVIGATION.defaultValue)
+            preferences.set(SettingKey.AUTO_HIDE_NAVIGATION, "off")
+            val current = SettingsBackup.current(context)
+            assertEquals("off", SettingsBackup.decode(SettingsBackup.encode(current))[key])
+            val legacy = org.json.JSONObject().put("schema_version", 4)
+                .put("preferences", org.json.JSONObject(current - key)).toString().toByteArray()
+            val decoded = SettingsBackup.decode(legacy)
+            assertFalse(key in decoded)
+            SettingsBackup.apply(context, decoded)
+            assertFalse(preferences.settings.first().enabled(SettingKey.AUTO_HIDE_NAVIGATION))
+            SettingsBackup.reset(context, "general")
+            assertTrue(preferences.settings.first().enabled(SettingKey.AUTO_HIDE_NAVIGATION))
         } finally {
             SettingsBackup.apply(context, original)
         }

@@ -212,6 +212,8 @@ internal object LanguagePackCatalog {
         "settings_startup" to R.string.settings_startup,
         "settings_startup_desc" to R.string.settings_startup_desc,
         "settings_player_mode" to R.string.settings_player_mode,
+        "settings_auto_hide_navigation" to R.string.settings_auto_hide_navigation,
+        "settings_auto_hide_navigation_desc" to R.string.settings_auto_hide_navigation_desc,
         "settings_auto" to R.string.settings_auto,
         "settings_compact" to R.string.settings_compact,
         "settings_expanded" to R.string.settings_expanded,

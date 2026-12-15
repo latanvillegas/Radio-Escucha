@@ -12,7 +12,8 @@ private val settingsSearchIndex = mapOf(
         listOf(R.string.settings_language, R.string.language_pack_builtin),
         listOf(R.string.language_pack_manage, R.string.language_pack_description, R.string.settings_language_search, R.string.settings_language_installed_filter, R.string.settings_language_updates_filter, R.string.settings_catalog_offline, R.string.settings_language_current),
         listOf(R.string.settings_startup, R.string.settings_startup_desc),
-        listOf(R.string.settings_player_mode, R.string.settings_auto, R.string.settings_compact, R.string.settings_expanded)
+        listOf(R.string.settings_player_mode, R.string.settings_auto, R.string.settings_compact, R.string.settings_expanded),
+        listOf(R.string.settings_auto_hide_navigation, R.string.settings_auto_hide_navigation_desc)
     )),
     "appearance" to SearchSection(listOf(R.string.settings_appearance, R.string.settings_section_appearance), listOf(
         listOf(R.string.settings_theme),

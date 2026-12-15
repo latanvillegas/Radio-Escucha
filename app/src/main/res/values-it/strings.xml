@@ -322,4 +322,6 @@
     <string name="language_pack_remote_public">Apri catalogo pubblico</string>
     <string name="language_pack_remote_installed">Già installato</string>
     <string name="language_pack_remote_empty">Nessuna lingua compatibile disponibile.</string>
+    <string name="settings_auto_hide_navigation">Nascondi navigazione durante lo scorrimento</string>
+    <string name="settings_auto_hide_navigation_desc">Nasconde la barra inferiore e il pulsante per aggiungere radio durante lo scorrimento del catalogo; scorri verso il basso per mostrarli.</string>
 </resources>

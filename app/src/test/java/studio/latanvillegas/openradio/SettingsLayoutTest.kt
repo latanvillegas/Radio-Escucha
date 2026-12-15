@@ -25,6 +25,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import studio.latanvillegas.openradio.data.AdvancedSettings
+import studio.latanvillegas.openradio.data.SettingKey
 import studio.latanvillegas.openradio.data.AppFontSize
 import studio.latanvillegas.openradio.data.AppIconSize
 import studio.latanvillegas.openradio.data.AppLanguage
@@ -46,6 +48,7 @@ class SettingsLayoutTest {
             var font by remember { mutableStateOf(AppFontSize.NORMAL) }
             var icons by remember { mutableStateOf(AppIconSize.NORMAL) }
             var animations by remember { mutableStateOf(true) }
+            var advanced by remember { mutableStateOf(AdvancedSettings()) }
             MyApplicationTheme(appTheme = theme, appFontSize = font, appIconSize = icons) {
                 SettingsContent(
                     currentLanguage = language,
@@ -59,7 +62,9 @@ class SettingsLayoutTest {
                     onThemeChange = { theme = it },
                     onFontSizeChange = { font = it },
                     onIconSizeChange = { icons = it },
-                    onAnimationsChange = { animations = it }
+                    onAnimationsChange = { animations = it },
+                    advanced = advanced,
+                    onAdvancedChange = { key, value -> advanced = advanced.with(key, value) }
                 )
             }
         }
@@ -79,6 +84,7 @@ class SettingsLayoutTest {
     @Test
     fun languageAndThemePickersRetainSelectedValues() {
         showSettings()
+        compose.onNodeWithTag("settings_group_general").performScrollTo().performClick()
         compose.onNodeWithTag("settings_language").performClick()
         compose.onNodeWithTag("option_SYSTEM").assertIsSelected()
         compose.onNodeWithTag("option_ENGLISH").performClick()
@@ -122,6 +128,21 @@ class SettingsLayoutTest {
         compose.onNodeWithTag("option_GRANDE").performScrollTo().assertIsSelected().performClick()
         compose.onNodeWithTag("settings_animations").performScrollTo().assertIsOn().performClick().assertIsOff()
     }
+    @Test
+    fun generalStartsCollapsedAndNavigationSettingIsEnabledByDefault() {
+        showSettings()
+        val group = compose.onNodeWithTag("settings_group_general")
+        val toggle = compose.onNodeWithTag("settings_auto_hide_navigation")
+        compose.onNodeWithTag("settings_language").assertDoesNotExist()
+        toggle.assertDoesNotExist()
+        group.performClick()
+        toggle.performScrollTo().assertIsOn().performClick().assertIsOff()
+        group.performScrollTo().performClick()
+        toggle.assertDoesNotExist()
+        group.performScrollTo().performClick()
+        toggle.performScrollTo().assertIsOff()
+    }
+
     @Test
     fun searchExpandsMatchingSection() {
         showSettings()

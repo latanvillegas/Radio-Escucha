@@ -29,7 +29,8 @@ internal object SettingsBackup {
         SettingKey.THEME_SCHEDULE.storageKey.name, SettingKey.APPEARANCE_MODE.storageKey.name)
     private val libraryKey = SettingKey.PALETTE_LIBRARY.storageKey.name
     private val newKeys = setOf(SettingKey.BACKGROUND_PLAYBACK.storageKey.name, SettingKey.UPDATE_NOTICES.storageKey.name)
-    private val v3Keys = defaults.keys - newKeys
+    private val v4Keys = defaults.keys - SettingKey.AUTO_HIDE_NAVIGATION.storageKey.name
+    private val v3Keys = v4Keys - newKeys
     private val v2Keys = v3Keys - libraryKey
     private val v1Keys = v2Keys - appearanceModeKeys
     private val manualAppearance = mapOf(SettingKey.APPEARANCE_MODE.storageKey.name to "manual")
@@ -43,7 +44,7 @@ internal object SettingsBackup {
     }
 
     val groups = linkedMapOf(
-        "general" to setOf(SettingKey.STARTUP.storageKey.name, SettingKey.PLAYER_MODE.storageKey.name),
+        "general" to setOf(SettingKey.STARTUP.storageKey.name, SettingKey.PLAYER_MODE.storageKey.name, SettingKey.AUTO_HIDE_NAVIGATION.storageKey.name),
         "appearance" to (setOf("app_theme", SettingKey.ACCENT.storageKey.name, libraryKey) + appearanceModeKeys),
         "accessibility" to setOf("font_size", "icon_size", "station_animations_enabled", SettingKey.DENSITY.storageKey.name),
         "playback" to setOf(SettingKey.RECONNECT.storageKey.name, SettingKey.BACKGROUND_PLAYBACK.storageKey.name),
@@ -119,7 +120,7 @@ internal object SettingsBackup {
 
     fun encode(values: Map<String, String>): ByteArray {
         require(values.keys == defaults.keys && values.all { (key, value) -> allowed(key, value) } && compatibleModes(values))
-        return JSONObject().put("schema_version", 4).put("preferences", JSONObject(values))
+        return JSONObject().put("schema_version", 5).put("preferences", JSONObject(values))
             .toString(2).toByteArray(Charsets.UTF_8).also { require(it.size <= MAX_BYTES) }
     }
 
@@ -161,7 +162,8 @@ internal object SettingsBackup {
                 1 -> { require(values.keys == v1Keys); values + migratedAppearance }
                 2 -> { require(values.keys == v2Keys); values.toMap() }
                 3 -> { require(values.keys == v3Keys); values.toMap() }
-                4 -> { require(values.keys == defaults.keys); values.toMap() }
+                4 -> { require(values.keys == v4Keys); values.toMap() }
+                5 -> { require(values.keys == defaults.keys); values.toMap() }
                 else -> error("unsupported version")
             }
             require(compatibleModes(migrated))

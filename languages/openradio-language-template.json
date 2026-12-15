@@ -327,6 +327,8 @@
     "theme_pearl_rose_light": "Perla Rosé Light",
     "theme_pearl_rose_dark": "Perla Rosé Dark",
     "settings_support_coffee": "Buy us a coffee",
-    "settings_support_coffee_desc": "Optional support via PayPal. Choose your amount; all features remain free."
+    "settings_support_coffee_desc": "Optional support via PayPal. Choose your amount; all features remain free.",
+    "settings_auto_hide_navigation": "Hide navigation on scroll",
+    "settings_auto_hide_navigation_desc": "Hide the bottom bar and add radio button while scrolling through the catalog; swipe down to show them again."
   }
 }

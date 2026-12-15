@@ -322,4 +322,6 @@
     <string name="language_pack_remote_public">Abrir catálogo público</string>
     <string name="language_pack_remote_installed">Já instalado</string>
     <string name="language_pack_remote_empty">Nenhum idioma compatível disponível.</string>
+    <string name="settings_auto_hide_navigation">Ocultar navegação ao rolar</string>
+    <string name="settings_auto_hide_navigation_desc">Oculta a barra inferior e o botão de adicionar rádio ao percorrer o catálogo; deslize para baixo para exibi-los.</string>
 </resources>
