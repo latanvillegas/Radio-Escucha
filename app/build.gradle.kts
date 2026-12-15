@@ -17,13 +17,18 @@ android {
         applicationId = "studio.latanvillegas.openradio"
         minSdk = 24
         targetSdk = 35
+        // Keep literal defaults in sync with the release so fdroid import can read them.
+        versionCode = 1000003
+        versionName = "1.0.3"
+
         val requestedCode = providers.gradleProperty("APP_VERSION_CODE").orNull
-        versionCode = if (requestedCode == null) 1_000_000 else
-            requireNotNull(requestedCode.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }) {
+        if (requestedCode != null) {
+            versionCode = requireNotNull(requestedCode.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }) {
                 "APP_VERSION_CODE must be a positive Android versionCode"
             }
+        }
         val requestedName = providers.gradleProperty("APP_VERSION_NAME").orNull
-        versionName = requestedName ?: "1.0.0"
+        if (requestedName != null) versionName = requestedName
         // Only the explicitly authorized production workflow sets this flag.
         val officialRequested = providers.gradleProperty("APP_OFFICIAL_RELEASE").orNull == "true"
         if (officialRequested) {
