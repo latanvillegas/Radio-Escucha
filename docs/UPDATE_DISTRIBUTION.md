@@ -15,6 +15,8 @@
 
 ## Procedimiento de release (HOLD hasta autorización)
 
+Estado al 2026-12-15: CI del candidato `ea44120` aprobado (227/227), APK privada v1.0.3 validada y funcionamiento confirmado por el titular. Estas evidencias no sustituyen las pruebas de actualización positiva, migración de todos los datos, firma oficial ni ejecución física con páginas de 16 KiB. La referencia histórica del certificado coincide con el verificador; la clave actual de producción permanece pendiente de comprobación. Véase [Release Readiness v1.0.3](RELEASE_READINESS_V1.0.3.md).
+
 1. Aprobar código, CI y prueba física privada de la nueva identidad, incluidos permisos, cancelación al salir de primer plano, ahorro de batería y recuperación de errores. La APK privada debe demostrar exclusión de consultas de producción. Para pruebas positivas usar tests/entorno controlado, no publicar un release falso.
 2. Confirmar migración de Orion/Izzy, continuidad de certificado oficial, licencias y disponibilidad de versión para cada canal. Usar changelogs bilingües de v1.0.3 (1000003) y avisar que el paquete anterior no se actualiza directamente; no confundir la APK de v1.0.2 con la identidad nueva.
 3. Autorizar explícitamente un tag o rama release desde main validado; el workflow ya existente compila con versión y firma oficial, verifica package/version y certificado, genera hash y publica el marcador del paquete. Una actualización ordinaria de main solo valida.

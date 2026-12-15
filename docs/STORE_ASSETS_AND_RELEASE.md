@@ -26,6 +26,10 @@ Once assets appear in `main`, create a branch `release/v1.0.1` at the verified `
 
 Historical releases retain their original package and signing key. The development candidate changes the package to `studio.latanvillegas.openradio`; it is not yet published. See [identity migration](IDENTITY_MIGRATION.md).
 
+## Release v1.0.3 (pending authorization)
+
+The validated code candidate is `ea44120` (227 automated tests passed and private device testing reported successful by the maintainer). Release notes are maintained in both Fastlane locales for versionCode 1000003. The historical certificate reference matches the production verifier, but the current signing secret has not been inspected. Do not create a release ref, trigger production signing or publish without explicit authorization. See [Release Readiness v1.0.3](RELEASE_READINESS_V1.0.3.md).
+
 ## Submission after release
 
 - Orion Store: existing issue #3187 approved on 2026-11-22 for the previous package. Do not resubmit; check the catalogue follows official releases.
