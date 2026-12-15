@@ -22,7 +22,7 @@ class SettingsTranslationsTest {
         assertEquals(65, SettingsTranslations.stringCount)
         assertEquals(45, translations.size)
         assertTrue(translations.values.all { it.size == 65 && it.none(String::isBlank) })
-        assertEquals(325, LanguagePackCatalog.ids.size)
+        assertEquals(326, LanguagePackCatalog.ids.size)
         assertTrue(R.string.settings_custom_theme !in LanguagePackCatalog.namesById)
         for ((tag, row) in translations) {
             val value = row[23]

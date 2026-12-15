@@ -9,6 +9,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,11 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
 import studio.latanvillegas.openradio.ui.theme.paperInputSurface
+import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
 import studio.latanvillegas.openradio.R
 import studio.latanvillegas.openradio.data.StationFilters
 import studio.latanvillegas.openradio.ui.stringResource
@@ -41,7 +49,8 @@ internal fun StationSearchRow(
     filters: StationFilters,
     onOpenFilters: () -> Unit,
     searchTag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    leadingContent: (@Composable () -> Unit)? = null
 ) {
     val shape = RoundedCornerShape(14.dp)
     val paper = LocalPaperTheme.current != null
@@ -61,7 +70,8 @@ internal fun StationSearchRow(
             },
             textStyle = MaterialTheme.typography.bodyMedium,
             leadingIcon = {
-                Icon(leadingIcon, contentDescription = null, tint = leadingTint,
+                if (leadingContent != null) leadingContent()
+                else Icon(leadingIcon, contentDescription = null, tint = leadingTint,
                     modifier = Modifier.scaledIconSize())
             },
             trailingIcon = {
@@ -106,6 +116,92 @@ internal fun StationSearchRow(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) { Text(activeCount.toString(), maxLines = 1) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DiscoverStationSearchRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    providers: List<String>,
+    selectedProvider: String,
+    onProviderChange: (String) -> Unit,
+    filters: StationFilters,
+    onOpenFilters: () -> Unit
+) {
+    StationSearchRow(
+        query = query,
+        onQueryChange = onQueryChange,
+        placeholder = stringResource(R.string.search_provider, localizedProviderName(selectedProvider)),
+        leadingIcon = Icons.Default.Public,
+        leadingTint = MaterialTheme.colorScheme.primary,
+        clearLabel = stringResource(R.string.clear_discover_search),
+        filters = filters,
+        onOpenFilters = onOpenFilters,
+        searchTag = "discover_search_input",
+        leadingContent = {
+            DiscoverProviderSelector(providers, selectedProvider, onProviderChange)
+        }
+    )
+}
+
+@Composable
+internal fun localizedProviderName(provider: String): String =
+    if (provider == "Curadas") stringResource(R.string.curated_provider) else provider
+
+@Composable
+private fun DiscoverProviderSelector(
+    providers: List<String>,
+    selectedProvider: String,
+    onProviderChange: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedName = localizedProviderName(selectedProvider)
+    val label = stringResource(R.string.discover_select_provider)
+    val shape = RoundedCornerShape(12.dp)
+    val paper = LocalPaperTheme.current != null
+    Box {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.size(width = 56.dp, height = 48.dp)
+                .testTag("discover_provider_selector")
+                .semantics { stateDescription = selectedName }
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Public, contentDescription = label,
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.scaledIconSize(22.dp))
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.testTag("discover_provider_menu")
+                .paperRaisedSurface(shape, elevation = 2.dp),
+            shape = shape,
+            containerColor = if (paper) Color.Transparent else MaterialTheme.colorScheme.surface
+        ) {
+            providers.forEach { provider ->
+                val selected = provider == selectedProvider
+                DropdownMenuItem(
+                    text = {
+                        Text(localizedProviderName(provider),
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                    },
+                    onClick = {
+                        expanded = false
+                        onProviderChange(provider)
+                    },
+                    modifier = Modifier.testTag("discover_provider_$provider")
+                        .semantics { this.selected = selected },
+                    trailingIcon = if (selected) {
+                        { Icon(Icons.Default.Check, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.scaledIconSize(18.dp)) }
+                    } else null
+                )
             }
         }
     }

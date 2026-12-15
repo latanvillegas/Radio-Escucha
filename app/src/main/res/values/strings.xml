@@ -324,4 +324,5 @@
     <string name="language_pack_remote_empty">No hay idiomas compatibles disponibles.</string>
     <string name="settings_auto_hide_navigation">Ocultar navegación al desplazar</string>
     <string name="settings_auto_hide_navigation_desc">Oculta la barra inferior y el botón de añadir radio al recorrer el catálogo; reaparecen al deslizar hacia abajo.</string>
+    <string name="discover_select_provider">Seleccionar proveedor de radio</string>
 </resources>

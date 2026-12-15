@@ -271,46 +271,15 @@ fun DiscoverTab(
             .padding(top = 2.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        StationSearchRow(
+        DiscoverStationSearchRow(
             query = searchQuery,
-            onQueryChange = { viewModel.searchRadioBrowser(it) },
-            placeholder = stringResource(R.string.search_provider, localizedProviderName(selectedProvider)),
-            leadingIcon = Icons.Default.Public,
-            leadingTint = MaterialTheme.colorScheme.primary,
-            clearLabel = stringResource(R.string.clear_discover_search),
+            onQueryChange = viewModel::searchRadioBrowser,
+            providers = viewModel.availableProviders,
+            selectedProvider = selectedProvider,
+            onProviderChange = viewModel::setRadioProvider,
             filters = filters,
-            onOpenFilters = { filterDialog = true },
-            searchTag = "discover_search_input"
+            onOpenFilters = { filterDialog = true }
         )
-
-        // Multi-Source Provider Selector Row
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            items(viewModel.availableProviders) { provider ->
-                val isSelected = provider == selectedProvider
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { viewModel.setRadioProvider(provider) },
-                    label = { Text(localizedProviderName(provider), fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
-                    leadingIcon = if (isSelected) {
-                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.scaledIconSize(16.dp)) }
-                    } else null,
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.paperRaisedSurface(RoundedCornerShape(20.dp), isSelected, 1.dp,
-                        base = if (isSelected) MaterialTheme.colorScheme.primary else null),
-                    colors = if (LocalPaperTheme.current != null) FilterChipDefaults.filterChipColors(
-                        containerColor = Color.Transparent, selectedContainerColor = Color.Transparent,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
-                    ) else FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                )
-            }
-        }
 
         // Quick Category Chips
         LazyRow(
@@ -1025,6 +994,4 @@ fun LocationSelectorDialog(
     )
 }
 
-@Composable
-private fun localizedProviderName(provider: String): String =
-    if (provider == "Curadas") stringResource(R.string.curated_provider) else provider
+

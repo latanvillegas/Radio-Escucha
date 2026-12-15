@@ -324,4 +324,5 @@
     <string name="language_pack_remote_empty">Aucune langue compatible disponible.</string>
     <string name="settings_auto_hide_navigation">Masquer la navigation au défilement</string>
     <string name="settings_auto_hide_navigation_desc">Masque la barre inférieure et le bouton d’ajout de radio en parcourant le catalogue ; balayez vers le bas pour les réafficher.</string>
+    <string name="discover_select_provider">Sélectionner un fournisseur de radio</string>
 </resources>

@@ -142,6 +142,7 @@ internal object LanguagePackCatalog {
         "preset_custom" to R.string.preset_custom,
         "artist_album_label" to R.string.artist_album_label,
         "search_provider" to R.string.search_provider,
+        "discover_select_provider" to R.string.discover_select_provider,
         "country_label" to R.string.country_label,
         "more_stations" to R.string.more_stations,
         "favorites_count" to R.string.favorites_count,
