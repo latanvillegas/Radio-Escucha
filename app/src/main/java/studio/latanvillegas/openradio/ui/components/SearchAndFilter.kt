@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui.components
 
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.LocalFlatTheme
 
 import studio.latanvillegas.openradio.ui.stringResource
@@ -106,7 +107,7 @@ fun SearchSuggestionsDropdown(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = tint,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.scaledIconSize(16.dp)
                             )
                         }
                     }
@@ -131,7 +132,7 @@ fun SearchSuggestionsDropdown(
                         Icons.Default.NorthWest,
                         contentDescription = stringResource(R.string.ui_seleccionar),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.scaledIconSize(14.dp)
                     )
                 }
             }
@@ -165,7 +166,7 @@ fun SearchAndFilterSection(
                 .onFocusChanged { focusState -> isFocused = focusState.isFocused }
                 .testTag("search_stations_input"),
             placeholder = { Text(stringResource(R.string.ui_buscar_radios_paises_regiones_generos), fontSize = 14.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.scaledIconSize()) },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = {
@@ -173,7 +174,7 @@ fun SearchAndFilterSection(
                         onSearchQueryChange("")
                         focusManager.clearFocus()
                     }) {
-                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.ui_limpiar_consulta), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.ui_limpiar_consulta), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.scaledIconSize())
                     }
                 }
             },

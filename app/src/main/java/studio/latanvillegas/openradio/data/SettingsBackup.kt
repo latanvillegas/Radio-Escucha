@@ -53,8 +53,14 @@ internal object SettingsBackup {
         "privacy" to setOf(SettingKey.HISTORY.storageKey.name)
     )
 
+    // Opt in explicitly so new preferences cannot silently relax existing restrictions.
+    private val balancedKeys = groups.getValue("accessibility") + setOf(
+        "app_theme", SettingKey.ACCENT.storageKey.name,
+        SettingKey.RECONNECT.storageKey.name, SettingKey.COPY_FORMAT.storageKey.name
+    )
+
     val profiles = linkedMapOf(
-        "balanced" to (defaults.filterKeys { it !in groups.getValue("general") && it !in groups.getValue("privacy") && it !in appearanceModeKeys && it != libraryKey && it !in newKeys } + manualAppearance),
+        "balanced" to (defaults.filterKeys { it in balancedKeys } + manualAppearance),
         "battery" to (mapOf("app_theme" to AppTheme.AMOLED_PURE.name, "station_animations_enabled" to "false",
             SettingKey.ARTWORK.storageKey.name to "off", SettingKey.METADATA.storageKey.name to "off") + manualAppearance),
         "data" to mapOf(SettingKey.DATA_SAVER.storageKey.name to "on", SettingKey.WIFI_IMAGES.storageKey.name to "on"),

@@ -1,6 +1,7 @@
 package studio.latanvillegas.openradio.ui.components
 
 import androidx.compose.ui.graphics.Color
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
 import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
 import studio.latanvillegas.openradio.ui.stringResource
@@ -86,7 +87,7 @@ fun TabletSidePanel(
                         imageVector = Icons.Default.Radio,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.scaledIconSize()
                     )
                     Text(
                         text = stringResource(R.string.ui_biblioteca),
@@ -138,7 +139,7 @@ fun TabletSidePanel(
                 imageVector = Icons.Default.History,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.scaledIconSize(20.dp)
             )
             Text(
                 text = stringResource(R.string.ui_historial_reciente),
@@ -200,7 +201,7 @@ fun TabletSidePanel(
                                     imageVector = Icons.Default.PlayArrow,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.scaledIconSize(20.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))

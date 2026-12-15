@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui.components
 
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
 import studio.latanvillegas.openradio.ui.theme.paperInputSurface
 import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
@@ -161,12 +162,12 @@ fun HomeTab(
             },
             textStyle = MaterialTheme.typography.bodyMedium,
             leadingIcon = {
-                Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.scaledIconSize())
             },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { onSearchQueryChange("") }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.ui_borrar_busqueda))
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.ui_borrar_busqueda), modifier = Modifier.scaledIconSize())
                     }
                 }
             },
@@ -185,7 +186,7 @@ fun HomeTab(
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = { filterDialog = true }) {
-                Icon(Icons.Default.FilterList, contentDescription = null)
+                Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.scaledIconSize())
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.station_search_filters))
             }
@@ -315,12 +316,12 @@ fun DiscoverTab(
             },
             textStyle = MaterialTheme.typography.bodyMedium,
             leadingIcon = {
-                Icon(Icons.Default.Public, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.Public, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.scaledIconSize())
             },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { viewModel.searchRadioBrowser("") }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_discover_search))
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_discover_search), modifier = Modifier.scaledIconSize())
                     }
                 }
             },
@@ -348,7 +349,7 @@ fun DiscoverTab(
                     onClick = { viewModel.setRadioProvider(provider) },
                     label = { Text(localizedProviderName(provider), fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
                     leadingIcon = if (isSelected) {
-                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.scaledIconSize(16.dp)) }
                     } else null,
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.paperRaisedSurface(RoundedCornerShape(20.dp), isSelected, 1.dp,
@@ -367,7 +368,7 @@ fun DiscoverTab(
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = { filterDialog = true }) {
-                Icon(Icons.Default.FilterList, contentDescription = null)
+                Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.scaledIconSize())
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.station_search_filters))
             }
@@ -393,7 +394,7 @@ fun DiscoverTab(
                     selected = selectedProvider == "RadioBrowser" && result.criteria.mode == DiscoverMode.VOTED,
                     onClick = { viewModel.loadRadioBrowserTopVoted() },
                     label = { Text(stringResource(R.string.ui_mas_votadas)) },
-                    leadingIcon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                    leadingIcon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.scaledIconSize(16.dp)) }
                 )
             }
             item {
@@ -402,7 +403,7 @@ fun DiscoverTab(
                     selected = selectedProvider == "RadioBrowser" && result.criteria.mode == DiscoverMode.TRENDING,
                     onClick = { viewModel.loadRadioBrowserTopClicked() },
                     label = { Text(stringResource(R.string.ui_tendencias)) },
-                    leadingIcon = { Icon(Icons.Default.TrendingUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                    leadingIcon = { Icon(Icons.Default.TrendingUp, contentDescription = null, modifier = Modifier.scaledIconSize(16.dp)) }
                 )
             }
             item {
@@ -413,7 +414,7 @@ fun DiscoverTab(
                         val locLabel = listOf(filters.city, filters.region, filters.country).filter { it.isNotBlank() }.joinToString(", ")
                         Text(if (locLabel.isBlank()) stringResource(R.string.ui_seleccionar_ubicacion) else locLabel)
                     },
-                    leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                    leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.scaledIconSize(16.dp)) }
                 )
             }
             item {
@@ -502,7 +503,7 @@ fun DiscoverTab(
             if (localMatches.isNotEmpty() && result.locations.size <= 1) {
                 item {
                     TextButton(onClick = { expandedLocal = !expandedLocal }) {
-                        Icon(if (expandedLocal) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+                        Icon(if (expandedLocal) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.scaledIconSize())
                         Text(stringResource(R.string.station_search_local_matches))
                     }
                 }
@@ -557,7 +558,7 @@ fun DiscoverTab(
             if (result.alternatives.isNotEmpty()) {
                 item {
                     TextButton(onClick = { expandedAlternatives = !expandedAlternatives }) {
-                        Icon(if (expandedAlternatives) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+                        Icon(if (expandedAlternatives) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.scaledIconSize())
                         Text(stringResource(R.string.station_search_alternatives))
                     }
                 }
@@ -633,19 +634,19 @@ fun LibraryTab(
                 selected = selectedSection == 0,
                 onClick = { selectedSection = 0 },
                 text = { Text(stringResource(R.string.favorites_count, favorites.size)) },
-                icon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                icon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.scaledIconSize(18.dp)) }
             )
             Tab(
                 selected = selectedSection == 1,
                 onClick = { selectedSection = 1 },
                 text = { Text(stringResource(R.string.history_count, recentHistory.size)) },
-                icon = { Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                icon = { Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.scaledIconSize(18.dp)) }
             )
             Tab(
                 selected = selectedSection == 2,
                 onClick = { selectedSection = 2 },
                 text = { Text(stringResource(R.string.library_saved_count, savedStations.size)) },
-                icon = { Icon(Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                icon = { Icon(Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.scaledIconSize(18.dp)) }
             )
         }
 
@@ -748,7 +749,7 @@ fun LibraryTab(
                         horizontalArrangement = Arrangement.End
                     ) {
                         TextButton(onClick = { viewModel.clearHistory() }) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.scaledIconSize(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(stringResource(R.string.ui_borrar_historial))
                         }
@@ -837,7 +838,7 @@ fun SyncTab(
                         imageVector = Icons.Default.CloudDone,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.scaledIconSize(30.dp)
                     )
                     Spacer(Modifier.width(12.dp))
                     Column {
@@ -906,7 +907,8 @@ fun SyncTab(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.ui_cerrar_aviso),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.scaledIconSize()
                         )
                     }
                 }
@@ -940,7 +942,7 @@ fun SyncTab(
                         .testTag("sync_export_json_button"),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(Icons.Default.FileDownload, contentDescription = null)
+                    Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.scaledIconSize())
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.export_favorites, favoritesCount))
                 }
@@ -955,7 +957,7 @@ fun SyncTab(
                         .testTag("sync_import_json_button"),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(Icons.Default.FileUpload, contentDescription = null)
+                    Icon(Icons.Default.FileUpload, contentDescription = null, modifier = Modifier.scaledIconSize())
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.ui_importar_y_fusionar_desde_json))
                 }
@@ -970,7 +972,7 @@ fun SyncTab(
                         .testTag("sync_export_m3u_button"),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(Icons.Default.QueueMusic, contentDescription = null)
+                    Icon(Icons.Default.QueueMusic, contentDescription = null, modifier = Modifier.scaledIconSize())
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.ui_exportar_lista_universal_m3u_vlc_auto))
                 }
@@ -1043,7 +1045,7 @@ fun LocationSelectorDialog(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.MyLocation, contentDescription = null)
+                        Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.scaledIconSize())
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ui_detectar_automaticamente_por_ip))
                     }
@@ -1068,7 +1070,7 @@ fun LocationSelectorDialog(
                         ) {
                             Text(java.util.Locale("", code).getDisplayCountry(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
                             if (isSelected) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.scaledIconSize())
                             }
                         }
                     }

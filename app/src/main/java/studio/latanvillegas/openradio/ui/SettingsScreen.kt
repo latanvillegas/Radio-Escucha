@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui
 
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
 import studio.latanvillegas.openradio.data.LanguagePacks
 
@@ -168,7 +169,7 @@ internal fun SettingsContent(
                 title = { Text(stringResource(R.string.ui_ajustes), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.ui_atras))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.ui_atras), modifier = Modifier.scaledIconSize())
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -194,10 +195,10 @@ internal fun SettingsContent(
                     value = query,
                     onValueChange = { query = it },
                     label = { Text(stringResource(R.string.settings_search)) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.scaledIconSize()) },
                     trailingIcon = {
                         if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.ui_borrar_busqueda))
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.ui_borrar_busqueda), modifier = Modifier.scaledIconSize())
                         }
                     },
                     singleLine = true,
@@ -395,7 +396,7 @@ internal fun SettingsContent(
                             val report = buildString {
                                 appendLine("OpenRadio " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")")
                                 appendLine("Android " + android.os.Build.VERSION.SDK_INT)
-                                appendLine("Network: " + network::class.java.simpleName)
+                                appendLine("Network: " + network.name)
                                 appendLine("Playback: " + playback.name)
                                 appendLine("Audio tracks: " + diagnostics.options.size)
                                 diagnostics.options.forEach { option ->

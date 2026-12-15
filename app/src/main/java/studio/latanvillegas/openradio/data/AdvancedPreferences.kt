@@ -100,7 +100,10 @@ class AdvancedPreferences(context: Context) {
 
     suspend fun reset() {
         app.dataStore.edit { preferences ->
-            SettingKey.entries.forEach { preferences.remove(it.storageKey) }
+            // Saved palettes belong to the user even when the active theme is reset.
+            for (key in SettingKey.entries) {
+                if (key != SettingKey.PALETTE_LIBRARY) preferences.remove(key.storageKey)
+            }
             listOf("app_theme", "font_size", "icon_size").forEach {
                 preferences.remove(stringPreferencesKey(it))
             }

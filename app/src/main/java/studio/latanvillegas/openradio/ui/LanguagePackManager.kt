@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.R
 import studio.latanvillegas.openradio.data.LanguagePack
 import studio.latanvillegas.openradio.data.LanguagePackCodec
@@ -167,10 +168,10 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(query, { query = it }, singleLine = true,
                         label = { Text(stringResource(R.string.settings_language_search)) },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.scaledIconSize()) },
                         trailingIcon = {
                             if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.ui_borrar_busqueda))
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.ui_borrar_busqueda), modifier = Modifier.scaledIconSize())
                             }
                         }, modifier = Modifier.fillMaxWidth().testTag("language_catalog_search"))
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -202,7 +203,7 @@ internal fun LanguagePackManager(onDismiss: () -> Unit) {
                                             activityContext.startActivity(android.content.Intent.createChooser(intent, null))
                                         }.onFailure { message = R.string.settings_link_error }
                                     }, enabled = !busy) {
-                                        Icon(Icons.Default.Share, contentDescription = stringResource(R.string.ui_compartir))
+                                        Icon(Icons.Default.Share, contentDescription = stringResource(R.string.ui_compartir), modifier = Modifier.scaledIconSize())
                                     }
                                 }
                                 Text(stringResource(R.string.language_pack_coverage, entry.strings, LanguagePacks.totalStrings) +

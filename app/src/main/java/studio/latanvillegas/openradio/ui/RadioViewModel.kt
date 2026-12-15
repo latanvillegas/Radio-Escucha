@@ -42,6 +42,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionToken
 import studio.latanvillegas.openradio.data.DiscoverCacheManager
 import studio.latanvillegas.openradio.data.MultiSourceRadioClients
@@ -71,6 +72,9 @@ import studio.latanvillegas.openradio.util.StreamFormatHelper
 import studio.latanvillegas.openradio.util.LogoImageLoader
 import studio.latanvillegas.openradio.util.PlaybackRequestGeneration
 import studio.latanvillegas.openradio.util.PlaybackRequestPolicy
+import studio.latanvillegas.openradio.service.PlaybackHistoryRecorder
+import studio.latanvillegas.openradio.util.playbackItem
+import studio.latanvillegas.openradio.util.stationSnapshot
 import kotlinx.coroutines.CancellationException
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.Futures
@@ -132,6 +136,7 @@ class RadioViewModel(
 
     fun changeAudioTrack(option: AudioTrackOption?) {
         val player = getActivePlayer() ?: return
+        if (player.currentMediaItem?.mediaId != selectedMediaId) return
         if (selectAudioTrack(player, option)) {
             _diagnostics.value = readDiagnostics(player, _diagnostics.value.lastErrorCode)
         }
@@ -338,7 +343,16 @@ class RadioViewModel(
                 application,
                 ComponentName(application, PlaybackService::class.java)
             )
-            controllerFuture = MediaController.Builder(application, sessionToken).buildAsync()
+            controllerFuture = MediaController.Builder(application, sessionToken)
+                .setListener(object : MediaController.Listener {
+                    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+                    override fun onError(controller: MediaController, sessionError: SessionError) {
+                        if (controller !== mediaController || playbackSelectionJob?.isActive == true) return
+                        if (selectedMediaId != null && controller.currentMediaItem?.mediaId != selectedMediaId) return
+                        val code = PlaybackRequestPolicy.knownSelectionError(sessionError.message) ?: return
+                        _diagnostics.value = _diagnostics.value.copy(lastErrorCode = code)
+                    }
+                }).buildAsync()
             controllerFuture?.addListener({
                 try {
                     stopLocalStationNowPlaying()
@@ -376,6 +390,7 @@ class RadioViewModel(
             .setLoadControl(loadControl)
             .setHandleAudioBecomingNoisy(true)
             .build().also {
+                it.addListener(PlaybackHistoryRecorder(viewModelScope, advancedPreferences, repository))
                 StreamFormatHelper.applyAudioOnlyRadioMode(it)
                 RadioAudioDspEngine.bindAudioSession(it.audioSessionId)
             }
@@ -385,15 +400,20 @@ class RadioViewModel(
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun setupPlayerListener(player: Player?) {
-        if (player != null) _diagnostics.value = readDiagnostics(player)
         if (player == null) return
+        fun refreshDiagnostics() {
+            if (selectedMediaId == null || player.currentMediaItem?.mediaId == selectedMediaId) {
+                _diagnostics.value = readDiagnostics(player, _diagnostics.value.lastErrorCode)
+            }
+        }
+        refreshDiagnostics()
         val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) {
-                _diagnostics.value = readDiagnostics(player, _diagnostics.value.lastErrorCode)
+                refreshDiagnostics()
             }
 
             override fun onTrackSelectionParametersChanged(parameters: androidx.media3.common.TrackSelectionParameters) {
-                _diagnostics.value = readDiagnostics(player, _diagnostics.value.lastErrorCode)
+                refreshDiagnostics()
             }
             override fun onPlaybackStateChanged(state: Int) {
                 if (selectedMediaId != null && player.currentMediaItem?.mediaId != selectedMediaId) return
@@ -446,40 +466,23 @@ class RadioViewModel(
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                _diagnostics.value = PlaybackDiagnostics()
+                if (playbackSelectionJob?.isActive == true && mediaItem?.mediaId != selectedMediaId) return
                 if (mediaItem == null) {
+                    _diagnostics.value = PlaybackDiagnostics()
                     resetLocalTrack()
                     return
                 }
                 if (mediaController == null) selectAudioTrack(player, null)
                 _diagnostics.value = readDiagnostics(player)
-                if (playbackSelectionJob?.isActive == true && mediaItem.mediaId != selectedMediaId) return
                 if (mediaItem.mediaId == selectedMediaId && _currentStation.value != null) {
                     if (mediaController == null) refreshLocalStationNowPlaying()
                     else syncServiceTrack()
                     return
                 }
-                val extras = mediaItem.mediaMetadata.extras
-                val matched = PlaybackRequestPolicy.catalogStation(mediaItem.mediaId, stations.value)
-                val originalUrl = extras?.getString("station_original_url")
-                    ?: extras?.getString("station_url") ?: mediaItem.localConfiguration?.uri?.toString().orEmpty()
-                val station = matched ?: originalUrl.takeIf { it.isNotBlank() }?.let { url ->
-                    RadioStation(
-                        id = extras?.getInt("station_original_id") ?: mediaItem.mediaId.toIntOrNull() ?: 0,
-                        name = extras?.getString("station_name") ?: mediaItem.mediaMetadata.station?.toString()
-                            ?: mediaItem.mediaMetadata.title?.toString()
-                            ?: AppLanguagePreferences.localizedContext(getApplication<Application>()).appString(R.string.ui_radio_en_vivo),
-                        url = url,
-                        genre = extras?.getString("station_genre") ?: mediaItem.mediaMetadata.subtitle?.toString().orEmpty(),
-                        country = extras?.getString("station_country").orEmpty(),
-                        region = extras?.getString("station_region").orEmpty(),
-                        faviconUrl = extras?.getString("station_favicon") ?: mediaItem.mediaMetadata.artworkUri?.toString().orEmpty(),
-                        province = extras?.getString("station_province").orEmpty(),
-                        district = extras?.getString("station_district").orEmpty(),
-                        source = extras?.getString("station_source"),
-                        sourceId = extras?.getString("station_source_id")
+                val station = PlaybackRequestPolicy.catalogStation(mediaItem.mediaId, stations.value)
+                    ?: mediaItem.stationSnapshot(
+                        AppLanguagePreferences.localizedContext(getApplication<Application>()).appString(R.string.ui_radio_en_vivo)
                     )
-                }
                 if (station != null) {
                     selectedMediaId = mediaItem.mediaId
                     resetLocalTrack()
@@ -567,7 +570,9 @@ class RadioViewModel(
         }
         player.addListener(listener)
         // A newly connected controller may already be playing, with no new transition event.
-        player.currentMediaItem?.let { listener.onMediaItemTransition(it, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) }
+        player.currentMediaItem?.takeIf { selectedMediaId == null || it.mediaId == selectedMediaId }?.let {
+            listener.onMediaItemTransition(it, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
+        }
         listener.onPlaybackStateChanged(player.playbackState)
     }
 
@@ -785,15 +790,13 @@ class RadioViewModel(
         val saved = StationIdentity.localMatch(station, stations.value)
         _currentStation.value = station.copy(isFavorite = saved?.isFavorite ?: false, isPinned = saved?.isPinned ?: false)
         _errorMessage.value = null
+        _diagnostics.value = PlaybackDiagnostics()
         _playbackStatus.value = PlaybackStatus.BUFFERING
         resetLocalTrack()
 
         playbackSelectionJob = viewModelScope.launch {
             try {
-                val normalized = StreamFormatHelper.normalizeStreamUrl(station.url)
-                require(PlaybackRequestPolicy.validStreamUrl(normalized)) { "INVALID_STREAM_URL" }
-                val playableUrl = StreamFormatHelper.resolvePlayableStreamUrl(normalized)
-                require(PlaybackRequestPolicy.validStreamUrl(playableUrl)) { "INVALID_STREAM_URL" }
+                val playableUrl = PlaybackRequestPolicy.resolveStationUrl(station.url)
                 if (!playbackGeneration.isCurrent(request)) return@launch
                 val player = getActivePlayer() ?: controllerFuture?.let { pending ->
                     try {
@@ -810,50 +813,20 @@ class RadioViewModel(
                     return@launch
                 }
                 if (!playbackGeneration.isCurrent(request)) return@launch
-                val extras = Bundle().apply {
-                    putString("station_name", station.name)
-                    putString("station_genre", station.genre)
-                    putString("station_url", playableUrl)
-                    putString("station_original_url", station.url)
-                    putInt("station_original_id", station.id)
-                    putString("station_country", station.country)
-                    putString("station_region", station.region)
-                    putString("station_province", station.province)
-                    putString("station_district", station.district)
-                    putString("station_source", station.source)
-                    putString("station_source_id", station.sourceId)
-                    putString("station_favicon", station.faviconUrl)
-                }
-                val metadata = MediaMetadata.Builder()
-                    .setStation(station.name)
-                    .setSubtitle(station.genre)
-                    .setGenre(station.genre)
-                    .setArtworkUri(if (advancedSettings.value.allowImages(getApplication<Application>()))
-                        LogoImageLoader.buildCandidateUrls(station.faviconUrl).firstOrNull()
-                            ?.takeIf { it.startsWith("https://", ignoreCase = true) }?.let(Uri::parse) else null)
-                    .setExtras(extras)
-                    .build()
-                val mediaItem = StreamFormatHelper.buildMediaItem(mediaId, playableUrl, metadata)
+                val mediaItem = station.playbackItem(
+                    mediaId, playableUrl, advancedSettings.value.allowImages(getApplication<Application>())
+                )
                 StreamFormatHelper.applyAudioOnlyRadioMode(player)
                 player.setMediaItem(mediaItem)
                 player.prepare()
                 player.play()
-                // History persistence must not turn successful playback into a stream error.
-                viewModelScope.launch {
-                    if (advancedPreferences.settings.first().enabled(SettingKey.HISTORY)) {
-                        // Repository resolves the local ID by origin; remote history retains its snapshot.
-                        repository.insertHistory(station)
-                    }
-                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 if (playbackGeneration.isCurrent(request)) {
+                    val reason = PlaybackRequestPolicy.selectionErrorCode(error)
+                    _diagnostics.value = PlaybackDiagnostics(lastErrorCode = reason)
                     _playbackStatus.value = PlaybackStatus.ERROR
-                    val reason = when (error.message) {
-                        "PLAYER_UNAVAILABLE", "INVALID_STREAM_URL" -> error.message.orEmpty()
-                        else -> "STREAM_RESOLUTION_FAILED"
-                    }
                     _errorMessage.value = AppLanguagePreferences.localizedContext(getApplication<Application>())
                         .appString(R.string.play_error, reason)
                 }

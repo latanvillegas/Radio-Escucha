@@ -1,5 +1,10 @@
 package studio.latanvillegas.openradio.ui.theme
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontFamily
 import studio.latanvillegas.openradio.data.AdvancedSettings
 import studio.latanvillegas.openradio.data.SettingKey
@@ -26,6 +31,12 @@ import studio.latanvillegas.openradio.data.AppIconSize
 import studio.latanvillegas.openradio.data.AppTheme
 
 val LocalIconScale = staticCompositionLocalOf { 1.0f }
+
+/** Apply the icon preference to the glyph while keeping its enclosing touch target intact. */
+@Composable
+@ReadOnlyComposable
+internal fun Modifier.scaledIconSize(base: Dp = 24.dp): Modifier = size(base * LocalIconScale.current)
+
 internal val LocalPureBlackTheme = staticCompositionLocalOf { false }
 internal val LocalFlatTheme = staticCompositionLocalOf { false }
 internal val LocalAdvancedSettings = staticCompositionLocalOf { AdvancedSettings() }

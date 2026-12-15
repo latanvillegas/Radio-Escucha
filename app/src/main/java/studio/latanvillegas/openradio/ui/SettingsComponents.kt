@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui
 
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
 import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
 import studio.latanvillegas.openradio.data.LanguagePacks
@@ -156,7 +157,7 @@ internal fun SettingsGroup(id: String, icon: ImageVector, title: String, summary
                             modifier = Modifier.semantics { heading() })
                         Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Icon(if (visible) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null)
+                    Icon(if (visible) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.scaledIconSize())
                 }
                 if (visible) {
                     CompositionLocalProvider(LocalSettingsSearch provides "", LocalSettingsSection provides id) {
@@ -215,7 +216,7 @@ internal fun PreferenceRow(
     ) {
         PreferenceIcon(icon)
         PreferenceText(title, value, Modifier.weight(1f))
-        Icon(if (external) Icons.Default.OpenInNew else Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(if (external) Icons.Default.OpenInNew else Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.scaledIconSize())
     }
 }
 

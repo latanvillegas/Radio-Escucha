@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.latanvillegas.openradio.data.RadioStation
 import studio.latanvillegas.openradio.ui.PlaybackStatus
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.paperScreenBackground
 import studio.latanvillegas.openradio.ui.theme.card3D
 import studio.latanvillegas.openradio.ui.theme.glassCircle3D
@@ -150,7 +151,7 @@ fun FullPlayerScreen(
                         imageVector = Icons.Default.KeyboardArrowDown,
                         contentDescription = stringResource(R.string.ui_cerrar),
                         tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.scaledIconSize(26.dp)
                     )
                 }
 
@@ -183,7 +184,7 @@ fun FullPlayerScreen(
                             imageVector = Icons.Default.GraphicEq,
                             contentDescription = stringResource(R.string.ui_ecualizador),
                             tint = if (equalizerEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.scaledIconSize(20.dp)
                         )
                     }
                     IconButton(
@@ -196,14 +197,14 @@ fun FullPlayerScreen(
                             imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                             contentDescription = stringResource(if (isFavorite) R.string.ui_quitar_de_favoritos else R.string.ui_agregar_a_favoritos),
                             tint = if (isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.scaledIconSize(20.dp)
                         )
                     }
                     Box {
                         IconButton(onClick = { stationActions = true },
                             modifier = Modifier.size(48.dp).glassCircle3D(elevation = 3.dp)) {
                             Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.feedback_station_actions),
-                                tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
+                                tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.scaledIconSize(20.dp))
                         }
                         DropdownMenu(expanded = stationActions, onDismissRequest = { stationActions = false }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.ui_compartir)) },
@@ -280,7 +281,7 @@ fun FullPlayerScreen(
                                 imageVector = Icons.Default.MusicNote,
                                 contentDescription = stringResource(R.string.ui_cancion),
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.scaledIconSize(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
@@ -305,7 +306,7 @@ fun FullPlayerScreen(
                                 imageVector = Icons.Default.Person,
                                 contentDescription = stringResource(R.string.ui_artista),
                                 tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.scaledIconSize(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             val artistLabel = currentTrackArtist?.takeIf { it.isNotBlank() }
@@ -331,7 +332,7 @@ fun FullPlayerScreen(
                                 imageVector = Icons.Default.Album,
                                 contentDescription = stringResource(R.string.ui_album),
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.scaledIconSize(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             val albumLabel = currentTrackAlbum?.takeIf { it.isNotBlank() }
@@ -363,7 +364,7 @@ fun FullPlayerScreen(
                                 imageVector = Icons.Outlined.Timer,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.scaledIconSize(14.dp)
                             )
                             Text(
                                 text = stringResource(R.string.stops_in, formatTimeLeft(sleepSecondsLeft)),
@@ -396,7 +397,7 @@ fun FullPlayerScreen(
                             imageVector = Icons.Default.Shuffle,
                             contentDescription = stringResource(R.string.ui_aleatorio),
                             tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.scaledIconSize(22.dp)
                         )
                     }
 
@@ -410,7 +411,7 @@ fun FullPlayerScreen(
                             imageVector = Icons.Default.SkipPrevious,
                             contentDescription = stringResource(R.string.ui_anterior),
                             tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.scaledIconSize(30.dp)
                         )
                     }
 
@@ -425,7 +426,7 @@ fun FullPlayerScreen(
                         if (isBuffering) {
                             CircularProgressIndicator(
                                 color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.scaledIconSize(32.dp),
                                 strokeWidth = 3.dp
                             )
                         } else {
@@ -433,7 +434,7 @@ fun FullPlayerScreen(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.scaledIconSize(38.dp)
                             )
                         }
                     }
@@ -448,7 +449,7 @@ fun FullPlayerScreen(
                             imageVector = Icons.Default.SkipNext,
                             contentDescription = stringResource(R.string.ui_siguiente),
                             tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.scaledIconSize(30.dp)
                         )
                     }
 
@@ -462,7 +463,7 @@ fun FullPlayerScreen(
                             imageVector = Icons.Outlined.Timer,
                             contentDescription = stringResource(R.string.sleep_timer),
                             tint = if (sleepSecondsLeft != null && sleepSecondsLeft > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.scaledIconSize(22.dp)
                         )
                     }
                 }
@@ -495,7 +496,7 @@ fun EqualizerDialog(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.scaledIconSize())
                     Spacer(Modifier.width(8.dp))
                     Column {
                         Text(stringResource(R.string.ui_ecualizador_y_audio_dsp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -699,7 +700,7 @@ fun AddStationOptionsDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null)
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.scaledIconSize())
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.ui_anadir_emisora_personalizada))
                 }
@@ -710,7 +711,7 @@ fun AddStationOptionsDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Public, contentDescription = null)
+                    Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.scaledIconSize())
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.ui_registrar_en_radio_browser))
                 }
@@ -878,7 +879,7 @@ fun SleepTimerDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.scaledIconSize())
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.sleep_timer_title), fontWeight = FontWeight.Bold)
             }

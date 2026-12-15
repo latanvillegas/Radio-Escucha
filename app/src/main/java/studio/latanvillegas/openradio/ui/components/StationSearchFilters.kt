@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.R
 import studio.latanvillegas.openradio.data.StationFilters
 import studio.latanvillegas.openradio.ui.stringResource
@@ -29,7 +30,7 @@ internal fun ActiveStationFilters(filters: StationFilters, onChange: (StationFil
         items(entries, key = { it.first }) { (label, value, cleared) ->
             FilterChip(selected = true, onClick = { onChange(cleared) },
                 label = { Text("${stringResource(label)}: $value") },
-                trailingIcon = { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.station_search_remove_filter)) })
+                trailingIcon = { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.station_search_remove_filter), modifier = Modifier.scaledIconSize()) })
         }
     }
 }

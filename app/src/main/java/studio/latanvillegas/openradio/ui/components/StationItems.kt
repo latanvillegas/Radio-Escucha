@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui.components
 
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.paperHeading
 import studio.latanvillegas.openradio.data.SettingKey
 import studio.latanvillegas.openradio.ui.theme.LocalAdvancedSettings
@@ -45,7 +46,6 @@ import studio.latanvillegas.openradio.data.PlaybackHistory
 import studio.latanvillegas.openradio.data.RadioStation
 import studio.latanvillegas.openradio.data.StationIdentity
 import studio.latanvillegas.openradio.ui.PlaybackStatus
-import studio.latanvillegas.openradio.ui.theme.LocalIconScale
 import studio.latanvillegas.openradio.ui.theme.card3D
 import studio.latanvillegas.openradio.ui.theme.glassCircle3D
 import java.text.SimpleDateFormat
@@ -89,7 +89,6 @@ fun StationItem(
     confirmedMatch: Boolean = false,
     discoverLogo: Boolean = false
 ) {
-    val iconScale = LocalIconScale.current
     val savedState = stringResource(if (station.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
     val playbackState = stringResource(when {
         isBuffering -> R.string.settings_buffering
@@ -125,7 +124,8 @@ fun StationItem(
                     Icon(
                         imageVector = Icons.Default.PushPin,
                         contentDescription = stringResource(if (station.isPinned) R.string.unpin_station else R.string.pin_station),
-                        tint = if (station.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (station.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.scaledIconSize()
                     )
                 }
             }
@@ -141,7 +141,7 @@ fun StationItem(
                     Icons.Default.Share,
                     contentDescription = stringResource(R.string.a11y_share_station, station.name),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier.size(20.dp * iconScale)
+                    modifier = Modifier.scaledIconSize(20.dp)
                 )
             }
 
@@ -156,7 +156,7 @@ fun StationItem(
                     if (station.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = if (station.isFavorite) stringResource(R.string.ui_quitar_de_favoritos) else stringResource(R.string.ui_agregar_a_favoritos),
                     tint = if (station.isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier.size(22.dp * iconScale)
+                    modifier = Modifier.scaledIconSize(22.dp)
                 )
             }
 
@@ -170,7 +170,8 @@ fun StationItem(
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = stringResource(R.string.a11y_delete_station, station.name),
-                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                        modifier = Modifier.scaledIconSize()
                     )
                 }
             }
@@ -407,7 +408,6 @@ fun RadioBrowserStationItem(
     onShare: (RadioStation) -> Unit,
     confirmedMatch: Boolean = false
 ) {
-    val iconScale = LocalIconScale.current
     val savedState = stringResource(if (isSaved) R.string.ui_guardada else R.string.ui_guardar_radio)
     val playbackState = stringResource(when {
         isBuffering -> R.string.settings_buffering
@@ -443,7 +443,7 @@ fun RadioBrowserStationItem(
                     Icons.Default.Share,
                     contentDescription = stringResource(R.string.a11y_share_station, station.name),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier.size(20.dp * iconScale)
+                    modifier = Modifier.scaledIconSize(20.dp)
                 )
             }
 
@@ -457,7 +457,7 @@ fun RadioBrowserStationItem(
                     if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                     contentDescription = if (isSaved) stringResource(R.string.ui_guardada) else stringResource(R.string.ui_guardar_radio),
                     tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier.size(22.dp * iconScale)
+                    modifier = Modifier.scaledIconSize(22.dp)
                 )
             }
         }

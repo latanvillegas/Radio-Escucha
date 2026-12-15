@@ -57,6 +57,31 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun balancedResetsPresentationWithoutReopeningNetworkAccess() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val original = SettingsBackup.current(context)
+        val preferences = AdvancedPreferences(context)
+        try {
+            preferences.set(SettingKey.METADATA, "off")
+            preferences.set(SettingKey.ARTWORK, "off")
+            preferences.set(SettingKey.WIFI_IMAGES, "on")
+            preferences.set(SettingKey.DATA_SAVER, "on")
+            preferences.set(SettingKey.HISTORY, "off")
+            preferences.set(SettingKey.ACCENT, "violet")
+            SettingsBackup.apply(context, SettingsBackup.profiles.getValue("balanced"))
+            val settings = preferences.settings.first()
+            assertFalse(settings.enabled(SettingKey.METADATA))
+            assertFalse(settings.enabled(SettingKey.ARTWORK))
+            assertTrue(settings.enabled(SettingKey.WIFI_IMAGES))
+            assertTrue(settings.enabled(SettingKey.DATA_SAVER))
+            assertFalse(settings.enabled(SettingKey.HISTORY))
+            assertEquals("theme", settings[SettingKey.ACCENT])
+        } finally {
+            SettingsBackup.apply(context, original)
+        }
+    }
+
+    @Test
     fun searchIgnoresCaseAccentsAndWordOrder() {
         assertTrue(settingsMatches("bateria ahorro", "Ahorro de batería"))
         assertTrue(settingsMatches("francais", "Français"))

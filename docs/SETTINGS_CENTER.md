@@ -1,5 +1,15 @@
 # Settings center
 
+## Player and preference behavior
+
+- Phones and tablets use the same initial player mode and support manual expansion and collapse. Only automatic mode collapses on scroll. Icon size changes the glyphs while playback buttons retain a touch target of at least 48 dp.
+- The service and the local fallback each record a station when its player first reports active playback. Buffering, failures before playback and canceled selections leave history unchanged. Pausing, resuming or reconnecting to the same item keeps the existing entry. Enabling history later applies to new selections.
+- Balanced preserves the choices for metadata, artwork, data saving and Wi-Fi-only images. It also preserves startup, player mode, history, background playback and update notices.
+- A general reset restores the default theme and keeps named palettes. An explicit Appearance category reset includes the palette library in its preview and supports undo.
+- Copied diagnostics include the connection state and a stable playback or selection error code. Failed stream resolution never adds the exception text or station address to the report.
+
+## Implementation history
+
 This change retains the 17 built-in themes, the five built-in locales and all 50 existing schema-v1 language files. Settings search matches localized section titles and setting descriptions, ignoring case and diacritics; it expands matching sections. Accessibility collects existing size, density and motion controls. Notifications opens the OS settings (app details on API 24–25).
 
 The preference-only backup now exports schema version 3 and accepts schema versions 1 and 2; v1 migrates to manual appearance defaults. It retains the 32 KiB limit, strict UTF-8 and known keys/values. Import previews changed values before a single DataStore transaction. Profiles apply only their listed values; selective reset uses category defaults. Undo is available during the maintenance dialog session. No station data, history records, equalizer, native language preference or installed language file is included in the backup. The history-recording preference is included; historical records are not.

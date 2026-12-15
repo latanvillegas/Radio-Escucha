@@ -1,30 +1,37 @@
 package studio.latanvillegas.openradio
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performScrollTo
-import studio.latanvillegas.openradio.data.AppFontSize
-import studio.latanvillegas.openradio.data.AppIconSize
-import studio.latanvillegas.openradio.data.AppLanguage
-import studio.latanvillegas.openradio.data.AppTheme
-import studio.latanvillegas.openradio.ui.SettingsContent
-import studio.latanvillegas.openradio.ui.theme.MyApplicationTheme
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import studio.latanvillegas.openradio.data.AppFontSize
+import studio.latanvillegas.openradio.data.AppIconSize
+import studio.latanvillegas.openradio.data.AppLanguage
+import studio.latanvillegas.openradio.data.AppTheme
+import studio.latanvillegas.openradio.ui.SettingsContent
+import studio.latanvillegas.openradio.ui.theme.MyApplicationTheme
+import studio.latanvillegas.openradio.util.ConnectivityObserver
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -32,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 class SettingsLayoutTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun showSettings() {
+    private fun showSettings(network: ConnectivityObserver.Status = ConnectivityObserver.Status.Unavailable) {
         compose.setContent {
             var language by remember { mutableStateOf(AppLanguage.SYSTEM) }
             var theme by remember { mutableStateOf(AppTheme.COSMICO) }
@@ -46,6 +53,7 @@ class SettingsLayoutTest {
                     currentFontSize = font,
                     currentIconSize = icons,
                     animationsEnabled = animations,
+                    network = network,
                     onBack = {},
                     onLanguageChange = { language = it },
                     onThemeChange = { theme = it },
@@ -55,6 +63,17 @@ class SettingsLayoutTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun copiedDiagnosticsIncludeTheActualNetworkStatus() {
+        showSettings(ConnectivityObserver.Status.MobileData)
+        compose.onNodeWithTag("settings_group_advanced").performScrollTo().performClick()
+        compose.onNodeWithText("Copy diagnostics").performScrollTo().performClick()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val report = clipboard.primaryClip?.getItemAt(0)?.text.toString()
+        assertTrue(report, "Network: MobileData" in report.lines())
     }
 
     @Test
@@ -89,6 +108,8 @@ class SettingsLayoutTest {
     @Test
     fun fontIconAndAnimationControlsRemainFunctional() {
         showSettings()
+        val back = compose.onNodeWithContentDescription("Back", useUnmergedTree = true)
+        val normalWidth = back.fetchSemanticsNode().size.width
         compose.onNodeWithTag("settings_group_accessibility").performScrollTo().performClick()
         compose.onNodeWithTag("settings_font_size").performScrollTo().performClick()
         compose.onNodeWithTag("option_MUY_GRANDE").performScrollTo().performClick()
@@ -96,6 +117,7 @@ class SettingsLayoutTest {
         compose.onNodeWithTag("option_MUY_GRANDE").performScrollTo().assertIsSelected().performClick()
         compose.onNodeWithTag("settings_icon_size").performScrollTo().performClick()
         compose.onNodeWithTag("option_GRANDE").performScrollTo().performClick()
+        assertTrue(back.fetchSemanticsNode().size.width > normalWidth)
         compose.onNodeWithTag("settings_icon_size").performScrollTo().performClick()
         compose.onNodeWithTag("option_GRANDE").performScrollTo().assertIsSelected().performClick()
         compose.onNodeWithTag("settings_animations").performScrollTo().assertIsOn().performClick().assertIsOff()

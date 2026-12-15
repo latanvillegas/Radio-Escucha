@@ -11,11 +11,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import studio.latanvillegas.openradio.data.AppFontSize
+import studio.latanvillegas.openradio.data.AppIconSize
 import studio.latanvillegas.openradio.data.RadioStation
 import studio.latanvillegas.openradio.ui.components.StationItem
 import studio.latanvillegas.openradio.ui.components.RadioBrowserStationItem
@@ -89,12 +91,13 @@ class AccessibilityLayoutTest {
     }
 
     @Test fun narrowLargeFontCardKeepsAllActionsAndFavoriteState() {
+        val iconSize = mutableStateOf(AppIconSize.PEQUENO)
         compose.setContent {
             var station by remember { mutableStateOf(RadioStation(id = 31, name = "A long radio station name",
                 url = "https://example.org/live", isFavorite = true, isCustom = true)) }
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
-                MyApplicationTheme(appFontSize = AppFontSize.MUY_GRANDE, allowImageDownloads = false) {
+                MyApplicationTheme(appFontSize = AppFontSize.MUY_GRANDE, appIconSize = iconSize.value, allowImageDownloads = false) {
                     Box(Modifier.width(300.dp)) {
                         StationItem(station, isPlaying = false, isBuffering = false,
                             onSelect = {}, onToggleFavorite = { station = it.copy(isFavorite = !it.isFavorite) },
@@ -103,6 +106,13 @@ class AccessibilityLayoutTest {
                 }
             }
         }
+        val pin = compose.onNodeWithContentDescription("Pin station", useUnmergedTree = true)
+        val delete = compose.onNodeWithContentDescription("Delete A long radio station name", useUnmergedTree = true)
+        val smallPin = pin.fetchSemanticsNode().size.width
+        val smallDelete = delete.fetchSemanticsNode().size.width
+        compose.runOnIdle { iconSize.value = AppIconSize.GRANDE }
+        assertTrue(pin.fetchSemanticsNode().size.width > smallPin)
+        assertTrue(delete.fetchSemanticsNode().size.width > smallDelete)
         compose.onNodeWithTag("share_button_31").assertIsDisplayed()
         compose.onNodeWithTag("delete_button_31").assertIsDisplayed()
         compose.onNodeWithTag("pin_button_31").assertIsDisplayed()

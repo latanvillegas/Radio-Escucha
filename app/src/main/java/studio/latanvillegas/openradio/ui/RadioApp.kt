@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui
 
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
 import studio.latanvillegas.openradio.ui.theme.paperNavigationSurface
 import studio.latanvillegas.openradio.data.appString
@@ -52,7 +53,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.latanvillegas.openradio.R
 import studio.latanvillegas.openradio.data.RadioStation
 import studio.latanvillegas.openradio.ui.components.*
-import studio.latanvillegas.openradio.ui.theme.LocalIconScale
 import studio.latanvillegas.openradio.ui.theme.paperScreenBackground
 import studio.latanvillegas.openradio.ui.theme.glassCircle3D
 import studio.latanvillegas.openradio.ui.theme.orbButton3D
@@ -71,7 +71,6 @@ fun RadioApp(
     viewModel: RadioViewModel,
     onNavigateToSettings: () -> Unit
 ) {
-    val iconScale = LocalIconScale.current
     val currentStation by viewModel.currentStation.collectAsStateWithLifecycle()
     val currentTrackTitle by viewModel.currentTrackTitle.collectAsStateWithLifecycle()
     val currentTrackArtist by viewModel.currentTrackArtist.collectAsStateWithLifecycle()
@@ -135,7 +134,35 @@ fun RadioApp(
 
     val advanced by viewModel.advancedSettings.collectAsStateWithLifecycle()
     val playerMode = advanced[SettingKey.PLAYER_MODE]
-    var isDashboardCompact by rememberSaveable(playerMode) { mutableStateOf(playerMode == "compact") }
+    var isDashboardCompact by key(playerMode) {
+        rememberSaveable { mutableStateOf(playerMode == "compact") }
+    }
+
+    val dashboard: @Composable () -> Unit = {
+        PlaybackDashboard(
+            currentStation = currentStation,
+            currentTrackTitle = currentTrackTitle,
+            currentTrackArtist = currentTrackArtist,
+            currentTrackAlbum = currentTrackAlbum,
+            currentTrackArtworkUrl = currentTrackArtworkUrl,
+            playbackStatus = playbackStatus,
+            volume = volume,
+            errorMessage = errorMessage,
+            sleepSecondsLeft = sleepSecondsLeft,
+            networkStatus = networkStatus,
+            isCompact = isDashboardCompact,
+            onToggleCompact = { isDashboardCompact = !isDashboardCompact },
+            onTogglePlay = { viewModel.togglePlayPause() },
+            onStopPlayback = { viewModel.stopPlayback() },
+            onPreviousStation = { viewModel.playPreviousStation() },
+            onNextStation = { viewModel.playNextStation() },
+            onRandomStation = { viewModel.playRandomStation() },
+            onVolumeChange = { viewModel.setVolume(it) },
+            onCancelSleepTimer = { viewModel.cancelSleepTimer() },
+            onShare = shareStation,
+            onOpenFullScreen = { showFullPlayer = true }
+        )
+    }
 
     val nestedScrollConnection = remember(playerMode) {
         object : NestedScrollConnection {
@@ -209,7 +236,7 @@ fun RadioApp(
                                     painter = painterResource(id = R.drawable.ic_openradio_logo),
                                     contentDescription = stringResource(R.string.ui_openradio_logo),
                                     tint = Color.Unspecified,
-                                    modifier = Modifier.size(24.dp * iconScale)
+                                    modifier = Modifier.scaledIconSize()
                                 )
                             }
                             Text(
@@ -235,7 +262,7 @@ fun RadioApp(
                                 Icons.Default.GraphicEq,
                                 contentDescription = stringResource(R.string.ui_ecualizador),
                                 tint = if (equalizerEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(19.dp * iconScale)
+                                modifier = Modifier.scaledIconSize(19.dp)
                             )
                         }
 
@@ -263,7 +290,7 @@ fun RadioApp(
                                     if (sleepSecondsLeft != null) Icons.Filled.Timer else Icons.Outlined.Timer,
                                     contentDescription = stringResource(R.string.sleep_timer),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(19.dp * iconScale)
+                                    modifier = Modifier.scaledIconSize(19.dp)
                                 )
                             }
                         }
@@ -280,7 +307,7 @@ fun RadioApp(
                                 Icons.Default.Person,
                                 contentDescription = stringResource(R.string.ui_ajustes),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
-                                modifier = Modifier.size(18.dp * iconScale)
+                                modifier = Modifier.scaledIconSize(18.dp)
                             )
                         }
                     },
@@ -306,7 +333,7 @@ fun RadioApp(
                             Icons.Default.Add,
                             contentDescription = stringResource(R.string.ui_agregar_radio),
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(26.dp * iconScale)
+                            modifier = Modifier.scaledIconSize(26.dp)
                         )
                     }
                 }
@@ -334,7 +361,7 @@ fun RadioApp(
                                         if (isSelected) item.first else item.second,
                                         contentDescription = item.third,
                                         tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(24.dp * iconScale)
+                                        modifier = Modifier.scaledIconSize()
                                     )
                                 },
                                 label = {
@@ -388,7 +415,7 @@ fun RadioApp(
                                         Icons.Default.Add,
                                         contentDescription = stringResource(R.string.ui_agregar_radio),
                                         tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.scaledIconSize()
                                     )
                                 }
                             }
@@ -410,7 +437,7 @@ fun RadioApp(
                                             if (isSelected) item.first else item.second,
                                             contentDescription = item.third,
                                             tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(24.dp * iconScale)
+                                            modifier = Modifier.scaledIconSize()
                                         )
                                     },
                                     label = {
@@ -442,27 +469,7 @@ fun RadioApp(
                                     .verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.Top
                             ) {
-                                PlaybackDashboard(
-                                    currentStation = currentStation,
-                                    currentTrackTitle = currentTrackTitle,
-                                    currentTrackArtist = currentTrackArtist,
-                                    currentTrackAlbum = currentTrackAlbum,
-                                    currentTrackArtworkUrl = currentTrackArtworkUrl,
-                                    playbackStatus = playbackStatus,
-                                    volume = volume,
-                                    errorMessage = errorMessage,
-                                    sleepSecondsLeft = sleepSecondsLeft,
-                                    networkStatus = networkStatus,
-                                    onTogglePlay = { viewModel.togglePlayPause() },
-                                    onStopPlayback = { viewModel.stopPlayback() },
-                                    onPreviousStation = { viewModel.playPreviousStation() },
-                                    onNextStation = { viewModel.playNextStation() },
-                                    onRandomStation = { viewModel.playRandomStation() },
-                                    onVolumeChange = { viewModel.setVolume(it) },
-                                    onCancelSleepTimer = { viewModel.cancelSleepTimer() },
-                                    onShare = shareStation,
-                                    onOpenFullScreen = { showFullPlayer = true }
-                                )
+                                dashboard()
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -517,29 +524,7 @@ fun RadioApp(
                     ) {
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        PlaybackDashboard(
-                            currentStation = currentStation,
-                            currentTrackTitle = currentTrackTitle,
-                            currentTrackArtist = currentTrackArtist,
-                            currentTrackAlbum = currentTrackAlbum,
-                            currentTrackArtworkUrl = currentTrackArtworkUrl,
-                            playbackStatus = playbackStatus,
-                            volume = volume,
-                            errorMessage = errorMessage,
-                            sleepSecondsLeft = sleepSecondsLeft,
-                            networkStatus = networkStatus,
-                            isCompact = isDashboardCompact,
-                            onToggleCompact = { isDashboardCompact = !isDashboardCompact },
-                            onTogglePlay = { viewModel.togglePlayPause() },
-                            onStopPlayback = { viewModel.stopPlayback() },
-                            onPreviousStation = { viewModel.playPreviousStation() },
-                            onNextStation = { viewModel.playNextStation() },
-                            onRandomStation = { viewModel.playRandomStation() },
-                            onVolumeChange = { viewModel.setVolume(it) },
-                            onCancelSleepTimer = { viewModel.cancelSleepTimer() },
-                            onShare = shareStation,
-                            onOpenFullScreen = { showFullPlayer = true }
-                        )
+                        dashboard()
 
                         Spacer(modifier = Modifier.height(8.dp))
 

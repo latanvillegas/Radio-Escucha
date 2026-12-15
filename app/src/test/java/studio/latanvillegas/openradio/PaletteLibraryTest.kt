@@ -44,6 +44,26 @@ class PaletteLibraryTest {
     }
 
     @Test
+    fun globalResetKeepsNamedPalettesAndRemovesTheActiveCustomTheme() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val original = SettingsBackup.current(context)
+        val prefs = AdvancedPreferences(context)
+        val saved = listOf(NamedPalette("Día", CustomThemePalette.lightDefault),
+            NamedPalette("Noche", CustomThemePalette.darkDefault))
+        try {
+            prefs.set(SettingKey.PALETTE_LIBRARY, PaletteLibrary.encode(saved))
+            prefs.set(SettingKey.CUSTOM_PALETTE, CustomThemePalette.darkDefault.encode())
+            prefs.reset()
+            val restored = AdvancedPreferences(context).settings.first()
+            assertEquals(saved, PaletteLibrary.decode(restored[SettingKey.PALETTE_LIBRARY]))
+            assertEquals("manual", restored[SettingKey.APPEARANCE_MODE])
+            assertEquals("off", restored[SettingKey.CUSTOM_PALETTE])
+        } finally {
+            SettingsBackup.apply(context, original)
+        }
+    }
+
+    @Test
     fun libraryBackupAndLegacyImportPreserveWorkingPaletteAndOtherPreferences() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val advanced = AdvancedPreferences(context)

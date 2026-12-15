@@ -12,6 +12,22 @@ internal class PlaybackRequestGeneration {
 }
 
 internal object PlaybackRequestPolicy {
+    /** Exceptions from the resolver may contain station URLs or credentials. */
+    fun knownSelectionError(message: String?): String? = when (message) {
+        "PLAYER_UNAVAILABLE", "INVALID_STREAM_URL", "STREAM_RESOLUTION_FAILED" -> message
+        else -> null
+    }
+
+    fun selectionErrorCode(error: Exception): String = knownSelectionError(error.message) ?: "STREAM_RESOLUTION_FAILED"
+
+    suspend fun resolveStationUrl(rawUrl: String): String {
+        val normalized = StreamFormatHelper.normalizeStreamUrl(rawUrl)
+        require(validStreamUrl(normalized)) { "INVALID_STREAM_URL" }
+        val playable = StreamFormatHelper.resolvePlayableStreamUrl(normalized)
+        require(validStreamUrl(playable)) { "INVALID_STREAM_URL" }
+        return playable
+    }
+
     fun localMatch(station: RadioStation, local: List<RadioStation>): RadioStation? =
         StationIdentity.localMatch(station, local)
 

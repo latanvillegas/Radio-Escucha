@@ -10,6 +10,13 @@ class PlaybackRequestPolicyTest {
     private val saved = RadioStation(id = 12, name = "Local", url = "https://local.example/live")
     private val remote = RadioStation(id = 12, name = "Remote", url = "https://remote.example/live")
 
+    @Test fun selectionErrorsExposeOnlyStableDiagnosticCodes() {
+        assertEquals("PLAYER_UNAVAILABLE", PlaybackRequestPolicy.selectionErrorCode(IllegalStateException("PLAYER_UNAVAILABLE")))
+        assertEquals("INVALID_STREAM_URL", PlaybackRequestPolicy.selectionErrorCode(IllegalArgumentException("INVALID_STREAM_URL")))
+        assertEquals("STREAM_RESOLUTION_FAILED",
+            PlaybackRequestPolicy.selectionErrorCode(java.io.IOException("https://example.org/live?secret=private")))
+    }
+
     @Test fun unknownIdsNeverResolveToAnUnrelatedStation() {
         assertNull(PlaybackRequestPolicy.catalogStation("99", listOf(saved)))
         assertNull(PlaybackRequestPolicy.catalogStation("external:12", listOf(saved)))

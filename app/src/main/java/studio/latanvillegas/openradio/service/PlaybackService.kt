@@ -72,6 +72,7 @@ import studio.latanvillegas.openradio.util.RadioAudioDspEngine
 import studio.latanvillegas.openradio.util.StreamFormatHelper
 import studio.latanvillegas.openradio.util.PlaybackRequestGeneration
 import studio.latanvillegas.openradio.util.PlaybackRequestPolicy
+import studio.latanvillegas.openradio.util.playbackItem
 import kotlinx.coroutines.CancellationException
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
@@ -293,6 +294,7 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
+        player.addListener(PlaybackHistoryRecorder(serviceScope, advancedPreferences, repository))
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 RadioAudioDspEngine.bindAudioSession(audioSessionId)
@@ -668,10 +670,11 @@ class PlaybackService : MediaLibraryService() {
                     return try {
                         Futures.immediateFuture(mediaItems.map { item ->
                             val url = checkNotNull(explicitUrl(item))
-                            require(PlaybackRequestPolicy.validStreamUrl(url))
+                            require(PlaybackRequestPolicy.validStreamUrl(url)) { "INVALID_STREAM_URL" }
                             StreamFormatHelper.buildMediaItem(item.mediaId, url, item.mediaMetadata)
                         }.toMutableList())
                     } catch (error: Exception) {
+                        reportSelectionError(error)
                         Futures.immediateFailedFuture(error)
                     }
                 }
@@ -686,10 +689,7 @@ class PlaybackService : MediaLibraryService() {
                                 // External controllers may select catalog IDs, not inject URLs.
                                 val station = PlaybackRequestPolicy.catalogStation(item.mediaId, all)
                                     ?: throw IllegalArgumentException("Unknown station ID")
-                                val url = StreamFormatHelper.normalizeStreamUrl(station.url)
-                                require(PlaybackRequestPolicy.validStreamUrl(url))
-                                val playable = StreamFormatHelper.resolvePlayableStreamUrl(url)
-                                require(PlaybackRequestPolicy.validStreamUrl(playable))
+                                val playable = PlaybackRequestPolicy.resolveStationUrl(station.url)
                                 mapStationToMediaItem(station, playable)
                             }.toMutableList()
                         }
@@ -698,6 +698,7 @@ class PlaybackService : MediaLibraryService() {
                         future.cancel(false)
                         throw cancelled
                     } catch (error: Exception) {
+                        if (selectionGeneration.isCurrent(request)) reportSelectionError(error)
                         future.setException(error)
                     } finally {
                         if (catalogSelectionFuture === future) {
@@ -1014,39 +1015,8 @@ class PlaybackService : MediaLibraryService() {
             .build())
         .build()
 
-    private fun mapStationToMediaItem(station: RadioStation, resolvedUrl: String = station.url): MediaItem {
-        val extras = Bundle().apply {
-            putString("station_name", station.name)
-            putString("station_genre", station.genre)
-            putString("station_url", resolvedUrl)
-            putString("station_original_url", station.url)
-            putInt("station_original_id", station.id)
-            putString("station_country", station.country)
-            putString("station_region", station.region)
-            putString("station_province", station.province)
-            putString("station_district", station.district)
-            putString("station_source", station.source)
-            putString("station_source_id", station.sourceId)
-            putString("station_favicon", station.faviconUrl)
-        }
-        val metadata = MediaMetadata.Builder()
-            .setStation(station.name)
-            .setSubtitle(station.genre)
-            .setGenre(station.genre)
-            .setArtworkUri(if (settings.allowImages(this))
-                LogoImageLoader.buildCandidateUrls(station.faviconUrl).firstOrNull()
-                    ?.takeIf { it.startsWith("https://", ignoreCase = true) }?.let(Uri::parse) else null)
-            .setExtras(extras)
-            .setIsBrowsable(false)
-            .setIsPlayable(true)
-            .build()
-
-        return StreamFormatHelper.buildMediaItem(
-            mediaId = station.id.toString(),
-            streamUrl = resolvedUrl,
-            mediaMetadata = metadata
-        )
-    }
+    private fun mapStationToMediaItem(station: RadioStation, resolvedUrl: String): MediaItem =
+        station.playbackItem(station.id.toString(), resolvedUrl, settings.allowImages(this))
 
     private fun toggleFavorite() {
         val item = exoPlayer?.currentMediaItem ?: return
@@ -1100,22 +1070,33 @@ class PlaybackService : MediaLibraryService() {
             try {
                 val station = withContext(Dispatchers.IO) { select(repository.allStations.first(), currentId) }
                     ?: return@launch
-                val normalized = StreamFormatHelper.normalizeStreamUrl(station.url)
-                require(PlaybackRequestPolicy.validStreamUrl(normalized))
-                val playable = StreamFormatHelper.resolvePlayableStreamUrl(normalized)
-                require(PlaybackRequestPolicy.validStreamUrl(playable))
+                val playable = PlaybackRequestPolicy.resolveStationUrl(station.url)
                 if (!selectionGeneration.isCurrent(request)) return@launch
-                val player = exoPlayer ?: return@launch
+                val player = exoPlayer ?: error("PLAYER_UNAVAILABLE")
                 player.setMediaItem(mapStationToMediaItem(station, playable))
                 player.prepare()
                 player.play()
-                withContext(Dispatchers.IO) {
-                    if (advancedPreferences.settings.first().enabled(SettingKey.HISTORY)) repository.insertHistory(station)
-                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                // Failed resolution leaves the current station unchanged; never choose a substitute.
+            } catch (error: Exception) {
+                if (selectionGeneration.isCurrent(request)) reportSelectionError(error)
+            }
+        }
+    }
+
+    // A failed skip leaves the current station playing. Report it only to our own UI.
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun reportSelectionError(cause: Exception) {
+        val session = mediaLibrarySession ?: return
+        val reason = PlaybackRequestPolicy.selectionErrorCode(cause)
+        val code = when (reason) {
+            "INVALID_STREAM_URL" -> SessionError.ERROR_BAD_VALUE
+            "PLAYER_UNAVAILABLE" -> SessionError.ERROR_INVALID_STATE
+            else -> SessionError.ERROR_IO
+        }
+        for (controller in session.connectedControllers) {
+            if (controller.uid == applicationInfo.uid && !session.isMediaNotificationController(controller)) {
+                session.sendError(controller, SessionError(code, reason))
             }
         }
     }

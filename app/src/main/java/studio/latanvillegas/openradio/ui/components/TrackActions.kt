@@ -3,6 +3,7 @@ package studio.latanvillegas.openradio.ui.components
 import studio.latanvillegas.openradio.data.appString
 
 import studio.latanvillegas.openradio.data.SettingKey
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.LocalAdvancedSettings
 
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +64,6 @@ internal fun CopyTrackButton(title: String?, artist: String?, album: String?, mo
         },
         modifier = modifier.size(48.dp).testTag("copy_track")
     ) {
-        Icon(Icons.Default.ContentCopy, contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Icon(Icons.Default.ContentCopy, contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.scaledIconSize(22.dp))
     }
 }

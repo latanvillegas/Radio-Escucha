@@ -1,5 +1,6 @@
 package studio.latanvillegas.openradio.ui.components
 
+import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
 import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
 import studio.latanvillegas.openradio.ui.stringResource
@@ -62,8 +63,8 @@ fun PlaybackDashboard(
     errorMessage: String? = null,
     sleepSecondsLeft: Int? = null,
     networkStatus: ConnectivityObserver.Status = ConnectivityObserver.Status.Available,
-    isCompact: Boolean = false,
-    onToggleCompact: () -> Unit = {},
+    isCompact: Boolean,
+    onToggleCompact: () -> Unit,
     onTogglePlay: () -> Unit,
     onStopPlayback: () -> Unit,
     onPreviousStation: () -> Unit = {},
@@ -108,13 +109,16 @@ fun PlaybackDashboard(
             .animateContentSize(animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing))
             .heroDashboard3D(shape = RoundedCornerShape(20.dp), elevation = 10.dp)
     ) {
+        // The tablet side panel can be narrower than a phone. Keep 48 dp targets
+        // and move actions below the text when five buttons plus padding won't fit.
+        val narrow = maxWidth < 268.dp
         if (isCompact) {
             val stacked = maxWidth < 440.dp || LocalDensity.current.fontScale > 1.25f ||
                 MaterialTheme.typography.bodyMedium.fontSize.value > 18f
             val controls: @Composable () -> Unit = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.Center,
+                    maxItemsInEachRow = if (narrow) 3 else 4
                 ) {
                     IconButton(
                         onClick = onPreviousStation,
@@ -124,7 +128,7 @@ fun PlaybackDashboard(
                             imageVector = Icons.Default.SkipPrevious,
                             contentDescription = stringResource(R.string.ui_anterior),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.scaledIconSize(20.dp)
                         )
                     }
 
@@ -141,14 +145,14 @@ fun PlaybackDashboard(
                         if (isBuffering) {
                             CircularProgressIndicator(
                                 color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.scaledIconSize(18.dp),
                                 strokeWidth = 2.dp
                             )
                         } else {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.scaledIconSize(20.dp)
                             )
                         }
                     }
@@ -161,10 +165,13 @@ fun PlaybackDashboard(
                             imageVector = Icons.Default.SkipNext,
                             contentDescription = stringResource(R.string.ui_siguiente),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.scaledIconSize(20.dp)
                         )
                     }
 
+                    if (narrow && currentStation != null) {
+                        CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
+                    }
                     IconButton(
                         onClick = onToggleCompact,
                         modifier = Modifier.size(48.dp)
@@ -173,7 +180,7 @@ fun PlaybackDashboard(
                             imageVector = Icons.Default.ExpandMore,
                             contentDescription = stringResource(R.string.ui_expandir_reproductor),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.scaledIconSize(20.dp)
                         )
                     }
                 }
@@ -215,7 +222,7 @@ fun PlaybackDashboard(
                             imageVector = Icons.Default.Radio,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.scaledIconSize(22.dp)
                         )
                     }
                 }
@@ -272,10 +279,8 @@ fun PlaybackDashboard(
                     )
                 }
 
-                if (currentStation != null) {
-
+                if (!narrow && currentStation != null) {
                     CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
-
                 }
 
                 if (!stacked) controls()
@@ -289,11 +294,15 @@ fun PlaybackDashboard(
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val visualizer: @Composable () -> Unit = {
+                    if (isPlaying) AudioVisualizer(isPlaying = true, modifier = Modifier.size(32.dp, 24.dp))
+                }
+
                 // Header / Network / Sleep timer banner
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     // Live status tag
                     Surface(
@@ -342,9 +351,10 @@ fun PlaybackDashboard(
                         }
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    if (narrow) visualizer()
+                    FlowRow(
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
                     ) {
                         if (sleepSecondsLeft != null && sleepSecondsLeft > 0) {
                             Surface(
@@ -361,7 +371,7 @@ fun PlaybackDashboard(
                                         imageVector = Icons.Outlined.Timer,
                                         contentDescription = stringResource(R.string.ui_temporizador),
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(13.dp)
+                                        modifier = Modifier.scaledIconSize(13.dp)
                                     )
                                     Text(
                                         text = formatTimeLeft(sleepSecondsLeft),
@@ -376,37 +386,37 @@ fun PlaybackDashboard(
                         if (currentStation != null) {
                             IconButton(
                                 onClick = { onShare(currentStation) },
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Share,
                                     contentDescription = stringResource(R.string.ui_compartir),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.scaledIconSize(16.dp)
                                 )
                             }
                             IconButton(
                                 onClick = onOpenFullScreen,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.OpenInFull,
                                     contentDescription = stringResource(R.string.ui_pantalla_completa),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.scaledIconSize(16.dp)
                                 )
                             }
                         }
 
                         IconButton(
                             onClick = onToggleCompact,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ExpandLess,
                                 contentDescription = stringResource(R.string.ui_compactar_reproductor),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.scaledIconSize(18.dp)
                             )
                         }
                     }
@@ -447,7 +457,7 @@ fun PlaybackDashboard(
                                 imageVector = Icons.Default.Radio,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.scaledIconSize(26.dp)
                             )
                         }
                     }
@@ -475,7 +485,7 @@ fun PlaybackDashboard(
                                     imageVector = Icons.Default.MusicNote,
                                     contentDescription = stringResource(R.string.ui_cancion),
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.scaledIconSize(13.dp)
                                 )
                                 Text(
                                     text = currentTrackTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_transmision_en_directo),
@@ -496,7 +506,7 @@ fun PlaybackDashboard(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = stringResource(R.string.ui_artista_y_album),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.scaledIconSize(13.dp)
                                 )
                                 val artistLabel = currentTrackArtist?.takeIf { it.isNotBlank() }
                                     ?: stringResource(R.string.settings_unknown)
@@ -521,19 +531,10 @@ fun PlaybackDashboard(
                         }
                     }
 
-                    if (currentStation != null) {
-
+                    if (!narrow && currentStation != null) {
                         CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
-
                     }
-                    if (isPlaying) {
-                        AudioVisualizer(
-                            isPlaying = true,
-                            modifier = Modifier
-                                .width(32.dp)
-                                .height(24.dp)
-                        )
-                    }
+                    if (!narrow) visualizer()
                 }
 
                 // Error display if present
@@ -554,12 +555,7 @@ fun PlaybackDashboard(
                     }
                 }
 
-                // Playback Controls Row with 3D Tactile Depth
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                val shuffle: @Composable () -> Unit = {
                     IconButton(
                         onClick = onRandomStation,
                         modifier = Modifier
@@ -570,9 +566,18 @@ fun PlaybackDashboard(
                             imageVector = Icons.Default.Shuffle,
                             contentDescription = stringResource(R.string.shuffle_station),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.scaledIconSize(18.dp)
                         )
                     }
+                }
+
+                // Keep previous, play and next together even in a narrow tablet pane.
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    maxItemsInEachRow = if (narrow) 3 else 5
+                ) {
+                    if (!narrow) shuffle()
 
                     IconButton(
                         onClick = onPreviousStation,
@@ -584,7 +589,7 @@ fun PlaybackDashboard(
                             imageVector = Icons.Default.SkipPrevious,
                             contentDescription = stringResource(R.string.ui_anterior),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.scaledIconSize(22.dp)
                         )
                     }
 
@@ -600,7 +605,7 @@ fun PlaybackDashboard(
                         if (isBuffering) {
                             CircularProgressIndicator(
                                 color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.scaledIconSize(22.dp),
                                 strokeWidth = 2.dp
                             )
                         } else {
@@ -608,7 +613,7 @@ fun PlaybackDashboard(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (isPlaying) stringResource(R.string.ui_pausar) else stringResource(R.string.ui_reproducir),
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.scaledIconSize(26.dp)
                             )
                         }
                     }
@@ -623,10 +628,11 @@ fun PlaybackDashboard(
                             imageVector = Icons.Default.SkipNext,
                             contentDescription = stringResource(R.string.ui_siguiente),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.scaledIconSize(22.dp)
                         )
                     }
 
+                    if (narrow) shuffle()
                     IconButton(
                         onClick = onStopPlayback,
                         modifier = Modifier
@@ -637,8 +643,11 @@ fun PlaybackDashboard(
                             imageVector = Icons.Default.Stop,
                             contentDescription = stringResource(R.string.ui_detener),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.scaledIconSize(18.dp)
                         )
+                    }
+                    if (narrow && currentStation != null) {
+                        CopyTrackButton(currentTrackTitle, currentTrackArtist, currentTrackAlbum)
                     }
                 }
             }
