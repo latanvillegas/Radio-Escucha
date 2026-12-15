@@ -2,7 +2,6 @@ package studio.latanvillegas.openradio.ui.components
 
 import studio.latanvillegas.openradio.ui.theme.scaledIconSize
 import studio.latanvillegas.openradio.ui.theme.LocalPaperTheme
-import studio.latanvillegas.openradio.ui.theme.paperInputSurface
 import studio.latanvillegas.openradio.ui.theme.paperRaisedSurface
 import studio.latanvillegas.openradio.ui.stringResource
 
@@ -148,65 +147,17 @@ fun HomeTab(
             .fillMaxSize()
             .nestedScroll(nestedScrollConnection)
     ) {
-        // Search bar (strictly single-line placeholder so it never wraps to 2 lines on Redmi A2)
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.ui_buscar_por_nombre_pais_o_genero),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            textStyle = MaterialTheme.typography.bodyMedium,
-            leadingIcon = {
-                Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.scaledIconSize())
-            },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { onSearchQueryChange("") }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.ui_borrar_busqueda), modifier = Modifier.scaledIconSize())
-                    }
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 4.dp)
-                .paperInputSurface(RoundedCornerShape(14.dp))
-                .testTag("home_search_input"),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                unfocusedContainerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
-            )
-        )
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { filterDialog = true }) {
-                Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.scaledIconSize())
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.station_search_filters))
-            }
-        }
-        ActiveStationFilters(filters, viewModel::setHomeFilters)
-        if (locations.size > 1) LocationChoices(locations, viewModel::chooseHomeLocation)
-        if (current && home.conflict) Text(stringResource(R.string.station_search_conflict), color = MaterialTheme.colorScheme.error)
-        if (current && home.effective.filters != filters && searchQuery.isNotBlank()) {
-            val label = listOf(home.effective.filters.city, home.effective.filters.region, home.effective.filters.country)
-                .filter(String::isNotBlank).joinToString(", ")
-            TextButton(onClick = { viewModel.chooseHomeLocation(home.effective.filters) }) {
-                Text(stringResource(R.string.station_search_interpreted, label))
-            }
-        }
-        // Suggestions
-        SearchSuggestionsDropdown(
-            suggestions = homeSuggestions,
-            onSuggestionSelected = { suggestion ->
-                onSearchQueryChange(suggestion.query)
-            }
+        StationSearchRow(
+            query = searchQuery,
+            onQueryChange = onSearchQueryChange,
+            placeholder = stringResource(R.string.ui_buscar_por_nombre_pais_o_genero),
+            leadingIcon = Icons.Default.Search,
+            leadingTint = MaterialTheme.colorScheme.onSurfaceVariant,
+            clearLabel = stringResource(R.string.ui_borrar_busqueda),
+            filters = filters,
+            onOpenFilters = { filterDialog = true },
+            searchTag = "home_search_input",
+            modifier = Modifier.padding(bottom = 4.dp)
         )
 
         // Genres horizontal filter
@@ -236,6 +187,24 @@ fun HomeTab(
                 )
             }
         }
+
+        ActiveStationFilters(filters, viewModel::setHomeFilters)
+        if (locations.size > 1) LocationChoices(locations, viewModel::chooseHomeLocation)
+        if (current && home.conflict) Text(stringResource(R.string.station_search_conflict), color = MaterialTheme.colorScheme.error)
+        if (current && home.effective.filters != filters && searchQuery.isNotBlank()) {
+            val label = listOf(home.effective.filters.city, home.effective.filters.region, home.effective.filters.country)
+                .filter(String::isNotBlank).joinToString(", ")
+            TextButton(onClick = { viewModel.chooseHomeLocation(home.effective.filters) }) {
+                Text(stringResource(R.string.station_search_interpreted, label))
+            }
+        }
+        // Suggestions
+        SearchSuggestionsDropdown(
+            suggestions = homeSuggestions,
+            onSuggestionSelected = { suggestion ->
+                onSearchQueryChange(suggestion.query)
+            }
+        )
 
         Spacer(modifier = Modifier.height(4.dp))
         if (matches.isNotEmpty() && (searchQuery.isNotBlank() || filters.active)) {
@@ -302,39 +271,16 @@ fun DiscoverTab(
             .padding(top = 2.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Search Input
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { viewModel.searchRadioBrowser(it) },
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.search_provider, localizedProviderName(selectedProvider)),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            textStyle = MaterialTheme.typography.bodyMedium,
-            leadingIcon = {
-                Icon(Icons.Default.Public, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.scaledIconSize())
-            },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { viewModel.searchRadioBrowser("") }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_discover_search), modifier = Modifier.scaledIconSize())
-                    }
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .paperInputSurface(RoundedCornerShape(14.dp))
-                .testTag("discover_search_input"),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                unfocusedContainerColor = if (LocalPaperTheme.current != null) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
-            )
+        StationSearchRow(
+            query = searchQuery,
+            onQueryChange = { viewModel.searchRadioBrowser(it) },
+            placeholder = stringResource(R.string.search_provider, localizedProviderName(selectedProvider)),
+            leadingIcon = Icons.Default.Public,
+            leadingTint = MaterialTheme.colorScheme.primary,
+            clearLabel = stringResource(R.string.clear_discover_search),
+            filters = filters,
+            onOpenFilters = { filterDialog = true },
+            searchTag = "discover_search_input"
         )
 
         // Multi-Source Provider Selector Row
@@ -366,23 +312,6 @@ fun DiscoverTab(
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { filterDialog = true }) {
-                Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.scaledIconSize())
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.station_search_filters))
-            }
-        }
-        ActiveStationFilters(filters, viewModel::setDiscoverFilters)
-        if (effective.filters != filters && searchQuery.isNotBlank()) {
-            val interpreted = listOf(effective.filters.city, effective.filters.region, effective.filters.country)
-                .filter { it.isNotBlank() }.joinToString(", ")
-            if (interpreted.isNotBlank()) {
-                TextButton(onClick = { viewModel.chooseDiscoverLocation(effective.filters) }) {
-                    Text(stringResource(R.string.station_search_interpreted, interpreted))
-                }
-            }
-        }
         // Quick Category Chips
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -459,6 +388,16 @@ fun DiscoverTab(
             }
         }
 
+        ActiveStationFilters(filters, viewModel::setDiscoverFilters)
+        if (effective.filters != filters && searchQuery.isNotBlank()) {
+            val interpreted = listOf(effective.filters.city, effective.filters.region, effective.filters.country)
+                .filter { it.isNotBlank() }.joinToString(", ")
+            if (interpreted.isNotBlank()) {
+                TextButton(onClick = { viewModel.chooseDiscoverLocation(effective.filters) }) {
+                    Text(stringResource(R.string.station_search_interpreted, interpreted))
+                }
+            }
+        }
         if (result.locationConflict) Text(stringResource(R.string.station_search_conflict), color = MaterialTheme.colorScheme.error)
         if (result.locationFailed) Text(stringResource(R.string.station_search_location_failed), color = MaterialTheme.colorScheme.error)
         if (result.locations.size > 1) {
