@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="fastlane/metadata/android/es-ES/images/icon.png" alt="Icono de OpenRadio" width="112" height="112">
+<img src="docs/assets/openradio-logo.svg" alt="Icono oficial de OpenRadio" width="112" height="112">
 
 # OpenRadio
 
