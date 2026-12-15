@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="station_search_reset_filters">Restabelecer</string>
     <string name="station_search_filters">Filtros</string>
     <string name="station_search_confirmed">Correspondências confirmadas</string>
     <string name="station_search_discover">Pesquisar em Descobrir</string>

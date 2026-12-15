@@ -861,10 +861,19 @@ class PlaybackService : MediaLibraryService() {
         val request = trackArtwork.request ?: return
         trackArtworkJob = serviceScope.launch {
             try {
-                if (!advancedPreferences.settings.first().allowImages(this@PlaybackService)) return@launch
-                val bytes = withContext(Dispatchers.IO) {
-                    LogoImageLoader.notificationTrackArtwork(this@PlaybackService, request.url)
-                }
+                val bytes = loadNotificationTrackArtworkWithRetry(
+                    isCurrent = {
+                        trackArtwork.request === request && request.station == stationGeneration &&
+                            music.visible?.artwork == request.url &&
+                            settings.allowImages(this@PlaybackService) &&
+                            advancedPreferences.settings.first().allowImages(this@PlaybackService)
+                    },
+                    load = {
+                        withContext(Dispatchers.IO) {
+                            LogoImageLoader.notificationTrackArtwork(this@PlaybackService, request.url)
+                        }
+                    }
+                )
                 if (bytes != null && request.station == stationGeneration &&
                     settings.allowImages(this@PlaybackService) &&
                     music.visible?.artwork == request.url && trackArtwork.complete(request, bytes)) {

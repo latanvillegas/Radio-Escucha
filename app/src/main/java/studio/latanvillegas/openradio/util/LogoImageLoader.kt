@@ -315,8 +315,26 @@ object LogoImageLoader {
         return candidates.toList()
     }
 
-    suspend fun notificationTrackArtwork(context: Context, rawUrl: String): ByteArray? =
-        notificationImage(context, buildTrackArtworkCandidates(rawUrl))
+    suspend fun notificationTrackArtwork(context: Context, rawUrl: String): ByteArray? {
+        for (url in buildTrackArtworkCandidates(rawUrl)) {
+            try {
+                val imageRequest = request(context, url)
+                val result = get(context).execute(imageRequest) as? coil.request.SuccessResult ?: continue
+                val drawable = result.drawable
+                // Read shared bitmap pixels without changing bounds or recycling the source.
+                // For other drawables, use a private instance before drawing.
+                val owned = if (drawable is android.graphics.drawable.BitmapDrawable) drawable
+                    else drawable.constantState?.newDrawable(context.resources)?.mutate()
+                        ?: (get(context).execute(imageRequest.newBuilder()
+                            .memoryCachePolicy(coil.request.CachePolicy.DISABLED).build())
+                            as? coil.request.SuccessResult)?.drawable ?: continue
+                val bytes = encodeNotificationTrackDrawable(owned)
+                if (bytes != null && bytes.isNotEmpty()) return bytes
+            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_: Exception) { /* Try the next approved artwork candidate. */ }
+        }
+        return null
+    }
 
     suspend fun notificationLogo(context: Context, rawUrl: String,
                                  allowPublicFallbacks: Boolean = false): ByteArray? =

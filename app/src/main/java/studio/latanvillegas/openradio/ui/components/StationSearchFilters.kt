@@ -255,13 +255,18 @@ internal fun SearchFiltersDialog(filters: StationFilters, includeLanguage: Boole
                     label = { Text(stringResource(R.string.ui_genero_categoria)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (includeLanguage) OutlinedTextField(draft.language, { draft = draft.copy(language = it.take(100)) },
                     label = { Text(stringResource(R.string.settings_language)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                TextButton(
+                    onClick = { draft = StationFilters() },
+                    enabled = draft != StationFilters(),
+                    modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp).testTag("station_filters_reset")
+                ) { Text(stringResource(R.string.station_search_reset_filters)) }
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 onApply(draft.copy(country = draft.country.trim(), region = draft.region.trim(), city = draft.city.trim(),
                     genre = draft.genre.trim(), language = draft.language.trim()))
-            }) { Text(stringResource(R.string.language_pack_apply)) }
+            }, modifier = Modifier.testTag("station_filters_apply")) { Text(stringResource(R.string.language_pack_apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancelar)) } })
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("station_filters_cancel")) { Text(stringResource(R.string.ui_cancelar)) } })
 }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="station_search_reset_filters">Restablecer</string>
     <string name="station_search_filters">Filtros</string>
     <string name="station_search_confirmed">Coincidencias confirmadas</string>
     <string name="station_search_discover">Buscar en Descubrir</string>
