@@ -114,8 +114,26 @@ class ReadmeIntegrityTest(unittest.TestCase):
         self.assertIn('gradleProperty("APP_OFFICIAL_RELEASE")', gradle)
         self.assertNotIn("APP_OFFICIAL_RELEASE=true", validation)
         self.assertIn("APP_OFFICIAL_RELEASE=true", production)
-        self.assertIn("<!-- openradio-package:studio.latanvillegas.openradio -->", production)
-        self.assertIn("dump badging", production)
+        assets = (ROOT / "scripts/prepare_release_assets.py").read_text(encoding="utf-8")
+        self.assertIn('PACKAGE = "studio.latanvillegas.openradio"', assets)
+        self.assertIn('MARKER = f"<!-- openradio-package:{PACKAGE} -->"', assets)
+        self.assertIn('return MARKER +', assets)
+        self.assertIn('[str(aapt), "dump", "badging", str(apk)]', assets)
+        self.assertIn("check_badging(output.stdout, tag)", assets)
+        signature = 'python3 scripts/verify_release_apk.py --apk "$apk" --build-tools "$tools"'
+        metadata = 'python3 scripts/prepare_release_assets.py --apk "$apk" --aapt "$tools/aapt" --tag "$RELEASE_TAG"'
+        draft = "      - name: Create unpublished GitHub release and upload verified assets"
+        uploaded = 'python3 scripts/prepare_release_assets.py --draft-json "$RUNNER_TEMP/openradio-release-draft.json" --tag "$RELEASE_TAG" --commit "$GITHUB_SHA"'
+        publish = 'gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID" -F draft=false -F prerelease=false -f make_latest=true'
+        positions = []
+        for command in (signature, metadata, draft, uploaded, publish):
+            self.assertEqual(production.count(command), 1, command)
+            positions.append(production.index(command))
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("draft: true", production[positions[2]:positions[3]])
+        self.assertIn("overwrite_files: false", production[positions[2]:positions[3]])
+        self.assertIn("set -euo pipefail", production[production.rfind("      - name:", 0, positions[0]):positions[0]])
+        self.assertIn("set -euo pipefail", production[production.rfind("      - name:", 0, positions[3]):positions[3]])
         for name in ("android-branch-test.yml", "android-validation.yml"):
             source = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
             self.assertNotIn("APP_OFFICIAL_RELEASE=true", source)
