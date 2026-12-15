@@ -34,22 +34,34 @@ Capturas reales en español, tomadas de la aplicación, normalizadas a 768 × 15
 ## Características verificadas
 
 - **Radio en vivo:** reproducción de URLs de emisoras con Media3/ExoPlayer, incluyendo formatos compatibles como MP3, AAC y HLS; la disponibilidad y los formatos dependen del servidor.
-- **Exploración y búsqueda:** RadioBrowser y otros directorios integrados; filtros por emisora, país y género.
+- **Exploración y búsqueda:** RadioBrowser y otros directorios integrados; selector de proveedores, filtros por emisora, país y género, con opción Restablecer.
 - **Biblioteca local:** favoritas, historial de reproducción y emisoras personalizadas persistidas con Room.
-- **Segundo plano y controles multimedia:** servicio `MediaLibraryService`, notificaciones de medios, controles externos y estructura de navegación para Android Auto (pendiente de pruebas en todos los vehículos).
+- **Segundo plano y controles multimedia:** servicio `MediaLibraryService`, reproductores mejorados, notificaciones de medios con carátula de la canción actual cuando está disponible, controles externos y estructura de navegación para Android Auto (pendiente de pruebas en todos los vehículos).
 - **Audio:** ecualizador y ajustes DSP en `RadioAudioDspEngine`, además de temporizador de apagado.
 - **Personalización:** once variantes predefinidas —Cósmico 3D, Medianoche Azul 3D, Ámbar Cálido 3D, Esmeralda 3D, AMOLED Negro Puro, Violeta Eléctrico 3D, Papel Sepia Suave, Papel Sepia Ámbar, Papel Moderno y Perla Rosé (Claro y Oscuro)—, paletas personalizadas, horarios y escalado de tipografía e iconos.
 - **Ubicación opcional:** país inicial basado en la configuración regional del dispositivo. La consulta de país por IP se realiza solamente si el usuario la solicita y emplea HTTPS.
+- **Herramientas adicionales:** accesibilidad, diagnóstico, importación/exportación compatible de emisoras y ajustes, soporte JSON/M3U y apoyo voluntario. Todas las funciones siguen siendo gratuitas.
 
 No se anuncian funciones de **grabación de emisoras** ni **alarma despertador**: no están implementadas como características disponibles en la versión actual.
 
 ## Instalar OpenRadio
 
-1. Accede a [GitHub Releases](https://github.com/latanvillegas/Radio-Escucha/releases/latest).
-2. Descarga `OpenRadio-vX.Y.Z.apk` (el APK de producción firmado). Puedes contrastar el archivo `.sha256` publicado en el mismo Release.
-3. Instala el APK en Android 7.0 (API 24) o superior. Android puede solicitar que permitas instalaciones desde tu navegador o gestor de archivos.
+**Versión estable: [v1.0.3](https://github.com/latanvillegas/Radio-Escucha/releases/tag/v1.0.3)** · Publicada el 15 de diciembre de 2026.
 
-**Migración de identidad:** el candidato en `dev` utiliza `studio.latanvillegas.openradio`, basado en el dominio `latanvillegas.studio`. La Release pública v1.0.2 conserva el paquete anterior. Android trata ambas identidades como aplicaciones distintas. Exporta los datos compatibles, instala la nueva app junto a la anterior e importa y verifica antes de desinstalar la antigua. Consulta [Migración de identidad](docs/IDENTITY_MIGRATION.md).
+| Activo | Descarga |
+| --- | --- |
+| APK oficial firmada (5,20 MB) | [OpenRadio-v1.0.3.apk](https://github.com/latanvillegas/Radio-Escucha/releases/download/v1.0.3/OpenRadio-v1.0.3.apk) |
+| Comprobación de integridad | [OpenRadio-v1.0.3.apk.sha256](https://github.com/latanvillegas/Radio-Escucha/releases/download/v1.0.3/OpenRadio-v1.0.3.apk.sha256) |
+| Nuevas versiones | [Última Release estable](https://github.com/latanvillegas/Radio-Escucha/releases/latest) |
+
+- Identificador: `studio.latanvillegas.openradio`.
+- VersionCode: `1000003`; Android 7.0 o superior (minSdk 24), targetSdk 35.
+- SHA-256: `aa2831efd80096c9bcff451af06a35c57bb5cd2524661a6f4c981004ee3e272c`.
+- Firma de producción y alineación ZIP/ELF de 16 KiB verificadas en [la compilación oficial](https://github.com/latanvillegas/Radio-Escucha/actions/runs/49594808397). La compatibilidad de ejecución en dispositivos con páginas de 16 KiB todavía requiere prueba física.
+
+Descarga el APK y, si deseas comprobar su integridad, coloca el archivo SHA-256 en el mismo directorio y ejecuta `sha256sum -c OpenRadio-v1.0.3.apk.sha256` en Linux o Termux. Instala el APK; Android puede solicitar que permitas instalaciones desde tu navegador o gestor de archivos.
+
+**Migración de identidad:** desde v1.0.3, la Release oficial utiliza `studio.latanvillegas.openradio`, basado en el dominio `latanvillegas.studio`. v1.0.2 y anteriores conservan el identificador anterior. Aunque la firma oficial es la misma, Android trata ambas identidades como aplicaciones distintas. Exporta los datos compatibles, instala la nueva app junto a la anterior e importa y verifica antes de desinstalar la antigua. No se garantiza la migración del historial ni de los datos privados. Consulta [Migración de identidad](docs/IDENTITY_MIGRATION.md).
 
 **Actualizaciones:** utiliza los APK Release firmados con la misma clave y el mismo identificador. Un APK Debug con firma diferente no se actualiza directamente sobre un APK Release; haz una copia de tus datos antes de desinstalar una versión con firma distinta.
 
@@ -123,13 +135,14 @@ La arquitectura utiliza Compose, `StateFlow`, un ViewModel, un repositorio, pers
 
 ## Calidad y CI/CD
 
-[GitHub Actions](.github/workflows/build-apk.yml) ejecuta para las solicitudes de cambio:
+[GitHub Actions](.github/workflows/build-apk.yml) valida los cambios en main y las solicitudes de cambio sin generar APK, AAB ni APKS:
 
-- Pruebas unitarias y de regresión.
+- Pruebas unitarias Android y Python, incluidas regresiones del verificador de publicación, y Release Lint.
 - Auditoría automatizada de `releaseRuntimeClasspath` contra familias conocidas de SDK propietarios, junto con comprobaciones de política de red.
-- Compilaciones Debug y Release con optimización R8.
 
-Los lanzamientos `vMAJOR.MINOR.PATCH` generan un APK de producción firmado, verifican la firma con `apksigner` y publican un archivo SHA-256. **Una auditoría automática aprobada no acredita por sí sola todas las licencias de dependencias ni la reproducibilidad de la compilación.**
+La validación del commit de producción de v1.0.3 en dev aprobó [239 pruebas (192 Android y 47 Python)](https://github.com/latanvillegas/Radio-Escucha/actions/runs/49559260567), sin fallos y con 0 errores de Lint. La [validación de main](https://github.com/latanvillegas/Radio-Escucha/actions/runs/49561930246) también fue satisfactoria.
+
+Los lanzamientos desde las referencias de publicación autorizadas generan una única APK de producción con optimización R8. Antes de publicar se comprueban el certificado oficial, la firma con `apksigner`, la alineación ZIP y ELF de 16 KiB, los metadatos Android, los changelogs bilingües y el SHA-256. Los dos activos se verifican en una Release en borrador antes de convertirla en estable y Latest. **Una auditoría automática aprobada no acredita por sí sola todas las licencias de dependencias ni la reproducibilidad de la compilación.**
 
 ## Privacidad y seguridad
 
@@ -148,7 +161,7 @@ Las compilaciones oficiales de distribución directa consultan versiones estable
 
 | Canal | Situación |
 | --- | --- |
-| [GitHub Releases](https://github.com/latanvillegas/Radio-Escucha/releases/latest) | APK firmados disponibles |
+| [GitHub Releases](https://github.com/latanvillegas/Radio-Escucha/releases/latest) | v1.0.3 estable publicada; APK oficial firmada y SHA-256 disponibles |
 | [Orion Store](https://github.com/RookieEnough/Orion-Data/issues/3187) | Inclusión del paquete anterior aprobada el 22-11-2026; la nueva identidad requiere confirmación del catálogo; [confirmación](https://github.com/RookieEnough/Orion-Data/issues/3187#issuecomment-7073735510) |
 | [IzzyOnDroid](https://codeberg.org/IzzyOnDroid/repodata/issues/930) | Solicitud de inclusión `#930` del paquete anterior; respuesta y migración pendientes de verificar (la nota anterior «pendiente de aceptación» no acredita su estado actual) |
 | F-Droid | No incorporado; requiere evaluación de dependencias, licencias y procedimiento de construcción |
